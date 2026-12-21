@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "fr",
+  "strings" : {
+    "capture.add" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajouter" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Add" } } } },
+    "capture.confirmation" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noté" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Noted" } } } },
+    "capture.done" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Terminé" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } } } },
+    "capture.fab.label" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Noter une idée" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Capture a thought" } } } },
+    "capture.placeholder" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Qu'as-tu en tête ?" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "What's on your mind?" } } } },
+    "error.ok" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "OK" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "OK" } } } },
+    "error.save.message" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce n'est pas grave, tu peux réessayer dans un instant." } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "No worries, you can try again in a moment." } } } },
+    "error.save.title" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Impossible d'enregistrer" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Couldn't save" } } } },
+    "list.empty.hint" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Touche + pour noter une idée." } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Tap + to jot something down." } } } },
+    "list.empty.title" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rien dans ta tête pour l'instant" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Nothing on your mind right now" } } } },
+    "list.title" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "À trier" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "To sort" } } } },
+    "note.convert" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Transformer en tâche" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn into task" } } } },
+    "note.delete" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete" } } } },
+    "note.edit" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit" } } } },
+    "note.edit.cancel" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } } } },
+    "note.edit.save" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Save" } } } },
+    "note.edit.title" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Modifier la note" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit note" } } } },
+    "note.row.hint" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Touche deux fois pour modifier" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Double-tap to edit" } } } },
+    "note.tooLong" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Cette note est un peu longue. Raccourcis-la ou coupe-la en deux notes." } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "This note is getting long. Shorten it or split it into two notes." } } } },
+    "storage.error.title" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes notes sont en sécurité, mais on n'arrive pas à les ouvrir" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Your notes are safe, but we can't open them right now" } } } },
+    "storage.error.message" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce n'est sans doute que passager. Réessaie dans un instant ; si cela continue, redémarre l'app ou ton appareil." } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "This is most likely temporary. Try again in a moment; if it keeps happening, restart the app or your device." } } } },
+    "storage.error.retry" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réessayer" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } } } },
+    "undo.action" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Undo" } } } },
+    "undo.deleted" : { "localizations" : { "fr" : { "stringUnit" : { "state" : "translated", "value" : "Note supprimée" } }, "en" : { "stringUnit" : { "state" : "translated", "value" : "Note deleted" } } } }
+  },
+  "version" : "1.0"
+}
