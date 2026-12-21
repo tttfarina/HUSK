@@ -1,0 +1,46 @@
+# Description du projet Xcode pour XcodeGen (https://github.com/yonaskolb/XcodeGen).
+# Le fichier .xcodeproj n'est pas versionné : il est généré à la compilation
+# (workflow ios-ipa) ou sur un Mac avec `xcodegen generate`.
+# Non vérifié : ce fichier n'a jamais été exécuté.
+
+name: HUSK
+
+options:
+  bundleIdPrefix: com.tttfarina
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: fr
+  createIntermediateGroups: true
+
+packages:
+  Core:
+    path: Core
+
+targets:
+  HUSK:
+    type: application
+    platform: iOS
+    sources:
+      - path: AppSources
+    dependencies:
+      - package: Core
+        product: CaptureCore
+      - package: Core
+        product: ProfileCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk
+        PRODUCT_NAME: HUSK
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: HUSK
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        # Signature : faite plus tard par Sideloadly avec votre Apple ID.
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""

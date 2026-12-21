@@ -1,0 +1,72 @@
+name: iOS IPA
+
+# Génère le projet Xcode (XcodeGen), compile l'app pour iPhone sans signature
+# et publie un fichier HUSK.ipa téléchargeable (onglet "Actions" > l'exécution > "Artifacts").
+# L'IPA est signé ensuite depuis Windows (voir ios/INSTALL-IPHONE.md).
+# Non vérifié : ce workflow n'a jamais été exécuté.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ipa.yml"
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Compiler l'IPA non signé
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versions des outils
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        run: xcodegen generate
+
+      - name: Compiler pour iPhone (sans signature)
+        run: |
+          xcodebuild \
+            -project HUSK.xcodeproj \
+            -scheme HUSK \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Créer le fichier .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HUSK.app Payload/
+          zip -qr HUSK.ipa Payload
+          ls -lh HUSK.ipa
+
+      - name: Publier l'IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUSK-ipa
+          path: ios/HUSK.ipa
+          retention-days: 7
+          if-no-files-found: error
