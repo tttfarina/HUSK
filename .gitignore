@@ -30,3 +30,6 @@ Thumbs.db
 # Claude Code : tout reste local
 CLAUDE.md
 .claude/
+
+# Documentation de travail (specs, décisions, contrat d'API) : locale, seul README.md est versionné
+docs/
