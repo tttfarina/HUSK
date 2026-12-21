@@ -44,6 +44,7 @@ jobs:
 
       - name: Compiler pour iPhone (sans signature)
         run: |
+          set -o pipefail
           xcodebuild \
             -project HUSK.xcodeproj \
             -scheme HUSK \
@@ -54,7 +55,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Résumer les erreurs de compilation
+        if: failure()
+        run: |
+          # Chaque erreur devient une annotation lisible en haut de l'exécution.
+          grep -E "error:" build.log | sort -u | head -30 | while IFS= read -r line; do
+            echo "::error::${line}"
+          done
+
+      - name: Publier le journal de compilation
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/build.log
+          retention-days: 3
 
       - name: Créer le fichier .ipa
         run: |

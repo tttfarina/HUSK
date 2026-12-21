@@ -1,8 +1,11 @@
 import SwiftUI
 import CaptureCore
+import ProfileCore
 
 struct NoteListView: View {
     @Bindable var model: NoteListViewModel
+    let profileSession: ProfileSession
+    @State private var isShowingProfile = false
     @State private var isCapturing = false
     @State private var noteBeingEdited: Note?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,12 +20,23 @@ struct NoteListView: View {
                 }
             }
             .navigationTitle(Text("list.title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { isShowingProfile = true } label: {
+                        Image(systemName: "person.crop.circle")
+                    }
+                    .accessibilityLabel(Text("profile.open"))
+                }
+            }
             .overlay(alignment: .bottomTrailing) { addButton }
             .overlay(alignment: .bottom) { undoBanner }
             .animation(reduceMotion ? nil : .default, value: model.lastDeleted)
         }
         .sheet(isPresented: $isCapturing) {
             CaptureSheet(model: model)
+        }
+        .sheet(isPresented: $isShowingProfile) {
+            MyProfileView(session: profileSession)
         }
         .sheet(item: $noteBeingEdited) { note in
             EditNoteSheet(model: model, note: note)

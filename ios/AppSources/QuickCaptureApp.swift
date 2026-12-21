@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import CaptureCore
+import ProfileCore
 
 @main
 struct QuickCaptureApp: App {
@@ -14,7 +15,7 @@ struct QuickCaptureApp: App {
         WindowGroup {
             switch storage {
             case .success(let opened):
-                NoteListView(model: opened.model)
+                RootView(model: opened.model, profileSession: opened.profileSession)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -31,13 +32,30 @@ struct QuickCaptureApp: App {
 struct AppStorage {
     let container: ModelContainer
     let model: NoteListViewModel
+    let profileSession: ProfileSession
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
-        let container = try ModelContainer(for: Note.self)
+        let container = try ModelContainer(for: Note.self, Profile.self)
         let store = NoteStore(context: container.mainContext)
         let model = NoteListViewModel(store: store, taskCreator: PlaceholderTaskCreator())
-        return AppStorage(container: container, model: model)
+        let profileStore = ProfileStore(context: container.mainContext)
+        let profileSession = try ProfileSession(store: profileStore)
+        return AppStorage(container: container, model: model, profileSession: profileSession)
+    }
+}
+
+/// The welcome questionnaire until it is completed, then the notes.
+struct RootView: View {
+    let model: NoteListViewModel
+    let profileSession: ProfileSession
+
+    var body: some View {
+        if profileSession.needsOnboarding {
+            QuestionnaireView(questionnaire: profileSession.questionnaire)
+        } else {
+            NoteListView(model: model, profileSession: profileSession)
+        }
     }
 }
 

@@ -1,0 +1,110 @@
+import Foundation
+import SwiftData
+
+/// Reads and writes the profile on the device (no network).
+/// There is at most one profile. Nothing here logs or prints profile content.
+@MainActor
+public final class ProfileStore {
+    private let context: ModelContext
+    private let now: () -> Date
+
+    public init(context: ModelContext, now: @escaping () -> Date = Date.init) {
+        self.context = context
+        self.now = now
+    }
+
+    /// The saved profile, if any.
+    public func current() throws -> Profile? {
+        try context.fetch(FetchDescriptor<Profile>(sortBy: [SortDescriptor(\.createdAt)])).first
+    }
+
+    /// The saved profile, or a new empty one (saved right away so a first interruption loses nothing).
+    public func loadOrCreate() throws -> Profile {
+        if let existing = try current() { return existing }
+        let profile = Profile(createdAt: now())
+        context.insert(profile)
+        try context.save()
+        return profile
+    }
+
+    /// Validates then saves. On invalid data nothing is saved and the profile object keeps its
+    /// in-memory values: call `discardChanges()` to go back to the last saved state.
+    /// A missing display name is only reported once the questionnaire is completed.
+    public func save(_ profile: Profile) throws {
+        let date = now()
+        let issues = ProfileValidator.issues(in: profile, requireName: profile.isOnboarded, now: date)
+        guard issues.isEmpty else { throw ProfileError.invalid(issues) }
+        profile.modifiedAt = date
+        try context.save()
+    }
+
+    /// Drops unsaved edits.
+    public func discardChanges() {
+        context.rollback()
+    }
+
+    /// Deletes the whole profile (answers and questionnaire progress) from the device.
+    public func deleteAll() throws {
+        for profile in try context.fetch(FetchDescriptor<Profile>()) {
+            context.delete(profile)
+        }
+        try context.save()
+    }
+
+    /// Everything stored, as JSON the person can keep (right of access). Includes the birth date:
+    /// it is their own data, and the file stays under their control.
+    public func exportData() throws -> Data {
+        guard let profile = try current() else { throw ProfileError.exportFailed }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do {
+            return try encoder.encode(ProfileExport(profile))
+        } catch {
+            throw ProfileError.exportFailed
+        }
+    }
+}
+
+/// Full copy of the stored profile, for export.
+public struct ProfileExport: Codable, Equatable, Sendable {
+    public var displayName: String
+    public var birthDate: Date?
+    public var situation: [String]
+    public var childrenCount: String?
+    public var childAgeBands: [String]
+    public var living: String?
+    public var wakeTime: String?
+    public var sleepTime: String?
+    public var energyPeak: String?
+    public var fixedHours: [FixedHours]
+    public var commuteMinutes: Int?
+    public var difficulties: [String]
+    public var reminders: String?
+    public var tone: String?
+    public var skippedQuestions: [String]
+    public var completedAt: Date?
+    public var createdAt: Date
+    public var modifiedAt: Date
+
+    public init(_ profile: Profile) {
+        displayName = profile.displayName
+        birthDate = profile.birthDate
+        situation = profile.situation.map(\.rawValue)
+        childrenCount = profile.childrenCount?.rawValue
+        childAgeBands = profile.childAgeBands.map(\.rawValue)
+        living = profile.living?.rawValue
+        wakeTime = profile.wakeTime
+        sleepTime = profile.sleepTime
+        energyPeak = profile.energyPeak?.rawValue
+        fixedHours = profile.fixedHours
+        commuteMinutes = profile.commuteMinutes
+        difficulties = profile.difficulties.map(\.rawValue)
+        reminders = profile.reminders?.rawValue
+        tone = profile.tone?.rawValue
+        skippedQuestions = profile.skippedRaw
+        completedAt = profile.completedAt
+        createdAt = profile.createdAt
+        modifiedAt = profile.modifiedAt
+    }
+}

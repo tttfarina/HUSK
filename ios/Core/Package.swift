@@ -7,10 +7,13 @@ let package = Package(
     name: "CaptureCore",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "CaptureCore", targets: ["CaptureCore"])
+        .library(name: "CaptureCore", targets: ["CaptureCore"]),
+        .library(name: "ProfileCore", targets: ["ProfileCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
-        .testTarget(name: "CaptureCoreTests", dependencies: ["CaptureCore"])
+        .testTarget(name: "CaptureCoreTests", dependencies: ["CaptureCore"]),
+        .target(name: "ProfileCore"),
+        .testTarget(name: "ProfileCoreTests", dependencies: ["ProfileCore"])
     ]
 )

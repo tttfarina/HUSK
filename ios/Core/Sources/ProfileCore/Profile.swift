@@ -1,0 +1,153 @@
+import Foundation
+import SwiftData
+
+/// A fixed block of work or study hours on one weekday (1 = Monday, ISO 8601).
+public struct FixedHours: Codable, Hashable, Sendable {
+    public var weekday: Int
+    public var start: String
+    public var end: String
+
+    public init(weekday: Int, start: String, end: String) {
+        self.weekday = weekday
+        self.start = start
+        self.end = end
+    }
+}
+
+/// What the app knows about the person. Stays on the device.
+/// Everything except the display name is optional. Children are never identified:
+/// only a count and age bands are kept.
+@Model
+public final class Profile {
+    @Attribute(.unique) public var id: UUID
+    public var displayName: String
+    /// Full birth date, kept on the device only. Never sent as is (see `ProfileAPIData`).
+    public var birthDate: Date?
+
+    // Enumerated answers are stored as raw strings (same values as the API contract).
+    public var situationRaw: [String]
+    public var childrenCountRaw: String?
+    public var childAgeBandsRaw: [String]
+    public var livingRaw: String?
+    public var wakeTime: String?
+    public var sleepTime: String?
+    public var energyPeakRaw: String?
+    public var fixedHours: [FixedHours]
+    public var commuteMinutes: Int?
+    public var difficultiesRaw: [String]
+    public var remindersRaw: String?
+    public var toneRaw: String?
+
+    // Questionnaire progress, kept so it can be resumed.
+    public var skippedRaw: [String]
+    public var currentQuestionRaw: String?
+    public var completedAt: Date?
+
+    public var createdAt: Date
+    public var modifiedAt: Date
+
+    public init(id: UUID = UUID(), displayName: String = "", createdAt: Date = Date()) {
+        self.id = id
+        self.displayName = displayName
+        self.birthDate = nil
+        self.situationRaw = []
+        self.childrenCountRaw = nil
+        self.childAgeBandsRaw = []
+        self.livingRaw = nil
+        self.wakeTime = nil
+        self.sleepTime = nil
+        self.energyPeakRaw = nil
+        self.fixedHours = []
+        self.commuteMinutes = nil
+        self.difficultiesRaw = []
+        self.remindersRaw = nil
+        self.toneRaw = nil
+        self.skippedRaw = []
+        self.currentQuestionRaw = nil
+        self.completedAt = nil
+        self.createdAt = createdAt
+        self.modifiedAt = createdAt
+    }
+}
+
+// MARK: Typed access
+
+extension Profile {
+    public var situation: [Situation] {
+        get { Self.decode(situationRaw) }
+        set { situationRaw = Self.encode(newValue) }
+    }
+
+    public var childrenCount: ChildrenCount? {
+        get { childrenCountRaw.flatMap(ChildrenCount.init(rawValue:)) }
+        set { childrenCountRaw = newValue?.rawValue }
+    }
+
+    public var childAgeBands: [ChildAgeBand] {
+        get { Self.decode(childAgeBandsRaw) }
+        set { childAgeBandsRaw = Self.encode(newValue) }
+    }
+
+    public var living: Living? {
+        get { livingRaw.flatMap(Living.init(rawValue:)) }
+        set { livingRaw = newValue?.rawValue }
+    }
+
+    public var energyPeak: EnergyPeak? {
+        get { energyPeakRaw.flatMap(EnergyPeak.init(rawValue:)) }
+        set { energyPeakRaw = newValue?.rawValue }
+    }
+
+    public var difficulties: [Difficulty] {
+        get { Self.decode(difficultiesRaw) }
+        set { difficultiesRaw = Self.encode(newValue) }
+    }
+
+    public var reminders: ReminderLevel? {
+        get { remindersRaw.flatMap(ReminderLevel.init(rawValue:)) }
+        set { remindersRaw = newValue?.rawValue }
+    }
+
+    public var tone: Tone? {
+        get { toneRaw.flatMap(Tone.init(rawValue:)) }
+        set { toneRaw = newValue?.rawValue }
+    }
+
+    public var wake: TimeOfDay? {
+        get { wakeTime.flatMap(TimeOfDay.init(string:)) }
+        set { wakeTime = newValue?.string }
+    }
+
+    public var sleep: TimeOfDay? {
+        get { sleepTime.flatMap(TimeOfDay.init(string:)) }
+        set { sleepTime = newValue?.string }
+    }
+
+    /// True once the questionnaire has been completed (or left through its last screen).
+    public var isOnboarded: Bool { completedAt != nil }
+
+    /// Children are only worth asking about when there is at least one.
+    public var hasChildren: Bool { childrenCount?.hasChildren ?? false }
+
+    /// Unknown raw values are dropped; duplicates are removed, order is kept.
+    private static func decode<T: ProfileChoice>(_ raw: [String]) -> [T] {
+        var seen = Set<T>()
+        return raw.compactMap(T.init(rawValue:)).filter { seen.insert($0).inserted }
+    }
+
+    private static func encode<T: ProfileChoice>(_ values: [T]) -> [String] {
+        var seen = Set<T>()
+        return values.filter { seen.insert($0).inserted }.map(\.rawValue)
+    }
+}
+
+// MARK: Review reminder
+
+extension Profile {
+    /// A gentle reminder to look at the profile again is due when it has not changed for a while.
+    public func isReviewDue(now: Date, afterDays days: Int = 90) -> Bool {
+        guard isOnboarded else { return false }
+        let limit = TimeInterval(days) * 86_400
+        return now.timeIntervalSince(modifiedAt) >= limit
+    }
+}
