@@ -13,9 +13,17 @@ public final class ProfileStore {
         self.now = now
     }
 
+    /// Last saved values of the tracked profile. `ModelContext.rollback()` does not reliably reset
+    /// objects that are already materialized, so `discardChanges()` restores from this copy.
+    private var savedState: (profile: Profile, values: ProfileValues)?
+
     /// The saved profile, if any.
     public func current() throws -> Profile? {
-        try context.fetch(FetchDescriptor<Profile>(sortBy: [SortDescriptor(\.createdAt)])).first
+        let profile = try context.fetch(FetchDescriptor<Profile>(sortBy: [SortDescriptor(\.createdAt)])).first
+        if let profile, savedState?.profile !== profile {
+            savedState = (profile, ProfileValues(profile))
+        }
+        return profile
     }
 
     /// The saved profile, or a new empty one (saved right away so a first interruption loses nothing).
@@ -24,6 +32,7 @@ public final class ProfileStore {
         let profile = Profile(createdAt: now())
         context.insert(profile)
         try context.save()
+        savedState = (profile, ProfileValues(profile))
         return profile
     }
 
@@ -36,11 +45,15 @@ public final class ProfileStore {
         guard issues.isEmpty else { throw ProfileError.invalid(issues) }
         profile.modifiedAt = date
         try context.save()
+        savedState = (profile, ProfileValues(profile))
     }
 
-    /// Drops unsaved edits.
+    /// Drops unsaved edits: the profile goes back to its last saved values.
     public func discardChanges() {
         context.rollback()
+        if let savedState, !savedState.profile.isDeleted {
+            savedState.values.apply(to: savedState.profile)
+        }
     }
 
     /// Deletes the whole profile (answers and questionnaire progress) from the device.
@@ -49,6 +62,7 @@ public final class ProfileStore {
             context.delete(profile)
         }
         try context.save()
+        savedState = nil
     }
 
     /// Everything stored, as JSON the person can keep (right of access). Includes the birth date:
@@ -63,6 +77,70 @@ public final class ProfileStore {
         } catch {
             throw ProfileError.exportFailed
         }
+    }
+}
+
+/// Copy of every editable field of a profile (identity and creation date never change).
+private struct ProfileValues {
+    let displayName: String
+    let birthDate: Date?
+    let situationRaw: [String]
+    let childrenCountRaw: String?
+    let childAgeBandsRaw: [String]
+    let livingRaw: String?
+    let wakeTime: String?
+    let sleepTime: String?
+    let energyPeakRaw: String?
+    let fixedHours: [FixedHours]
+    let commuteMinutes: Int?
+    let difficultiesRaw: [String]
+    let remindersRaw: String?
+    let toneRaw: String?
+    let skippedRaw: [String]
+    let currentQuestionRaw: String?
+    let completedAt: Date?
+    let modifiedAt: Date
+
+    init(_ p: Profile) {
+        displayName = p.displayName
+        birthDate = p.birthDate
+        situationRaw = p.situationRaw
+        childrenCountRaw = p.childrenCountRaw
+        childAgeBandsRaw = p.childAgeBandsRaw
+        livingRaw = p.livingRaw
+        wakeTime = p.wakeTime
+        sleepTime = p.sleepTime
+        energyPeakRaw = p.energyPeakRaw
+        fixedHours = p.fixedHours
+        commuteMinutes = p.commuteMinutes
+        difficultiesRaw = p.difficultiesRaw
+        remindersRaw = p.remindersRaw
+        toneRaw = p.toneRaw
+        skippedRaw = p.skippedRaw
+        currentQuestionRaw = p.currentQuestionRaw
+        completedAt = p.completedAt
+        modifiedAt = p.modifiedAt
+    }
+
+    func apply(to p: Profile) {
+        p.displayName = displayName
+        p.birthDate = birthDate
+        p.situationRaw = situationRaw
+        p.childrenCountRaw = childrenCountRaw
+        p.childAgeBandsRaw = childAgeBandsRaw
+        p.livingRaw = livingRaw
+        p.wakeTime = wakeTime
+        p.sleepTime = sleepTime
+        p.energyPeakRaw = energyPeakRaw
+        p.fixedHours = fixedHours
+        p.commuteMinutes = commuteMinutes
+        p.difficultiesRaw = difficultiesRaw
+        p.remindersRaw = remindersRaw
+        p.toneRaw = toneRaw
+        p.skippedRaw = skippedRaw
+        p.currentQuestionRaw = currentQuestionRaw
+        p.completedAt = completedAt
+        p.modifiedAt = modifiedAt
     }
 }
 
