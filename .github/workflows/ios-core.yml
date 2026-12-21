@@ -5,10 +5,12 @@ name: iOS Core
 
 on:
   push:
+    branches: [dev, prod]
     paths:
       - "ios/**"
       - ".github/workflows/ios-core.yml"
   pull_request:
+    branches: [dev, prod]
     paths:
       - "ios/**"
       - ".github/workflows/ios-core.yml"
