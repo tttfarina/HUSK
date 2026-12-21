@@ -48,4 +48,11 @@ jobs:
         run: swift build
 
       - name: Tests
-        run: swift test
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee test.log
+
+      - name: Résumer les échecs de test
+        if: failure()
+        run: |
+          grep -E "error:|failed" test.log | sort -u | head -30 | while IFS= read -r line; do echo "::error::${line}"; done
