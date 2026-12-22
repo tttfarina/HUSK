@@ -8,6 +8,9 @@ import { createMockCaller } from "../src/eval/mock.ts";
 import { evaluateCompletionWithoutAi } from "../src/eval/completion.ts";
 import { completionCases, completions, plans, refinement } from "./completion-helpers.ts";
 import { validResponse } from "./helpers.ts";
+import { buildGoalVocabulary } from "../src/events/vocabulary.ts";
+
+const goalVocabulary = buildGoalVocabulary(completions);
 
 const usage = { inputTokens: 100, outputTokens: 50, costUsd: 0.0002 };
 const ok = (content: string): CallResult => ({ ok: true, content, usage, latencyMs: 10, mode: "json_schema" });
@@ -124,7 +127,10 @@ describe("echelle de decision : etape IA", () => {
       for (const s of d.suggestions) assert.ok(completions.byId.has(s.id));
     }
     assert.equal(c.calls, 1);
-    assert.ok(JSON.parse(c.lastUserMessage).goal_text === NEEDS_AI);
+    // Minimisation : seuls des mots de la banque (normalises) partent, jamais la phrase brute.
+    const sent = JSON.parse(c.lastUserMessage).goal_text as string;
+    assert.ok(sent.split(" ").every((w) => goalVocabulary.has(w)));
+    assert.ok(sent.includes("marathon"));
   });
 
   it("cache : la meme phrase normalisee ne declenche pas de second appel (meme sans consentement)", async () => {
