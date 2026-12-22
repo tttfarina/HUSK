@@ -62,7 +62,7 @@ public final class TriageViewModel {
         let choice: TriageChoice
         let outcome: Outcome
     }
-    private var history: [Record] = []
+    @ObservationIgnored private var history: [Record] = []
 
     private let noteStore: NoteStore
     private let taskStore: TaskStore

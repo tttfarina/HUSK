@@ -15,7 +15,7 @@ public final class QuickClassifyViewModel {
         let task: TaskItem
         let classified: Bool
     }
-    private var history: [Step] = []
+    @ObservationIgnored private var history: [Step] = []
     private let store: TaskStore
 
     /// Takes a snapshot of the unsorted tasks (oldest first) of a domain (nil = all).
