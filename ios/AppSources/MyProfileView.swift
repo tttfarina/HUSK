@@ -12,6 +12,21 @@ struct MyProfileView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // "Complete my profile": the questions that are no longer asked at the start.
+                Section {
+                    Text("welcome.profile.hint")
+                        .font(.callout)
+                }
+                if let goal = session.profile.welcomeGoalText {
+                    Section {
+                        Text("welcome.goal.profile.value \(goal)")
+                        Button(role: .destructive) { session.profile.clearWelcomeGoal() } label: {
+                            Label("welcome.goal.remove", systemImage: "xmark.circle")
+                        }
+                    } header: {
+                        Text("welcome.goal.profile.title")
+                    }
+                }
                 if session.profile.isReviewDue(now: .now) {
                     Section {
                         Label("profile.review.hint", systemImage: "heart")

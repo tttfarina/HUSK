@@ -43,6 +43,17 @@ public final class Profile {
     public var currentQuestionRaw: String?
     public var completedAt: Date?
 
+    // Short welcome (OnboardingCore). All optional so existing stores migrate without any change
+    // (lightweight migration): nil = not set.
+    /// What the person wants to do with the app, in their own words. Stays on the device.
+    public var welcomeGoalText: String?
+    /// Id of the catalogue suggestion they picked, if any.
+    public var welcomeGoalSuggestionId: String?
+    /// When the goal was confirmed.
+    public var welcomeGoalDate: Date?
+    /// Welcome screen to resume on after an interruption (raw value owned by OnboardingCore).
+    public var welcomeStepRaw: String?
+
     public var createdAt: Date
     public var modifiedAt: Date
 
@@ -65,6 +76,10 @@ public final class Profile {
         self.skippedRaw = []
         self.currentQuestionRaw = nil
         self.completedAt = nil
+        self.welcomeGoalText = nil
+        self.welcomeGoalSuggestionId = nil
+        self.welcomeGoalDate = nil
+        self.welcomeStepRaw = nil
         self.createdAt = createdAt
         self.modifiedAt = createdAt
     }
@@ -125,6 +140,13 @@ extension Profile {
 
     /// True once the questionnaire has been completed (or left through its last screen).
     public var isOnboarded: Bool { completedAt != nil }
+
+    /// Forgets the welcome goal (text, suggestion and date).
+    public func clearWelcomeGoal() {
+        welcomeGoalText = nil
+        welcomeGoalSuggestionId = nil
+        welcomeGoalDate = nil
+    }
 
     /// Children are only worth asking about when there is at least one.
     public var hasChildren: Bool { childrenCount?.hasChildren ?? false }

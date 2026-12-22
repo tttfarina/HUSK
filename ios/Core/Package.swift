@@ -13,7 +13,8 @@ let package = Package(
         .library(name: "PlannerCore", targets: ["PlannerCore"]),
         .library(name: "PrioritizationCore", targets: ["PrioritizationCore"]),
         .library(name: "ShoppingCore", targets: ["ShoppingCore"]),
-        .library(name: "TriageCore", targets: ["TriageCore"])
+        .library(name: "TriageCore", targets: ["TriageCore"]),
+        .library(name: "OnboardingCore", targets: ["OnboardingCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -34,6 +35,9 @@ let package = Package(
         .testTarget(name: "ShoppingCoreTests", dependencies: ["ShoppingCore", "TaskCore"]),
         // TriageCore: brain dump and one-at-a-time sorting of notes (notes -> tasks / articles, archived).
         .target(name: "TriageCore", dependencies: ["CaptureCore", "TaskCore", "ShoppingCore"]),
-        .testTarget(name: "TriageCoreTests", dependencies: ["TriageCore", "CaptureCore", "TaskCore", "ShoppingCore"])
+        .testTarget(name: "TriageCoreTests", dependencies: ["TriageCore", "CaptureCore", "TaskCore", "ShoppingCore"]),
+        // OnboardingCore: short welcome (goal suggestions, first action). Uses ProfileCore (name, birth date, resume) and TaskCore (first task).
+        .target(name: "OnboardingCore", dependencies: ["ProfileCore", "TaskCore"]),
+        .testTarget(name: "OnboardingCoreTests", dependencies: ["OnboardingCore", "ProfileCore", "TaskCore"])
     ]
 )

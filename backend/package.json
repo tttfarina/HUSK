@@ -1,0 +1,13 @@
+{
+  "name": "app-backend-bench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Banc d'essai local : modeles OpenRouter tres legers pour la selection dans des banques fermees",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "eval": "node --env-file-if-exists=.env src/eval/run.ts",
+    "eval:mock": "node src/eval/run.ts --mock"
+  }
+}

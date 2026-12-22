@@ -67,13 +67,15 @@ struct AppStorage {
     }
 }
 
-/// The welcome questionnaire until it is completed, then the tabs.
+/// The short welcome until the profile is completed, then the tabs.
 struct RootView: View {
     let model: NoteListViewModel
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
+    /// The first-action task to run in the timer right after the welcome ("Start").
+    @State private var timerTask: TaskItem?
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
     private var plannerRange: TimelineRange {
@@ -84,22 +86,41 @@ struct RootView: View {
     }
 
     var body: some View {
-        if profileSession.needsOnboarding {
-            QuestionnaireView(questionnaire: profileSession.questionnaire)
-        } else {
-            TabView {
-                TodayView(model: todayModel)
-                    .tabItem { Label("tab.today", systemImage: "sun.max") }
-                PlannerView(
-                    model: plannerModel,
-                    greetingName: profileSession.profile.displayName,
-                    baseRange: plannerRange)
-                    .tabItem { Label("tab.planner", systemImage: "calendar") }
-                OrganizeHomeView(services: organizer)
-                    .tabItem { Label("tab.organize", systemImage: "square.grid.2x2") }
-                NoteListView(model: model, profileSession: profileSession)
-                    .tabItem { Label("tab.toSort", systemImage: "tray") }
+        Group {
+            if profileSession.needsOnboarding {
+                // The long questionnaire is no longer asked here: other answers are given later,
+                // from "My profile". Until then the app uses default values.
+                WelcomeView(
+                    profile: profileSession.profile,
+                    profileStore: profileSession.store,
+                    taskStore: organizer.taskStore
+                ) { task, startTimer in
+                    todayModel.reload()
+                    if startTimer, let task { timerTask = task }
+                }
+                .id(profileSession.profile.id)
+            } else {
+                tabs
             }
+        }
+        .fullScreenCover(item: $timerTask, onDismiss: { todayModel.reload() }) { task in
+            TimerView(task: task, store: organizer.taskStore)
+        }
+    }
+
+    private var tabs: some View {
+        TabView {
+            TodayView(model: todayModel)
+                .tabItem { Label("tab.today", systemImage: "sun.max") }
+            PlannerView(
+                model: plannerModel,
+                greetingName: profileSession.profile.displayName,
+                baseRange: plannerRange)
+                .tabItem { Label("tab.planner", systemImage: "calendar") }
+            OrganizeHomeView(services: organizer)
+                .tabItem { Label("tab.organize", systemImage: "square.grid.2x2") }
+            NoteListView(model: model, profileSession: profileSession)
+                .tabItem { Label("tab.toSort", systemImage: "tray") }
         }
     }
 }

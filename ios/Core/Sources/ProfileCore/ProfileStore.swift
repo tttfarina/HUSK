@@ -99,6 +99,10 @@ private struct ProfileValues {
     let skippedRaw: [String]
     let currentQuestionRaw: String?
     let completedAt: Date?
+    let welcomeGoalText: String?
+    let welcomeGoalSuggestionId: String?
+    let welcomeGoalDate: Date?
+    let welcomeStepRaw: String?
     let modifiedAt: Date
 
     init(_ p: Profile) {
@@ -119,6 +123,10 @@ private struct ProfileValues {
         skippedRaw = p.skippedRaw
         currentQuestionRaw = p.currentQuestionRaw
         completedAt = p.completedAt
+        welcomeGoalText = p.welcomeGoalText
+        welcomeGoalSuggestionId = p.welcomeGoalSuggestionId
+        welcomeGoalDate = p.welcomeGoalDate
+        welcomeStepRaw = p.welcomeStepRaw
         modifiedAt = p.modifiedAt
     }
 
@@ -140,6 +148,10 @@ private struct ProfileValues {
         p.skippedRaw = skippedRaw
         p.currentQuestionRaw = currentQuestionRaw
         p.completedAt = completedAt
+        p.welcomeGoalText = welcomeGoalText
+        p.welcomeGoalSuggestionId = welcomeGoalSuggestionId
+        p.welcomeGoalDate = welcomeGoalDate
+        p.welcomeStepRaw = welcomeStepRaw
         p.modifiedAt = modifiedAt
     }
 }
@@ -162,6 +174,10 @@ public struct ProfileExport: Codable, Equatable, Sendable {
     public var tone: String?
     public var skippedQuestions: [String]
     public var completedAt: Date?
+    /// Welcome goal (optional, absent from exports made before it existed).
+    public var welcomeGoalText: String?
+    public var welcomeGoalSuggestionId: String?
+    public var welcomeGoalDate: Date?
     public var createdAt: Date
     public var modifiedAt: Date
 
@@ -182,6 +198,9 @@ public struct ProfileExport: Codable, Equatable, Sendable {
         tone = profile.tone?.rawValue
         skippedQuestions = profile.skippedRaw
         completedAt = profile.completedAt
+        welcomeGoalText = profile.welcomeGoalText
+        welcomeGoalSuggestionId = profile.welcomeGoalSuggestionId
+        welcomeGoalDate = profile.welcomeGoalDate
         createdAt = profile.createdAt
         modifiedAt = profile.modifiedAt
     }
