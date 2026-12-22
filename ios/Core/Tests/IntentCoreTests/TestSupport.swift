@@ -59,9 +59,10 @@ final class Stores {
     }()
 
     init() throws {
-        container = try ModelContainer(
+        let container = try ModelContainer(
             for: Note.self, TaskItem.self, TaskStep.self, ShoppingItem.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        self.container = container
         let context = container.mainContext
         // The stores read the clock through closures that do not outlive this object in the tests.
         var clock = Date(timeIntervalSince1970: 1_710_496_800)
