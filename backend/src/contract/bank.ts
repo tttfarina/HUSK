@@ -111,7 +111,7 @@ export class BankError extends Error {}
 const TIME_TO_MIN = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
 /** Verifie que les valeurs par defaut d'une question respectent ses propres bornes. */
-function checkQuestionConsistency(q: Question): void {
+export function checkQuestionConsistency(q: Question): void {
   const fail = (m: string) => {
     throw new BankError(`${q.id}: ${m}`);
   };

@@ -93,7 +93,7 @@ function addTerms(map: Map<string, number>, source: string, weight: number): voi
 }
 
 /** Score d'un mot de la requete contre les termes d'une entree (0 si aucune correspondance). */
-function tokenScore(q: string, isLast: boolean, terms: Map<string, number>): number {
+export function tokenScore(q: string, isLast: boolean, terms: Map<string, number>): number {
   const C = CONSTANTS;
   let best = 0;
   const exact = terms.get(q);
