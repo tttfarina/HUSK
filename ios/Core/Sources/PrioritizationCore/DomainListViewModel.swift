@@ -90,14 +90,14 @@ public final class DomainListViewModel {
         run { try store.applyManualOrder(ordered) }
     }
 
-    /// Moves a task up (-1) or down (+1) inside its box. The alternative to dragging,
+    /// Moves a task up (negative) or down (positive) inside its box. The alternative to dragging,
     /// used by VoiceOver actions. Does nothing at the edges.
     public func move(_ task: TaskItem, by offset: Int) {
         var box = tasks(in: task.quadrant)
         guard let index = box.firstIndex(where: { $0.id == task.id }) else { return }
         let target = index + offset
         guard box.indices.contains(target) else { return }
-        box.swapAt(index, target)
+        box.insert(box.remove(at: index), at: target)
         applyOrder(box)
     }
 
