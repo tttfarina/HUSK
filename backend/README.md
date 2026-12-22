@@ -40,6 +40,7 @@ OPENROUTER_MODELS=mistralai/mistral-nemo,meta-llama/llama-3.1-8b-instruct,openai
 | Action | Commande |
 |---|---|
 | Tests (sans clé, sans réseau) | `npm test` |
+| Régénérer le jeu de cas des événements | `npm run fixtures:events` |
 | Évaluation simulée (sans clé) | `npm run eval:mock` |
 | Évaluation réelle | `npm run eval` |
 | Limiter à 10 appels | `npm run eval -- --limit 10` |
@@ -266,3 +267,140 @@ Après le tableau des modèles, l'évaluation passe les phrases du jeu de cas da
 2. Implémenter `normalize`, le moteur et l'affinage à l'identique (entiers uniquement), puis faire passer **tels quels** `test/fixtures/completion-cases.json` (sections `normalization`, `edit_distance`, `completion`, `ladder`) et `test/fixtures/vague-cases.json`. L'ordre des ids compte.
 3. Points de vigilance : le pliage NFD/diacritiques (utiliser une décomposition Unicode explicite plutôt qu'une option de locale), la découpe en unités UTF-16 pour les 200 derniers caractères, la comparaison d'ids par ordre d'octets (ids ASCII), pas de `Double` dans les scores.
 4. Les étapes cache et IA existent seulement côté serveur ; l'app applique localement les étapes 0 à 4 et appelle le serveur ensuite (avec consentement).
+
+---
+
+# Assistant et événements préparés
+
+Spécification : `docs/specs/assistant-evenements.md` (sections 2, 3 et 4). Comme pour les complétions, tout ce qui suit est du **code de référence** : une spécification exécutable pour l'implémentation Swift. Aucun appel réseau, aucune clé : tout est testé hors ligne (`npm test`, 235 tests au total dont 76 pour les événements).
+
+## Règle de transparence (à respecter dans toutes les apps)
+
+- L'assistant est un **personnage de l'app** : un nom, un ton, une façon de parler. Ce n'est pas une promesse de calcul : l'app ne dit jamais que « l'IA a réfléchi » ou « l'IA a généré » quand une proposition vient d'une banque (types d'événements, jalons, idées, modèles de messages, décalage de dates : tout est local et préécrit). Libellés autorisés : « je te propose », « idées », « suggestions ». Pas de faux effet de réflexion ni de chargement artificiel.
+- Si la personne demande sincèrement « es-tu une IA ? » ou « comment tu fonctionnes ? », l'assistant répond la vérité en une phrase : « Je suis l'assistant intégré à l'app. Mes idées viennent de suggestions préparées, et parfois d'un service d'intelligence artificielle si tu l'autorises. » (texte à localiser dans l'app, pas dans le serveur).
+- Quand un service d'IA est réellement utilisé (décision `ai` de `decideEvent`) : consentement **avant** le premier envoi, mention dans les réglages et la politique de confidentialité. Sans consentement ni connexion, aucun appel n'est fait (testé).
+- Même alors, l'IA ne produit aucun texte : elle renvoie des **identifiants** (type d'événement, idées candidates), validés contre les banques. Un champ en trop, un texte libre, un id inconnu ou une idée hors de la liste fournie rejettent toute la réponse.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `banks/events.json` | 17 types d'événements (11 compte à rebours, 6 suivis), 170 jalons au total, 17 précisions `eq.*`. |
+| `banks/ideas.json` | 148 idées : 81 cadeaux, 22 activités, 20 repas, 25 sorties. |
+| `banks/message-templates.json` | 17 modèles de messages, chacun en 3 tons × fr/en. |
+| `src/contract/events.ts` | Schémas Zod et validation de cohérence des trois banques ensemble (`buildEventBanks`, `loadEventBanks`). |
+| `src/contract/event-response.ts` | Réponse stricte attendue de l'IA (type d'événement + ids d'idées). |
+| `src/events/dates.ts` | Dates civiles `AAAA-MM-JJ`, numéro de jour entier, jour de la semaine ISO. |
+| `src/events/recognize.ts` | Reconnaissance du type d'événement à partir d'une phrase. |
+| `src/events/program.ts` | `generateProgram` (programme daté), `shiftProgram` (changement de date), `place` (plafond par jour). |
+| `src/events/ideas.ts` | `selectIdeas` (filtres relation, âge, budget). |
+| `src/events/vocabulary.ts` | Vocabulaire des banques : seuls ces mots peuvent partir vers l'IA. |
+| `src/openrouter/event-prompt.ts`, `src/service/analyze-event.ts` | Appel IA sélecteur pour les événements (à l'étape 4 de l'échelle). |
+| `src/service/ladder.ts` | `DecisionLadder.decideEvent` : échelle de décision des événements. |
+| `test/fixtures/events-cases.json` | Jeu de cas partagé avec l'app iOS (voir plus bas). Régénéré par `npm run fixtures:events`. |
+
+Les trois fichiers de banque ont été produits à partir d'un script de rédaction jetable ; **le JSON est la source de vérité**, on le modifie directement. Après toute modification d'une banque ou du moteur : `npm run fixtures:events`, relire le `git diff` de `events-cases.json`, puis `npm test` (le test échoue si le fichier n'est plus synchrone).
+
+## À FAIRE RELIRE : le contenu est un brouillon
+
+Les 17 types, leurs 170 jalons, leurs mots-clés et synonymes, les 148 idées, les 17 modèles de messages (3 tons, fr et en), les phrases d'intro de l'assistant et toutes les traductions anglaises sont des **brouillons** à relire par l'utilisateur avant publication : réalisme des décalages et des durées, ton (bienveillant, sans culpabilisation, courtois dans les messages), exactitude de l'anglais, types manquants, popularités de départ, pertinence des idées par relation / âge / budget, quadrant et domaine par défaut de chaque jalon.
+
+Garde-fous automatiques (test et validation) : aucun chiffre ni symbole de prix (`€ $ £ %`) dans un texte, aucune promesse ni terme médical encadré (`garanti`, `traitement`, `régime alimentaire`, `médecin`…), aucune marque (liste de marques courantes), aucun terme de menace, de conseil juridique ou de pression dans les messages (`avocat`, `tribunal`, `droit`, `mise en demeure`, `immédiatement`…), uniquement les marqueurs `{recipient} {item} {order_ref} {date} {sender}` dans les messages (remplacés **localement** par l'app, jamais envoyés), pas de ponctuation finale dans un libellé ou une idée. Ces garde-fous ne remplacent pas une relecture humaine. Volontairement absent : tout contrôle médical, toute démarche juridique, tout prix.
+
+## Modèle de données
+
+- **Type d'événement** (`ev.<slug>`) : `label`, `kind` (`countdown` = préparation à rebours, `follow_up` = relances après un fait), `popularity` (1 à 100), `keywords` / `synonyms` fr et en, `assistant_line` (une phrase d'intro par ton `gentle` / `neutral` / `motivating`), `question_ids` (précisions, dans l'ordre), `milestones` (6 à 12).
+- **Jalon** (`ms.<type>.<slug>`) : `label` fr/en, `offset_days` (négatif ou nul pour un compte à rebours, jusqu'à `MAX_AFTER_EVENT_DAYS` = 14 jours **après** la date pour la récupération, les remerciements, le bilan ; positif ou nul pour un suivi), `minutes` (1 à 600), `domain` (`shopping`, `housework`, `work`, `other`, comme `TaskDomain`), `quadrant` (`now`, `plan`, `quick`, `later`, comme `PriorityQuadrant`), `day_rule` (`any` ou `business` : jamais un jour fermé), `optional` (ignoré quand il est déjà passé), `condition` facultative (`eq`, `neq`, `includes`, `gte`, `lte` sur une précision du type), `link` facultatif (`plan_proposal` : proposition de la banque de plans ; `ideas` : catégorie d'idées ; `messages` : usage de modèle de message).
+- **Précisions** : `eq.*` définies dans `events.json` (mêmes types que `questions.json`, jamais de date) ; un type peut aussi réutiliser une question de la banque de plans (`q.level`, `q.registration_status`). Toutes ont une valeur par défaut et la personne peut passer. La date de l'événement, le nom d'une personne ou d'un lieu ne sont **pas** dans les banques : l'app les saisit et les garde en local.
+- **Idée** (`idea.<catégorie>_<slug>`) : `text` fr/en, `category` (`gift`, `activity`, `meal`, `outing`), `relations` (`friend`, `parent`, `child`, `partner`, `colleague`, `sibling`, `grandparent`, `host`), `age_bands` (`child`, `teen`, `young_adult`, `adult`, `senior`), `budgets` (`low`, `medium`, `high`), `tags`, `event_type_ids` (vide = tous), `popularity`. Aucune marque, aucun prix.
+- **Modèle de message** (`msg.<slug>`) : `usage` (clé reliée par les jalons), `event_type_ids`, `variants.{gentle,neutral,motivating}.{fr,en}` (30 à 320 caractères, courtois, sans menace ni conseil juridique).
+- Validation (`buildEventBanks`) : schémas stricts, identifiants uniques **entre les trois fichiers**, références (précisions, propositions de plan, usages de messages, types d'événements des idées et des messages), valeurs de condition dans les options ou bornes de la question, condition portant sur une question posée par le type, jalons rangés par ordre chronologique et cohérents avec le sens (jour J pour un compte à rebours, jour même pour un suivi, au moins trois dates différentes), libellés sans doublon, aucun terme interdit, termes de reconnaissance jamais partagés entre deux types.
+
+## Reconnaissance du type d'événement (`recognize.ts`)
+
+Mêmes principes que le moteur de complétion (normalisation, `tokenScore`, entiers uniquement). La normalisation de base est celle de `completion-cases.json` (200 derniers caractères, pliage NFD, mots vides, pluriel simple). Étapes propres aux événements :
+
+1. **Mots de remplissage** : après normalisation, on retire les mots listés dans `filler_words` du fichier de cas (verbes de préparation, mois, jours, liens de parenté, quantités en toutes lettres, « personnes »…) **et tout nombre**, puis on garde les **6 derniers mots**. « préparer mon marathon pour le 12 avril » donne `marathon`.
+2. **Index d'un type** : table `mot → poids` fusionnant fr et en : mots du libellé (600), des synonymes (900), des mots-clés (1000).
+3. **Correspondance** : `match = floor(2 × somme(scores) / (2 × reconnus + 1 × inconnus))`, score d'un mot identique à celui des complétions (exact 1000, début de mot 850, faute 700, début approché 600, en millièmes du poids du terme). Écarté si `match < 400`. Un prénom ou un lieu est un mot inconnu : il compte pour un demi-mot.
+4. **Classement** : `score = floor((85 × match + 15 × popularité × 10) / 100)`, tri par `(score décroissant, id croissant)`.
+5. **Décision** : le meilleur `match` doit atteindre `600` (`LOCAL_THRESHOLD`) sinon `none`. Sont en concurrence les types dont `match ≥ 600` et `match ≥ meilleur − 100` : un seul → `recognized` ; deux ou plus → `ambiguous` avec au plus 4 options (clarification fermée) ; aucun → `none`.
+
+## Programme daté (`program.ts`)
+
+Entrées : `type_id`, `anchor_date` (date de l'événement, ou du fait de départ pour un suivi), `today` (**injectée**, jamais lue du système), `answers` (facultatif, valeurs par défaut sinon), `closed_weekdays` (1 = lundi … 7 = dimanche, défaut `[6, 7]`), `closed_dates`. Toutes les dates sont des **dates civiles** converties en numéro de jour entier : le passage à l'heure d'été ou d'hiver et le fuseau n'ont aucun effet (testé avec plusieurs fuseaux).
+
+1. **Jalons actifs** : ceux dont la condition est vraie avec les réponses (défauts compris). Les autres sont dans `skipped` (`condition`). Une réponse à une question que le type ne pose pas, ou hors options / bornes, est refusée (`unknown_answer`, `bad_answer`).
+2. **Date théorique** = `anchor + offset_days`.
+3. **Jalons passés** (une tâche d'aujourd'hui n'est pas passée) :
+   - compte à rebours, événement aujourd'hui ou à venir : un jalon passé est **ramené à aujourd'hui** (`caught_up`), sauf s'il est `optional` (ignoré, raison `past`) ;
+   - compte à rebours, événement **passé** : `status = "event_passed"`, seuls les jalons après la date encore à venir sont gardés (récupération, bilan), le reste est ignoré (`event_passed`) ;
+   - suivi : les jalons passés sont **ignorés**, sauf le **dernier jalon passé non facultatif**, ramené à aujourd'hui (la personne reprend à l'étape où elle en est).
+4. **Placement** (`place`), plafond `MAX_TASKS_PER_DAY = 3` tâches par jour. L'ordre des jalons du fichier est toujours conservé.
+   - Compte à rebours : on part du jour J vers le passé. Un jour plein ou fermé (jalon `business`) fait reculer d'un jour, sans passer sous aujourd'hui ; les jalons déjà passés sont ramenés à aujourd'hui puis avancés jusqu'au premier jour libre sans dépasser le premier jalon futur ; les jalons après la date avancent au premier jour libre.
+   - Suivi : tout avance dans le temps (jamais avant aujourd'hui) jusqu'au premier jour libre ; un jalon `business` saute samedi, dimanche et les jours fermés.
+   - Quand la fenêtre est trop courte, le plafond est dépassé et la tâche porte `over_cap = true` : l'app propose alors de retirer des tâches (aucune tâche n'est jamais perdue en silence).
+5. **Regroupement** : `same_day_count` donne le nombre de tâches du programme le même jour ; les tâches sont triées par `(date, ordre du fichier)`.
+
+Sortie : `tasks[]` (`milestone_id`, `date`, `nominal_date`, `offset_days`, `moved_days`, `minutes`, `domain`, `quadrant`, `link`, `caught_up`, `over_cap`, `same_day_count`), `skipped[]`, `days_until`, `status`. **Aucun texte** : l'app affiche les libellés de la banque par `milestone_id`. Les erreurs sont des `EventInputError` avec un code (`unknown_type`, `bad_date`, `bad_answer`, `unknown_answer`, `bad_closed_weekdays`, `new_date_in_past`, `unknown_milestone`, `duplicate_task`, `bad_idea_query`).
+
+La non-superposition avec les tâches **existantes** du planning (spec : « sans chevauchement ») est le travail du planificateur de l'app : ce moteur ne donne que des **jours**, pas des créneaux horaires.
+
+## Changement de date (`shiftProgram`)
+
+Entrées : type, ancienne et nouvelle date, `today`, et les tâches liées (`milestone_id`, `date`, `done`).
+
+- Une tâche **terminée** ne bouge jamais (`done`). Une tâche **en retard** (date avant aujourd'hui, non terminée) ne bouge pas non plus et est marquée `missed` : l'app la propose à la replanification, sans rouge ni culpabilité.
+- **Compte à rebours**, proportionnel : avec `durée = date de l'événement − aujourd'hui`, `reste_nouveau = floor((2 × reste_ancien × durée_nouvelle + durée_ancienne) / (2 × durée_ancienne))` (arrondi à la moitié supérieure), nouvelle date = nouvelle date de l'événement − `reste_nouveau`. Une tâche après la date suit la nouvelle date à l'identique. Exemple : 60 jours devenant 30 jours, une tâche à 30 jours de l'événement passe à 15 jours.
+- **Suivi** : translation rigide de la différence entre les deux dates, jamais avant aujourd'hui.
+- Le plafond par jour et les jours fermés s'appliquent ensuite comme à la génération, en comptant les tâches immobiles. Une nouvelle date de compte à rebours antérieure à aujourd'hui est refusée (`new_date_in_past`).
+- Sortie : pour chaque tâche `old_date`, `new_date`, `state` (`moved`, `unchanged`, `done`, `missed`), `over_cap`. L'app affiche l'aperçu et applique après confirmation.
+
+## Idées (`ideas.ts`)
+
+`selectIdeas(bank, { relation?, age_band?, budget?, category?, event_type_id?, tags?, exclude_ids?, limit? })`. Filtres fermés ; un événement fourni exclut les idées réservées à un autre événement (une idée sans événement vaut pour tous). Score = `popularité × 10 + 300` (si l'idée cite l'événement) `+ 100` par étiquette demandée. Tri par `(niveau, score décroissant, id croissant)`, 6 résultats par défaut (12 au plus). Si les filtres sont trop stricts, relâchement progressif **sans jamais renvoyer une liste vide** : niveau 0 = tout respecté, 1 = tranche d'âge relâchée, 2 = âge et budget relâchés, 3 = âge, budget et relation relâchés (catégorie et événement toujours respectés). `exclude_ids` sert à « Autres idées ».
+
+## Échelle de décision des événements (`DecisionLadder.decideEvent`)
+
+Même esprit que `decide`, du moins cher au plus cher :
+
+0. **Validation** : même garde-fou que la requête IA (vide, plus de 1000 caractères, e-mail, longue suite de chiffres), contexte d'idées fermé (`relation`, `age_band`, `budget` seulement), type de contexte connu. Refus = `invalid`.
+1. **Type déjà choisi** (`context_type`, réponse à une clarification) : `local`, jamais d'IA.
+2. **Reconnaissance locale** : `recognized` → `local`.
+3. **Clarification** : `ambiguous` → `clarification` (`clarify.event_type`, 2 à 4 options + « Je ne sais pas »).
+4. **Cache** : clé = SHA-256 de la version, du contexte et des **mots filtrés** triés ; aucun texte ni identifiant. Servi sans consentement ni connexion.
+5. **IA sélectrice**, seulement si service configuré, personne connectée, consentement, quotas respectés (mêmes quotas que les complétions). **Aucun nom de tiers dans la requête** : seuls les mots présents dans le **vocabulaire des banques** (types, idées, complétions) partent ; un prénom, un lieu, un numéro ou une consigne d'injection n'y figurent pas et sont retirés. Si moins de 4 lettres restent : repli `too_short`. Le contexte d'idées est un triplet de catégories fermées. L'IA répond `{schema_version, event_type_id, idea_ids}` ; les idées doivent figurer parmi les candidats filtrés qu'on lui montre (12 au plus). Une seule nouvelle tentative. Réponse valide et non `unknown` → `ai`, mise en cache.
+6. **Repli manuel** : `fallback` avec la raison (`ai_disabled`, `not_authenticated`, `no_consent`, `quota_user_calls`, `quota_user_cost`, `quota_global_cost`, `too_short`, `ai_error`, `ai_rejected`, `ai_unknown`) et la liste de tous les types pour un choix à la main.
+
+Compteurs séparés de ceux des complétions (`eventStats`).
+
+## Constantes (toutes des entiers)
+
+| Constante | Valeur | Rôle |
+|---|---|---|
+| `ENGINE_VERSION` | 1 | Version du moteur de programme. |
+| `MAX_TASKS_PER_DAY` | 3 | Plafond de tâches par jour. |
+| `DEFAULT_CLOSED_WEEKDAYS` | 6, 7 | Samedi et dimanche pour les jalons `business`. |
+| `MAX_SEARCH_DAYS` | 400 | Garde-fou de recherche d'un jour libre. |
+| `MAX_AFTER_EVENT_DAYS` | 14 | Décalage maximal après la date d'un compte à rebours. |
+| `W_MATCH` / `W_POPULARITY` | 85 / 15 | Classement des types reconnus. |
+| `AMBIGUITY_MARGIN` / `MAX_OPTIONS` | 100 / 4 | Ambiguïté et nombre d'options de clarification. |
+| `LOCAL_THRESHOLD` / `MIN_MATCH` | 600 / 400 | Repris de `CONSTANTS` du moteur de complétion. |
+| `POPULARITY_MULTIPLIER` / `EVENT_BONUS` / `TAG_BONUS` | 10 / 300 / 100 | Score d'une idée. |
+| `DEFAULT_LIMIT` / `MAX_LIMIT` / `MAX_EXCLUDED` | 6 / 12 / 100 | Idées renvoyées. |
+
+Toutes sont recopiées dans la section `constants` de `events-cases.json`.
+
+## Jeu de cas partagé : `test/fixtures/events-cases.json`
+
+Sections : `constants`, `filler_words`, `dates` (numéro de jour, jour de la semaine, jour suivant et précédent, autour des passages à l'heure d'été et d'hiver et des années bissextiles), `event_tokens`, `recognition` (phrase → type attendu, ambiguïté ou rien ; 97 phrases fr et en dont fautes, emoji, injection), `ladder` (décisions sans IA), `programs` (type + date + réponses → liste datée complète), `shifts` (changement de date → nouvelles dates et états), `ideas` (filtres → ids ordonnés et niveaux). Les entrées sont écrites à la main dans `build-events-cases.ts`, les sorties sont un instantané du moteur : **relire le `git diff`** avant de valider une régénération.
+
+## Pour l'agent iOS
+
+1. Copier `banks/events.json`, `ideas.json` et `message-templates.json` (mêmes `schema_version` 1) avec `completions.json`. Les libellés affichés viennent **toujours** des banques, jamais du serveur ni de l'IA.
+2. Implémenter, à l'identique et en entiers : `dates` (algorithme « days from civil », **aucun** `Date`, `Calendar` ni fuseau), la reconnaissance (normalisation de `completion-cases.json` + `filler_words` + retrait des nombres), `generateProgram`, `shiftProgram`, `place`, `selectIdeas`. Faire passer **tels quels** les cas de `events-cases.json` (sections `dates`, `event_tokens`, `recognition`, `programs`, `shifts`, `ideas`, `ladder`) : l'ordre des tâches et des ids compte. Comparer les ids par ordre d'octets (ASCII), jamais de `Double` dans les scores.
+3. Présenter le programme à l'utilisateur **avant** de créer quoi que ce soit : cases à cocher par jalon, déplacement et retrait, puis « Valider ». C'est le planificateur de l'app qui trouve les créneaux horaires sans chevaucher l'existant ; `over_cap` et `caught_up` sont des signaux à montrer sans alarme ni couleur rouge.
+4. Le nom d'une personne, d'un lieu, la date et les réponses restent **en local** (`Event` sur l'appareil). Pour les idées, n'envoyer à l'IA que des catégories fermées (relation, tranche d'âge, budget). Remplacer les marqueurs `{recipient}`, `{item}`, `{order_ref}`, `{date}`, `{sender}` des messages **sur l'appareil** ; la personne copie le message, l'app n'envoie rien à des tiers.
+5. Ton : choisir la variante `gentle` / `neutral` / `motivating` des `assistant_line` et des messages selon le profil.
+6. Textes de transparence : voir la règle en tête de cette section ; ne jamais écrire que l'IA a généré une suggestion issue d'une banque.
+7. Étapes 0 à 3 de l'échelle en local ; l'étape IA n'existe que côté serveur, avec consentement.
