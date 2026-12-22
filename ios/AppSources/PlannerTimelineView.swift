@@ -173,8 +173,8 @@ private struct PlannerBlockCell: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(a11yLabel)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: Text(status == .done ? "task.undone" : "task.done"), onToggleDone)
-            .accessibilityAction(named: Text(status == .toReplan ? "planner.action.restore" : "planner.action.skip")) {
+            .accessibilityAction(named: Text(status == .done ? LocalizedStringKey("task.undone") : LocalizedStringKey("task.done")), onToggleDone)
+            .accessibilityAction(named: Text(status == .toReplan ? LocalizedStringKey("planner.action.restore") : LocalizedStringKey("planner.action.skip"))) {
                 status == .toReplan ? onRestore() : onSkip()
             }
             .accessibilityAction(named: Text("planner.action.move"), onEdit)
@@ -182,7 +182,7 @@ private struct PlannerBlockCell: View {
             .contextMenu {
                 Button(action: onEdit) { Label("task.edit", systemImage: "pencil") }
                 Button(action: onToggleDone) {
-                    Label(status == .done ? "task.undone" : "task.done", systemImage: "checkmark.circle")
+                    Label(status == .done ? LocalizedStringKey("task.undone") : LocalizedStringKey("task.done"), systemImage: "checkmark.circle")
                 }
                 if status == .toReplan {
                     Button(action: onRestore) { Label("planner.action.restore", systemImage: "arrow.uturn.backward") }

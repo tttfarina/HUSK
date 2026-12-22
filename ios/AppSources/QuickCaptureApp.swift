@@ -3,6 +3,7 @@ import SwiftData
 import CaptureCore
 import ProfileCore
 import TaskCore
+import PlannerCore
 
 @main
 struct QuickCaptureApp: App {
@@ -16,7 +17,9 @@ struct QuickCaptureApp: App {
         WindowGroup {
             switch storage {
             case .success(let opened):
-                RootView(model: opened.model, todayModel: opened.todayModel, profileSession: opened.profileSession)
+                RootView(
+                    model: opened.model, todayModel: opened.todayModel,
+                    plannerModel: opened.plannerModel, profileSession: opened.profileSession)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -34,6 +37,7 @@ struct AppStorage {
     let container: ModelContainer
     let model: NoteListViewModel
     let todayModel: TodayViewModel
+    let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
@@ -42,19 +46,31 @@ struct AppStorage {
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
+        let plannerModel = PlannerViewModel(store: taskStore)
         // A note turned into a task becomes a real task planned for today.
         let model = NoteListViewModel(store: store, taskCreator: TaskCreatorAdapter(store: taskStore))
         let profileStore = ProfileStore(context: container.mainContext)
         let profileSession = try ProfileSession(store: profileStore)
-        return AppStorage(container: container, model: model, todayModel: todayModel, profileSession: profileSession)
+        return AppStorage(
+            container: container, model: model, todayModel: todayModel,
+            plannerModel: plannerModel, profileSession: profileSession)
     }
 }
 
-/// The welcome questionnaire until it is completed, then the two tabs.
+/// The welcome questionnaire until it is completed, then the tabs.
 struct RootView: View {
     let model: NoteListViewModel
     let todayModel: TodayViewModel
+    let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
+
+    /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
+    private var plannerRange: TimelineRange {
+        let profile = profileSession.profile
+        return TimelineRange.fromProfile(
+            wakeMinute: profile.wake.map { $0.hour * 60 + $0.minute },
+            sleepMinute: profile.sleep.map { $0.hour * 60 + $0.minute })
+    }
 
     var body: some View {
         if profileSession.needsOnboarding {
@@ -63,6 +79,11 @@ struct RootView: View {
             TabView {
                 TodayView(model: todayModel)
                     .tabItem { Label("tab.today", systemImage: "sun.max") }
+                PlannerView(
+                    model: plannerModel,
+                    greetingName: profileSession.profile.displayName,
+                    baseRange: plannerRange)
+                    .tabItem { Label("tab.planner", systemImage: "calendar") }
                 NoteListView(model: model, profileSession: profileSession)
                     .tabItem { Label("tab.toSort", systemImage: "tray") }
             }
