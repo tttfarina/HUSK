@@ -31,6 +31,12 @@ targets:
         product: TaskCore
       - package: Core
         product: PlannerCore
+      - package: Core
+        product: PrioritizationCore
+      - package: Core
+        product: ShoppingCore
+      - package: Core
+        product: TriageCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

@@ -10,7 +10,10 @@ let package = Package(
         .library(name: "CaptureCore", targets: ["CaptureCore"]),
         .library(name: "ProfileCore", targets: ["ProfileCore"]),
         .library(name: "TaskCore", targets: ["TaskCore"]),
-        .library(name: "PlannerCore", targets: ["PlannerCore"])
+        .library(name: "PlannerCore", targets: ["PlannerCore"]),
+        .library(name: "PrioritizationCore", targets: ["PrioritizationCore"]),
+        .library(name: "ShoppingCore", targets: ["ShoppingCore"]),
+        .library(name: "TriageCore", targets: ["TriageCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -22,6 +25,15 @@ let package = Package(
         .testTarget(name: "TaskCoreTests", dependencies: ["TaskCore", "CaptureCore"]),
         // PlannerCore: day planner rules. Uses TaskItem from TaskCore (no duplicate task model).
         .target(name: "PlannerCore", dependencies: ["TaskCore"]),
-        .testTarget(name: "PlannerCoreTests", dependencies: ["PlannerCore", "TaskCore"])
+        .testTarget(name: "PlannerCoreTests", dependencies: ["PlannerCore", "TaskCore"]),
+        // PrioritizationCore: priority square (Eisenhower) rules on TaskItem. No second task model.
+        .target(name: "PrioritizationCore", dependencies: ["TaskCore"]),
+        .testTarget(name: "PrioritizationCoreTests", dependencies: ["PrioritizationCore", "TaskCore"]),
+        // ShoppingCore: shopping list. Depends on TaskCore only for "Add to my day".
+        .target(name: "ShoppingCore", dependencies: ["TaskCore"]),
+        .testTarget(name: "ShoppingCoreTests", dependencies: ["ShoppingCore", "TaskCore"]),
+        // TriageCore: brain dump and one-at-a-time sorting of notes (notes -> tasks / articles, archived).
+        .target(name: "TriageCore", dependencies: ["CaptureCore", "TaskCore", "ShoppingCore"]),
+        .testTarget(name: "TriageCoreTests", dependencies: ["TriageCore", "CaptureCore", "TaskCore", "ShoppingCore"])
     ]
 )
