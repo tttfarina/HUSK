@@ -39,6 +39,8 @@ final class AssistantSession {
     private static let historyKey = "assistant.history"
 
     private(set) var name: String?
+    /// How the person chose to see the assistant (avatar and tone). Kept in the profile; the root view keeps it up to date.
+    private(set) var look: AssistantLook
     private(set) var items: [AssistantItem] = []
     /// What was kept from earlier visits (light, erasable).
     private(set) var previous: [ConversationLog.Entry]
@@ -48,6 +50,8 @@ final class AssistantSession {
     @ObservationIgnored var onRoute: ((AssistantRoute) -> Void)?
     /// Called after something was written, so lists reload.
     @ObservationIgnored var onDataChanged: (() -> Void)?
+    /// Called after the person approved at least one card (counts as a planning action for the growth counter).
+    @ObservationIgnored var onApproved: (() -> Void)?
 
     @ObservationIgnored private let engine: AssistantEngine
     @ObservationIgnored private let taskStore: TaskStore
@@ -63,13 +67,14 @@ final class AssistantSession {
 
     /// Nil when the bank cannot be read: the app then keeps working without the assistant commands.
     init?(
-        name: String?, taskStore: TaskStore, shoppingStore: ShoppingStore, noteStore: NoteStore,
+        name: String?, look: AssistantLook = .default, taskStore: TaskStore, shoppingStore: ShoppingStore, noteStore: NoteStore,
         adaptation: AdaptationServices? = nil, defaults: UserDefaults = .standard
     ) {
         guard let bank = try? IntentBank.loadBundled() else { return nil }
         let matcher = Self.makeGoalMatcher()
         self.bank = bank
         self.name = AssistantName.clean(name)
+        self.look = look
         self.goalMatcher = matcher
         self.defaults = defaults
         let saved = ConversationLog.decode(defaults.data(forKey: Self.historyKey))
@@ -104,6 +109,12 @@ final class AssistantSession {
         guard clean != name else { return }
         name = clean
         engine.resolver = IntentResolver(bank: bank, goalMatcher: goalMatcher, assistantName: clean)
+    }
+
+    /// Applies a new look everywhere the avatar is shown (they all read `look`).
+    func updateLook(_ newValue: AssistantLook) {
+        guard newValue != look else { return }
+        look = newValue
     }
 
     // MARK: Command bar
@@ -248,6 +259,7 @@ final class AssistantSession {
         let result = engine.approve(proposal)
         record(.action, text: "assistant.log.approved", argument: "\(result.applied)")
         onDataChanged?()
+        if result.applied > 0 { onApproved?() }
         changeCount += 1
     }
 

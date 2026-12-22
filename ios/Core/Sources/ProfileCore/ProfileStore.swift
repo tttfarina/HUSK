@@ -104,6 +104,7 @@ private struct ProfileValues {
     let welcomeGoalDate: Date?
     let welcomeStepRaw: String?
     let assistantName: String?
+    let assistantLook: AssistantLook
     let modifiedAt: Date
 
     init(_ p: Profile) {
@@ -129,6 +130,7 @@ private struct ProfileValues {
         welcomeGoalDate = p.welcomeGoalDate
         welcomeStepRaw = p.welcomeStepRaw
         assistantName = p.assistantName
+        assistantLook = p.assistantLook
         modifiedAt = p.modifiedAt
     }
 
@@ -155,6 +157,7 @@ private struct ProfileValues {
         p.welcomeGoalDate = welcomeGoalDate
         p.welcomeStepRaw = welcomeStepRaw
         p.assistantName = assistantName
+        p.assistantLook = assistantLook
         p.modifiedAt = modifiedAt
     }
 }
@@ -183,6 +186,8 @@ public struct ProfileExport: Codable, Equatable, Sendable {
     public var welcomeGoalDate: Date?
     /// Name given to the assistant (optional, absent from exports made before it existed).
     public var assistantName: String?
+    /// Look of the assistant (optional, absent from exports made before it existed).
+    public var assistantLook: AssistantLook?
     public var createdAt: Date
     public var modifiedAt: Date
 
@@ -207,6 +212,7 @@ public struct ProfileExport: Codable, Equatable, Sendable {
         welcomeGoalSuggestionId = profile.welcomeGoalSuggestionId
         welcomeGoalDate = profile.welcomeGoalDate
         assistantName = profile.assistantName
+        assistantLook = profile.assistantLook
         createdAt = profile.createdAt
         modifiedAt = profile.modifiedAt
     }

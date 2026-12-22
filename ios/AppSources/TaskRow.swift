@@ -1,6 +1,8 @@
 import SwiftUI
 import TaskCore
 
+/// One task as a soft row: a round check, the title, its duration, and a play button for the timer.
+/// Meant to sit in a card (see `dsListCard`). Done tasks are calmer, never struck out harshly.
 struct TaskRow: View {
     let task: TaskItem
     let onToggleDone: () -> Void
@@ -9,21 +11,23 @@ struct TaskRow: View {
     private var isDone: Bool { task.state == .done }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DSSpace.s) {
             Button(action: onToggleDone) {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(isDone ? Color.teal : Color.secondary)
+                    .foregroundStyle(isDone ? DSColor.done : DSColor.textSecondary)
+                    .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(isDone ? "task.undone" : "task.done"))
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: DSSpace.xs) {
                 Text(task.title)
-                    .font(.body)
+                    .font(DSFont.body)
                     .strikethrough(isDone)
-                    .foregroundStyle(isDone ? .secondary : .primary)
-                HStack(spacing: 8) {
+                    .foregroundStyle(isDone ? DSColor.textSecondary : DSColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                HStack(spacing: DSSpace.s) {
                     Label {
                         Text("task.row.minutes \(task.estimatedMinutes)")
                     } icon: {
@@ -34,11 +38,11 @@ struct TaskRow: View {
                     }
                     if task.state == .inProgress {
                         Text("task.state.inProgress")
-                            .foregroundStyle(Color.teal)
+                            .foregroundStyle(DSColor.done)
                     }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(DSFont.caption)
+                .foregroundStyle(DSColor.textSecondary)
             }
             Spacer(minLength: 0)
 
@@ -46,12 +50,12 @@ struct TaskRow: View {
                 Button(action: onStartTimer) {
                     Image(systemName: "play.circle.fill")
                         .font(.title)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(DSColor.accent)
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("task.timer.open"))
             }
         }
-        .padding(.vertical, 4)
     }
 }

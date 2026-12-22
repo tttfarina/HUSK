@@ -3,7 +3,7 @@ import AdaptationCore
 import PlannerCore
 import TaskCore
 
-/// The "Day" tab: a week strip, then the day in four parts (any time, morning, afternoon, evening),
+/// The "Calendar" tab: a week strip, then the day in four coloured parts (any time, morning, afternoon, evening),
 /// or the same day as a timeline.
 struct DayView: View {
     @Bindable var plannerModel: PlannerViewModel
@@ -36,8 +36,8 @@ struct DayView: View {
                     Text("day.mode.label")
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
+                .padding(.horizontal, DSSpace.l)
+                .padding(.vertical, DSSpace.s)
 
                 switch mode {
                 case .list:
@@ -49,16 +49,21 @@ struct DayView: View {
                         model: plannerModel, greetingName: greetingName, baseRange: baseRange, embedded: true)
                 }
             }
-            .navigationTitle(Text("tab.day"))
+            .background(DSColor.background.ignoresSafeArea())
+            .navigationTitle(Text("tab.calendar"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if mode == .list {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { isCreating = true } label: { Image(systemName: "plus") }
-                            .accessibilityLabel(Text("task.add"))
+                        Button { isCreating = true } label: {
+                            Image(systemName: "plus")
+                                .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+                        }
+                        .accessibilityLabel(Text("task.add"))
                     }
                 }
             }
+            .assistantToolbar()
         }
         .onAppear {
             plannerModel.baseRange = baseRange
@@ -85,35 +90,42 @@ struct DayView: View {
 
     private var weekStrip: some View {
         let days = DaySections.week(containing: plannerModel.selectedDay, calendar: calendar)
-        return VStack(spacing: 6) {
+        return VStack(spacing: DSSpace.xs) {
             HStack {
                 Button { shiftWeek(by: -7) } label: {
-                    Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: "chevron.left")
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                 }
                 .accessibilityLabel(Text("day.week.previous"))
                 Spacer()
                 Text(plannerModel.selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.headline)
+                    .font(DSFont.headline)
+                    .foregroundStyle(DSColor.textPrimary)
+                    .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button { shiftWeek(by: 7) } label: {
-                    Image(systemName: "chevron.right").frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: "chevron.right")
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                 }
                 .accessibilityLabel(Text("day.week.next"))
             }
-            .padding(.horizontal, 8)
-            HStack(spacing: 4) {
+            .foregroundStyle(DSColor.accentText)
+            .padding(.horizontal, DSSpace.s)
+            HStack(spacing: DSSpace.xs) {
                 ForEach(days, id: \.self) { day in
                     dayButton(day)
                 }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, DSSpace.s)
             if !plannerModel.isToday {
                 Button("day.today") { plannerModel.showToday() }
-                    .frame(minHeight: 44)
+                    .font(DSFont.callout)
+                    .foregroundStyle(DSColor.accentText)
+                    .frame(minHeight: DSMetrics.minTap)
             }
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, DSSpace.xs)
     }
 
     private func dayButton(_ day: Date) -> some View {
@@ -122,14 +134,18 @@ struct DayView: View {
         let letter = symbols[(calendar.component(.weekday, from: day) - 1) % symbols.count]
         return Button { plannerModel.show(day: day) } label: {
             VStack(spacing: 2) {
-                Text(letter).font(.caption2)
+                Text(letter).font(DSFont.caption)
                 Text("\(calendar.component(.day, from: day))")
-                    .font(.callout.monospacedDigit().weight(isSelected ? .bold : .regular))
+                    .font(DSFont.callout.monospacedDigit().weight(isSelected ? .bold : .regular))
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
-            .background(isSelected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.3), lineWidth: isSelected ? 0 : 1))
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .foregroundStyle(isSelected ? DSColor.onAccent : DSColor.textPrimary)
+            .background(
+                RoundedRectangle(cornerRadius: DSRadius.s, style: .continuous)
+                    .fill(isSelected ? DSColor.accent : DSColor.surface))
+            .overlay(
+                RoundedRectangle(cornerRadius: DSRadius.s, style: .continuous)
+                    .stroke(DSColor.separator, lineWidth: isSelected ? 0 : 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide).day().month(.wide)))
@@ -182,36 +198,27 @@ struct DayView: View {
         let isEmpty = DayPeriod.allCases.allSatisfy { (sections[$0] ?? []).isEmpty }
         return Group {
             if isEmpty {
-                VStack(spacing: 12) {
-                    Spacer()
-                    Image(systemName: "sun.max")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Text("today.empty.title")
-                        .font(.title3.weight(.medium))
-                        .multilineTextAlignment(.center)
-                    Text("today.empty.hint")
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Spacer()
+                ScrollView {
+                    EmptyState(
+                        illustration: .calendar, title: "today.empty.title", message: "today.empty.hint",
+                        actionTitle: "task.add", action: { isCreating = true })
+                        .padding(.top, DSSpace.xl)
                 }
-                .padding()
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
             } else {
                 List {
                     ForEach(DayPeriod.allCases) { period in
                         let tasks = sections[period] ?? []
                         if !tasks.isEmpty {
-                            Section {
-                                ForEach(tasks) { task in row(task) }
-                            } header: {
-                                Text(period.titleKey).accessibilityAddTraits(.isHeader)
+                            SectionHeader(title: period.titleKey, systemImage: period.systemImage, count: tasks.count)
+                                .dsListPlain()
+                            ForEach(tasks) { task in
+                                row(task).dsListCard(tint: period.tint)
                             }
                         }
                     }
                 }
+                .listStyle(.plain)
+                .dsScreenBackground()
                 .animation(reduceMotion ? nil : .default, value: plannerModel.dayTasks.map(\.id))
             }
         }

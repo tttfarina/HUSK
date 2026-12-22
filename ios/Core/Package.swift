@@ -18,7 +18,8 @@ let package = Package(
         .library(name: "PlanCore", targets: ["PlanCore"]),
         .library(name: "CompletionCore", targets: ["CompletionCore"]),
         .library(name: "IntentCore", targets: ["IntentCore"]),
-        .library(name: "AdaptationCore", targets: ["AdaptationCore"])
+        .library(name: "AdaptationCore", targets: ["AdaptationCore"]),
+        .library(name: "ProgressCore", targets: ["ProgressCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -92,6 +93,11 @@ let package = Package(
             resources: [.copy("Banks")]),
         .testTarget(
             name: "AdaptationCoreTests",
-            dependencies: ["AdaptationCore", "IntentCore", "TaskCore", "PlannerCore", "OnboardingCore", "CaptureCore", "ShoppingCore"])
+            dependencies: ["AdaptationCore", "IntentCore", "TaskCore", "PlannerCore", "OnboardingCore", "CaptureCore", "ShoppingCore"]),
+        // ProgressCore: the plant that grows with active days (energy, 8 stages, thresholds, forgiveness days, fixed
+        // encouragement messages). No UI API. Growth only goes up: nothing here lowers a stage or counts a missed day.
+        // Uses ProfileCore (assistant tone) and OnboardingCore (language, Localized).
+        .target(name: "ProgressCore", dependencies: ["ProfileCore", "OnboardingCore"]),
+        .testTarget(name: "ProgressCoreTests", dependencies: ["ProgressCore", "ProfileCore", "OnboardingCore"])
     ]
 )

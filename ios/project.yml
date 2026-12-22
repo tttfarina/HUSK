@@ -47,6 +47,8 @@ targets:
         product: IntentCore
       - package: Core
         product: AdaptationCore
+      - package: Core
+        product: ProgressCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

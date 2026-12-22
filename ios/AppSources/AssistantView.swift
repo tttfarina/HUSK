@@ -7,10 +7,12 @@ import ProfileCore
 /// The assistant screen: starter chips, what was said, cards to approve or cancel.
 struct AssistantView: View {
     let assistant: AssistantSession
+    let profileSession: ProfileSession
     let unclassifiedTasks: Int
     let inboxNotes: Int
 
     @State private var text = ""
+    @State private var showsEditor = false
     @State private var editing: CardEdit?
     @State private var confirmClear = false
     @FocusState private var focused: Bool
@@ -62,6 +64,9 @@ struct AssistantView: View {
             .sheet(item: $editing) { edit in
                 CardEditSheet(proposal: edit.proposal, card: edit.card) { assistant.touch() }
             }
+            .sheet(isPresented: $showsEditor) {
+                AssistantEditorView(assistant: assistant, profileSession: profileSession)
+            }
             .confirmationDialog(Text("assistant.history.clear.title"), isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("assistant.history.clear", role: .destructive) { assistant.clearHistory() }
                 Button("task.form.cancel", role: .cancel) {}
@@ -73,7 +78,7 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            AssistantAvatar(name: assistant.name, size: 48)
+            AssistantAvatar(look: assistant.look, name: assistant.name, size: 48)
             Text("assistant.greeting \(assistant.displayName)")
                 .font(.title3.weight(.medium))
                 .accessibilityAddTraits(.isHeader)
@@ -240,6 +245,9 @@ struct AssistantView: View {
 
     private var menu: some View {
         Menu {
+            Button { showsEditor = true } label: {
+                Label("assistant.customize", systemImage: "paintpalette")
+            }
             Button { assistant.showHonesty() } label: {
                 Label("assistant.how", systemImage: "questionmark.circle")
             }

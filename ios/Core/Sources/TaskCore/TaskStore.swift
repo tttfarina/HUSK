@@ -8,6 +8,9 @@ public final class TaskStore {
     // Internal (not private) so extensions in other files of this module can reuse them.
     let context: ModelContext
     let now: () -> Date
+    /// Called after a task of the store went from "not done" to "done" (any path: list, timer, assistant).
+    /// Used by the progress counter. Never called for a task that is not saved.
+    public var onTaskCompleted: ((TaskItem) -> Void)?
 
     public init(context: ModelContext, now: @escaping () -> Date = Date.init) {
         self.context = context
@@ -74,10 +77,12 @@ public final class TaskStore {
     }
 
     public func setState(_ task: TaskItem, _ state: TaskState) throws {
+        let wasDone = task.state == .done
         task.state = state
         if state == .done { task.needsReplanningFlag = nil }
         task.modifiedAt = now()
         try context.save()
+        if state == .done, !wasDone, task.modelContext != nil { onTaskCompleted?(task) }
     }
 
     /// Flips a step. Returns the new value.

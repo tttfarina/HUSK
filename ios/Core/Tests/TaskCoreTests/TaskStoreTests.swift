@@ -35,6 +35,30 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertEqual(try store.allTasks().count, 1)
     }
 
+    func testCompletionHookFiresOnceWhenATaskBecomesDone() throws {
+        let store = try makeStore()
+        var completed: [String] = []
+        store.onTaskCompleted = { completed.append($0.title) }
+        let task = try store.create(title: "Ranger", plannedDate: nil)
+        try store.setState(task, .inProgress)
+        XCTAssertTrue(completed.isEmpty)
+        try store.setState(task, .done)
+        try store.setState(task, .done) // already done: not counted again
+        XCTAssertEqual(completed, ["Ranger"])
+        try store.setState(task, .todo)
+        try store.setState(task, .done) // done again after being unchecked
+        XCTAssertEqual(completed.count, 2)
+    }
+
+    func testCompletionHookIgnoresATaskThatIsNotSaved() throws {
+        let store = try makeStore()
+        var calls = 0
+        store.onTaskCompleted = { _ in calls += 1 }
+        let free = TaskItem(title: "Temps libre", estimatedMinutes: 10)
+        try store.setState(free, .done)
+        XCTAssertEqual(calls, 0)
+    }
+
     func testCreateWithStepsKeepsOrder() throws {
         let store = try makeStore()
         let task = try store.create(

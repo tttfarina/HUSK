@@ -14,6 +14,7 @@ struct TimerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.adaptation) private var adaptation
+    @Environment(\.progress) private var progress
 
     /// The measured run waiting for its (optional) answer.
     private struct FeelingPrompt: Identifiable {
@@ -32,7 +33,8 @@ struct TimerView: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 content(at: context.date)
             }
-            .padding()
+            .padding(DSSpace.l)
+            .background(DSColor.background.ignoresSafeArea())
             .navigationTitle(Text(session.task.title))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -90,22 +92,18 @@ struct TimerView: View {
     @ViewBuilder
     private func learnedCard(_ proposal: LearnedDuration) -> some View {
         if let adaptation {
-            VStack(spacing: 10) {
-                Text(adaptation.text(AdaptationMessage.learnedProposal, ["minutes": "\(proposal.minutes)"]))
-                    .multilineTextAlignment(.center)
-                HStack(spacing: 12) {
-                    Button { accept(proposal) } label: {
-                        Text("adaptation.yes").frame(maxWidth: .infinity, minHeight: 44)
+            Card {
+                VStack(spacing: DSSpace.m) {
+                    Text(adaptation.text(AdaptationMessage.learnedProposal, ["minutes": "\(proposal.minutes)"]))
+                        .font(DSFont.body)
+                        .foregroundStyle(DSColor.textPrimary)
+                        .multilineTextAlignment(.center)
+                    HStack(spacing: DSSpace.m) {
+                        SoftButton(title: "adaptation.yes") { accept(proposal) }
+                        SoftButton(title: "adaptation.no", kind: .secondary) { learned = nil }
                     }
-                    .buttonStyle(.borderedProminent)
-                    Button { learned = nil } label: {
-                        Text("adaptation.no").frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.bordered)
                 }
             }
-            .padding()
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .accessibilityElement(children: .contain)
         }
     }
@@ -113,13 +111,15 @@ struct TimerView: View {
     /// Marks the task done. When the timer measured something, the optional question comes next, then the timer closes.
     private func finish() {
         session.complete()
+        // A finished timer counts for the day (the growth counter). Free timers count too: the time was spent.
+        if let run = session.completedRun { progress?.record(.timerCompleted(minutes: run.actualMinutes)) }
         if feeling == nil { dismiss() }
     }
 
     @ViewBuilder
     private func content(at date: Date) -> some View {
         let phase = session.phase(at: date)
-        VStack(spacing: 28) {
+        VStack(spacing: DSSpace.xl) {
             Spacer(minLength: 0)
             disc(at: date, phase: phase)
             statusText(phase: phase)
@@ -135,24 +135,18 @@ struct TimerView: View {
 
     private func disc(at date: Date, phase: TaskTimer.Phase) -> some View {
         let fraction = session.fraction(at: date)
-        let color: Color = phase == .finished ? .teal : .accentColor
-        return ZStack {
-            Circle().stroke(Color.secondary.opacity(0.15), lineWidth: 24)
-            Circle()
-                .trim(from: 0, to: fraction)
-                .stroke(color.opacity(phase == .paused ? 0.5 : 1), style: StrokeStyle(lineWidth: 24, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                // No animation at all when the user asked to reduce motion.
-                .animation(reduceMotion ? nil : .linear(duration: 1), value: fraction)
+        let color: Color = phase == .finished ? DSColor.done : DSColor.accent
+        return ProgressRing(
+            fraction: fraction, lineWidth: 26, tint: color.opacity(phase == .paused ? 0.55 : 1),
+            animation: .linear(duration: 1)
+        ) {
             Text(TimerFormat.clock(session.remaining(at: date)))
-                .font(.system(.largeTitle, design: .rounded, weight: .semibold))
-                .monospacedDigit()
+                .font(DSFont.figure)
+                .foregroundStyle(DSColor.textPrimary)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
-                .padding(40)
         }
         .frame(maxWidth: 320)
-        .aspectRatio(1, contentMode: .fit)
         // One element for VoiceOver. The spoken value changes once per minute, not each second.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("timer.title"))
@@ -172,34 +166,37 @@ struct TimerView: View {
     private func statusText(phase: TaskTimer.Phase) -> some View {
         switch phase {
         case .idle:
-            Text("timer.ready").foregroundStyle(.secondary)
+            Text("timer.ready").font(DSFont.body).foregroundStyle(DSColor.textSecondary)
         case .running:
             EmptyView()
         case .paused:
-            Text("timer.paused").foregroundStyle(.secondary)
+            Text("timer.paused").font(DSFont.body).foregroundStyle(DSColor.textSecondary)
         case .finished:
             VStack(spacing: 6) {
-                Text("timer.finished").font(.title3.weight(.medium))
-                Text("timer.finished.hint").foregroundStyle(.secondary)
+                Text("timer.finished").font(DSFont.title3).foregroundStyle(DSColor.textPrimary)
+                Text("timer.finished.hint").font(DSFont.body).foregroundStyle(DSColor.textSecondary)
             }
             .multilineTextAlignment(.center)
         }
     }
 
     private func nextStepCard(_ step: TaskStep) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("timer.nextStep").font(.caption).foregroundStyle(.secondary)
-                Text(step.title)
+        Card {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("timer.nextStep").font(DSFont.caption).foregroundStyle(DSColor.textSecondary)
+                    Text(step.title).font(DSFont.body).foregroundStyle(DSColor.textPrimary)
+                }
+                Spacer()
+                Button { session.toggleStep(step) } label: {
+                    Image(systemName: "checkmark.circle")
+                        .font(.title2)
+                        .foregroundStyle(DSColor.accent)
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+                }
+                .accessibilityLabel(Text("timer.step.check"))
             }
-            Spacer()
-            Button { session.toggleStep(step) } label: {
-                Image(systemName: "checkmark.circle").font(.title2)
-            }
-            .accessibilityLabel(Text("timer.step.check"))
         }
-        .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
     }
 
@@ -225,19 +222,11 @@ struct TimerView: View {
     }
 
     private func big(_ key: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(key, systemImage: icon).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        SoftButton(title: key, systemImage: icon, kind: .primary, action: action)
     }
 
     private func small(_ key: LocalizedStringKey, _ icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(key, systemImage: icon).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        SoftButton(title: key, systemImage: icon, kind: .secondary, action: action)
     }
 }
 

@@ -9,6 +9,7 @@ import PrioritizationCore
 import PlanCore
 import IntentCore
 import AdaptationCore
+import ProgressCore
 
 @main
 struct QuickCaptureApp: App {
@@ -25,7 +26,8 @@ struct QuickCaptureApp: App {
                 RootView(
                     model: opened.model, todayModel: opened.todayModel,
                     plannerModel: opened.plannerModel, profileSession: opened.profileSession,
-                    organizer: opened.organizer, assistant: opened.assistant, adaptation: opened.adaptation)
+                    organizer: opened.organizer, assistant: opened.assistant, adaptation: opened.adaptation,
+                    progress: opened.progress)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -50,12 +52,14 @@ struct AppStorage {
     let assistant: AssistantSession?
     /// Nil when the adaptation bank cannot be read: the app then works without the adaptation features.
     let adaptation: AdaptationServices?
+    /// The growth counter of the Progress tab.
+    let progress: ProgressServices
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
         let container = try ModelContainer(
             for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self, PlanRecord.self,
-            DurationRecord.self)
+            DurationRecord.self, ProgressRecord.self)
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
@@ -78,17 +82,21 @@ struct AppStorage {
             shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore),
             plan: planServices)
         let adaptation = AdaptationServices(taskStore: taskStore, context: container.mainContext)
+        // A task that becomes done counts for the day (the growth counter). Nothing else is read from the task.
+        let progress = ProgressServices(context: container.mainContext)
+        taskStore.onTaskCompleted = { _ in progress.record(.taskCompleted) }
         let assistant = AssistantSession(
-            name: profileSession.profile.assistantName,
+            name: profileSession.profile.assistantName, look: profileSession.profile.assistantLook,
             taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store, adaptation: adaptation)
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
             plannerModel: plannerModel, profileSession: profileSession, organizer: organizer,
-            assistant: assistant, adaptation: adaptation)
+            assistant: assistant, adaptation: adaptation, progress: progress)
     }
 }
 
-/// The short welcome until the profile is completed, then the four tabs and the command bar.
+/// The short welcome until the profile is completed, then the four tabs (To do, Calendar, Timer, Progress), the
+/// assistant's avatar at the top right of each and the command bar above the tabs.
 struct RootView: View {
     let model: NoteListViewModel
     let todayModel: TodayViewModel
@@ -97,10 +105,11 @@ struct RootView: View {
     let organizer: OrganizerServices
     let assistant: AssistantSession?
     let adaptation: AdaptationServices?
+    let progress: ProgressServices
 
-    private enum AppTab: Hashable { case tasks, day, focus, me }
+    private enum AppTab: Hashable { case todo, calendar, timer, progress }
 
-    @State private var tab: AppTab = .tasks
+    @State private var tab: AppTab = .todo
     /// The first-action task to run in the timer right after the welcome ("Start").
     @State private var timerTask: TaskItem?
     @State private var showsAssistant = false
@@ -149,39 +158,53 @@ struct RootView: View {
         .onChange(of: profileSession.profile.assistantName) { _, newValue in
             assistant?.updateName(newValue)
         }
+        .onChange(of: profileSession.profile.assistantLook) { _, newValue in
+            assistant?.updateLook(newValue)
+        }
         .onChange(of: plannerRange) { _, newValue in assistant?.timeline = newValue }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { checkDayEnd() }
         }
         .environment(\.adaptation, adaptation)
+        .environment(\.progress, progress)
+        .environment(\.assistantEntry, assistantEntry)
+    }
+
+    /// The avatar button at the top right of each screen. Nil when the assistant is not available.
+    private var assistantEntry: AssistantEntry? {
+        assistant.map { value in
+            AssistantEntry(look: value.look, name: value.displayName, open: { showsAssistant = true })
+        }
     }
 
     // MARK: Tabs
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            withBar(TasksHomeView(services: organizer, onChanged: reloadAll))
-                .tabItem { Label("tab.tasks", systemImage: "checklist") }
-                .tag(AppTab.tasks)
+            withBar(TodoView(services: organizer, onChanged: reloadAll))
+                .tabItem { tabLabel("tab.todo", "checkmark.circle", .todo) }
+                .tag(AppTab.todo)
             withBar(DayView(
                 plannerModel: plannerModel, todayModel: todayModel,
                 greetingName: profileSession.profile.displayName, baseRange: plannerRange,
                 assistant: assistant, onOpenAssistant: { showsAssistant = true }))
-                .tabItem { Label("tab.day", systemImage: "calendar") }
-                .tag(AppTab.day)
+                .tabItem { tabLabel("tab.calendar", "calendar", .calendar) }
+                .tag(AppTab.calendar)
             withBar(FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes))
-                .tabItem { Label("tab.focus", systemImage: "timer") }
-                .tag(AppTab.focus)
-            withBar(MeView(
-                profileSession: profileSession, services: organizer, assistant: assistant,
+                .tabItem { tabLabel("tab.timer", "timer", .timer) }
+                .tag(AppTab.timer)
+            withBar(ProgressionView(
+                progress: progress, assistant: assistant, profileSession: profileSession, services: organizer,
                 onPlanChanged: reloadAll))
-                .tabItem { Label("tab.me", systemImage: "person.crop.circle") }
-                .tag(AppTab.me)
+                .tabItem { tabLabel("tab.progress", "leaf", .progress) }
+                .tag(AppTab.progress)
         }
+        .tint(DSColor.accent)
         .sheet(isPresented: $showsAssistant, onDismiss: presentPendingRoute) {
             if let assistant {
                 AssistantView(
                     assistant: assistant,
+                    profileSession: profileSession,
                     unclassifiedTasks: organizer.domainModel.toClassify.count,
                     inboxNotes: organizer.noteModel.notes.count)
             }
@@ -199,21 +222,31 @@ struct RootView: View {
         }
     }
 
-    /// The command bar sits above the tab bar, on every tab.
+    /// The icon is filled for the active tab (a variant of the same symbol when the system has one).
+    private func tabLabel(_ key: LocalizedStringKey, _ symbol: String, _ value: AppTab) -> some View {
+        Label(key, systemImage: symbol)
+            .environment(\.symbolVariants, tab == value ? .fill : .none)
+    }
+
+    /// The command bar floats above the tab bar, on every tab.
     @ViewBuilder
     private func withBar<Content: View>(_ content: Content) -> some View {
         if let assistant {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
-                CommandBar(
-                    assistant: assistant,
-                    onOpen: { showsAssistant = true },
-                    onSubmitted: {
-                        // A request that opens a screen already did; otherwise the answer is in the assistant screen.
-                        if activeRoute == nil && !showsAssistant { showsAssistant = true }
-                    })
-            }
+            content
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    CommandBar(
+                        assistant: assistant,
+                        onSubmitted: {
+                            // A request that opens a screen already did; otherwise the answer is in the assistant screen.
+                            if activeRoute == nil && !showsAssistant { showsAssistant = true }
+                        })
+                }
+                .toolbarBackground(DSColor.surface, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
         } else {
             content
+                .toolbarBackground(DSColor.surface, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
         }
     }
 
@@ -239,13 +272,14 @@ struct RootView: View {
     private func connectAssistant() {
         assistant?.timeline = plannerRange
         assistant?.onDataChanged = { reloadAll() }
+        assistant?.onApproved = { progress.record(.planningDone) }
         assistant?.onRoute = { route in handle(route) }
     }
 
     private func handle(_ route: AssistantRoute) {
         if case .timer(let minutes) = route {
             focusMinutes = minutes
-            tab = .focus
+            tab = .timer
             showsAssistant = false
             return
         }

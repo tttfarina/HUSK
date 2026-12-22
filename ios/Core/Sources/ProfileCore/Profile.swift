@@ -58,6 +58,13 @@ public final class Profile {
     /// (lightweight migration): nil = not chosen, the default name is shown.
     public var assistantName: String?
 
+    // Look of the assistant (see `AssistantLook`). Optional for the same reason: nil = default choice.
+    public var assistantShapeRaw: String?
+    public var assistantColorRaw: String?
+    public var assistantFaceRaw: String?
+    public var assistantAccessoryRaw: String?
+    public var assistantToneRaw: String?
+
     public var createdAt: Date
     public var modifiedAt: Date
 
@@ -85,6 +92,11 @@ public final class Profile {
         self.welcomeGoalDate = nil
         self.welcomeStepRaw = nil
         self.assistantName = nil
+        self.assistantShapeRaw = nil
+        self.assistantColorRaw = nil
+        self.assistantFaceRaw = nil
+        self.assistantAccessoryRaw = nil
+        self.assistantToneRaw = nil
         self.createdAt = createdAt
         self.modifiedAt = createdAt
     }

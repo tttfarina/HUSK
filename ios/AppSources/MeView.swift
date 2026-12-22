@@ -1,7 +1,9 @@
 import SwiftUI
 import ProfileCore
+import ProgressCore
 
-/// The "Me" tab: profile, plans, events (coming), archives, settings, mood (coming).
+/// The gear of the Progress tab (opens as a sheet): profile, plans, events (coming), archives, growth settings,
+/// other settings, mood (coming).
 struct MeView: View {
     let profileSession: ProfileSession
     let services: OrganizerServices
@@ -12,7 +14,11 @@ struct MeView: View {
     @State private var confirmClear = false
     @State private var confirmEraseLearning = false
     @State private var learningErased = false
+    @State private var confirmEraseProgress = false
+    @State private var progressErased = false
     @Environment(\.adaptation) private var adaptation
+    @Environment(\.progress) private var progress
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -39,6 +45,7 @@ struct MeView: View {
                     }
                     row("me.mood", subtitle: "me.soon", image: "face.smiling")
                 }
+                growthSection
                 if assistant != nil || adaptation != nil {
                     Section {
                         if assistant != nil {
@@ -65,6 +72,23 @@ struct MeView: View {
                     }
                 }
             }
+            .listStyle(.insetGrouped)
+            .dsScreenBackground()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("capture.done") { dismiss() }
+                }
+            }
+            .confirmationDialog(
+                Text("progress.erase.title"), isPresented: $confirmEraseProgress, titleVisibility: .visible
+            ) {
+                Button("progress.erase", role: .destructive) {
+                    progressErased = progress?.erase() ?? false
+                }
+                Button("task.form.cancel", role: .cancel) {}
+            } message: {
+                Text("progress.erase.message")
+            }
             .confirmationDialog(
                 Text("adaptation.erase.title"), isPresented: $confirmEraseLearning, titleVisibility: .visible
             ) {
@@ -79,9 +103,48 @@ struct MeView: View {
                 Button("assistant.history.clear", role: .destructive) { assistant?.clearHistory() }
                 Button("task.form.cancel", role: .cancel) {}
             }
-            .navigationTitle(Text("tab.me"))
+            .navigationTitle(Text("more.title"))
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showsProfile) {
                 MyProfileView(session: profileSession)
+            }
+        }
+    }
+
+    /// The growing element: show or pause it, its animation, which element, and erasing it. Days without action
+    /// never take anything away; pausing only stops the counting.
+    @ViewBuilder
+    private var growthSection: some View {
+        if let progress {
+            Section {
+                Toggle("progress.settings.show", isOn: Binding(
+                    get: { progress.state.isEnabled }, set: { progress.setEnabled($0) }))
+                    .frame(minHeight: 44)
+                Toggle("progress.settings.animate", isOn: Binding(
+                    get: { progress.state.animatesGrowth }, set: { progress.setAnimatesGrowth($0) }))
+                    .frame(minHeight: 44)
+                    .disabled(!progress.state.isEnabled)
+                Picker("progress.settings.element", selection: Binding(
+                    get: { progress.state.element }, set: { if let value = $0 { progress.chooseElement(value) } })
+                ) {
+                    Text("progress.settings.element.none").tag(GrowingElement?.none)
+                    ForEach(GrowingElement.allCases) { element in
+                        Text(LocalizedStringKey("progress.element.\(element.rawValue)")).tag(GrowingElement?.some(element))
+                    }
+                }
+                .frame(minHeight: 44)
+                Button(role: .destructive) { confirmEraseProgress = true } label: {
+                    Label("progress.erase", systemImage: "trash").frame(minHeight: 44)
+                }
+                if progressErased {
+                    Label("progress.erase.done", systemImage: "checkmark")
+                        .font(.callout)
+                        .foregroundStyle(DSColor.textSecondary)
+                }
+            } header: {
+                Text("progress.settings.title")
+            } footer: {
+                Text("progress.settings.footer")
             }
         }
     }
@@ -89,11 +152,11 @@ struct MeView: View {
     private func row(_ title: LocalizedStringKey, subtitle: LocalizedStringKey, image: String) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(title).font(DSFont.headline).foregroundStyle(DSColor.textPrimary)
+                Text(subtitle).font(DSFont.subheadline).foregroundStyle(DSColor.textSecondary)
             }
         } icon: {
-            Image(systemName: image).foregroundStyle(Color.accentColor)
+            Image(systemName: image).foregroundStyle(DSColor.accent)
         }
         .padding(.vertical, 4)
         .frame(minHeight: 44, alignment: .leading)

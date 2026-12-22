@@ -1,12 +1,13 @@
 import SwiftUI
 import IntentCore
 import OnboardingCore
+import ProfileCore
 
-/// The bar kept above the tabs: type a request, see local suggestions, send. The avatar opens the assistant.
+/// The rounded bar that floats above the tabs: type a request, see local suggestions, send.
+/// The assistant itself opens from its avatar at the top right of each screen.
 /// No dictation yet (planned for a later step).
 struct CommandBar: View {
     let assistant: AssistantSession
-    let onOpen: () -> Void
     /// Called after a request was sent.
     let onSubmitted: () -> Void
 
@@ -17,76 +18,89 @@ struct CommandBar: View {
         focused ? assistant.suggestions(for: text) : []
     }
 
+    private var canSend: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: DSSpace.s) {
             if !focused && text.isEmpty { quickPills }
+            if !suggestions.isEmpty { suggestionList }
+            field
+        }
+        .padding(.horizontal, DSSpace.m)
+        .padding(.top, DSSpace.s)
+        .padding(.bottom, DSSpace.s)
+    }
+
+    private var field: some View {
+        HStack(spacing: DSSpace.s) {
+            Image(systemName: "sparkles")
+                .foregroundStyle(DSColor.accentText)
+                .padding(.leading, DSSpace.m)
+                .accessibilityHidden(true)
+            TextField("commandbar.placeholder \(assistant.displayName)", text: $text)
+                .font(DSFont.body)
+                .focused($focused)
+                .submitLabel(.send)
+                .onSubmit(send)
+                .frame(minHeight: DSMetrics.minTap)
+            if canSend {
+                Button(action: send) {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(DSColor.accent)
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+                }
+                .accessibilityLabel(Text("commandbar.send"))
+            }
+        }
+        .padding(.trailing, DSSpace.xs)
+        .background(Capsule().fill(DSColor.surface))
+        .overlay(Capsule().stroke(DSColor.separator, lineWidth: 1))
+        .dsShadow()
+    }
+
+    private var suggestionList: some View {
+        VStack(spacing: 0) {
             ForEach(suggestions, id: \.self) { suggestion in
                 Button { text = suggestion } label: {
-                    HStack {
+                    HStack(spacing: DSSpace.s) {
                         Image(systemName: "text.cursor")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DSColor.textSecondary)
                             .accessibilityHidden(true)
                         Text(suggestion)
-                            .font(.callout)
-                            .foregroundStyle(.primary)
+                            .font(DSFont.callout)
+                            .foregroundStyle(DSColor.textPrimary)
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 44)
+                    .padding(.horizontal, DSSpace.l)
+                    .frame(minHeight: DSMetrics.minTap)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("commandbar.suggestion.hint"))
             }
-            HStack(spacing: 8) {
-                Button(action: onOpen) {
-                    AssistantAvatar(name: assistant.name, size: 36)
-                        .frame(minWidth: 44, minHeight: 44)
-                }
-                .accessibilityLabel(Text("assistant.open \(assistant.displayName)"))
-
-                TextField("commandbar.placeholder \(assistant.displayName)", text: $text)
-                    .focused($focused)
-                    .submitLabel(.send)
-                    .onSubmit(send)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(.quaternary, in: Capsule())
-
-                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Button(action: send) {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.title)
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                    .accessibilityLabel(Text("commandbar.send"))
-                }
-            }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(.bar)
+        .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surface))
+        .dsShadow()
     }
 
     /// "Tired", "Short on time", "Something came up": one tap sends the matching sentence, like a typed request.
     private var quickPills: some View {
         let language = AppLanguage.current
         return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: DSSpace.s) {
                 ForEach(assistant.quickChips, id: \.id) { chip in
                     Button {
                         assistant.submit(chip.text[language])
                         onSubmitted()
                     } label: {
-                        Text(L10n.string("quick.\(chip.id)"))
-                            .font(.callout)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(.quaternary, in: Capsule())
+                        Chip(verbatim: L10n.string("quick.\(chip.id)"))
                     }
                     .buttonStyle(.plain)
                 }
             }
+            .padding(.vertical, DSSpace.xs)
         }
     }
 
