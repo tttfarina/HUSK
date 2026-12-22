@@ -11,7 +11,8 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "eval": "node --env-file-if-exists=.env src/eval/run.ts",
     "eval:mock": "node src/eval/run.ts --mock",
-    "fixtures:completion": "node test/fixtures/build-completion-cases.ts"
+    "fixtures:completion": "node test/fixtures/build-completion-cases.ts",
+    "fixtures:events": "node test/fixtures/build-events-cases.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

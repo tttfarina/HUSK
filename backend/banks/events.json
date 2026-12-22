@@ -1,0 +1,1072 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "questions": [
+    {"id":"eq.budget","type":"choice","ai_default_allowed":true,"default":"medium","label":{"fr":"Quel budget as-tu en tête ?","en":"What budget do you have in mind?"},"reason":{"fr":"Pour proposer des idées adaptées.","en":"To suggest ideas that fit."},"options":[{"id":"low","label":{"fr":"Petit budget","en":"Small budget"}},{"id":"medium","label":{"fr":"Budget moyen","en":"Medium budget"}},{"id":"high","label":{"fr":"Budget confortable","en":"Comfortable budget"}}]},
+    {"id":"eq.relation","type":"choice","ai_default_allowed":true,"default":"friend","label":{"fr":"Qui est la personne pour toi ?","en":"Who is the person to you?"},"reason":{"fr":"Pour adapter les idées, sans enregistrer de nom.","en":"To tailor ideas, without saving a name."},"options":[{"id":"friend","label":{"fr":"Un ami ou une amie","en":"A friend"}},{"id":"parent","label":{"fr":"Un parent","en":"A parent"}},{"id":"child","label":{"fr":"Mon enfant","en":"My child"}},{"id":"partner","label":{"fr":"Mon ou ma partenaire","en":"My partner"}},{"id":"colleague","label":{"fr":"Un collègue","en":"A colleague"}},{"id":"sibling","label":{"fr":"Un frère ou une sœur","en":"A sibling"}},{"id":"grandparent","label":{"fr":"Un grand-parent","en":"A grandparent"}},{"id":"host","label":{"fr":"Une personne qui m'accueille","en":"Someone hosting me"}}]},
+    {"id":"eq.age_band","type":"choice","ai_default_allowed":true,"default":"adult","label":{"fr":"Dans quelle tranche d'âge est la personne ?","en":"Which age group is the person in?"},"reason":{"fr":"Pour filtrer les idées selon l'âge.","en":"To filter ideas by age."},"options":[{"id":"child","label":{"fr":"Enfant","en":"Child"}},{"id":"teen","label":{"fr":"Adolescent","en":"Teenager"}},{"id":"young_adult","label":{"fr":"Jeune adulte","en":"Young adult"}},{"id":"adult","label":{"fr":"Adulte","en":"Adult"}},{"id":"senior","label":{"fr":"Senior","en":"Senior"}}]},
+    {"id":"eq.guests","type":"choice","ai_default_allowed":true,"default":"some","label":{"fr":"Combien de personnes environ ?","en":"Roughly how many people?"},"reason":{"fr":"Pour dimensionner les courses et les invitations.","en":"To size the shopping and invitations."},"options":[{"id":"few","label":{"fr":"Quelques proches","en":"A few close people"}},{"id":"some","label":{"fr":"Un groupe moyen","en":"A medium group"}},{"id":"many","label":{"fr":"Un grand groupe","en":"A large group"}}]},
+    {"id":"eq.venue","type":"choice","ai_default_allowed":true,"default":"home","label":{"fr":"Où cela se passe-t-il ?","en":"Where will it take place?"},"reason":{"fr":"Pour savoir s'il faut réserver un lieu ou préparer la maison.","en":"To know whether to book a venue or get the home ready."},"options":[{"id":"home","label":{"fr":"Chez moi","en":"At my place"}},{"id":"rented","label":{"fr":"Dans un lieu à réserver","en":"In a venue to book"}}]},
+    {"id":"eq.destination","type":"choice","ai_default_allowed":true,"default":"domestic","label":{"fr":"La destination est-elle dans ton pays ?","en":"Is the destination in your own country?"},"reason":{"fr":"Pour savoir s'il faut vérifier les papiers.","en":"To know whether to check documents."},"options":[{"id":"domestic","label":{"fr":"Oui, dans mon pays","en":"Yes, in my country"}},{"id":"abroad","label":{"fr":"Non, à l'étranger","en":"No, abroad"}}]},
+    {"id":"eq.trip_length","type":"choice","ai_default_allowed":true,"default":"week","label":{"fr":"Combien de temps dure le voyage ?","en":"How long is the trip?"},"reason":{"fr":"Pour adapter la préparation.","en":"To adapt the preparation."},"options":[{"id":"weekend","label":{"fr":"Un week-end","en":"A weekend"}},{"id":"week","label":{"fr":"Une semaine environ","en":"About a week"}},{"id":"long","label":{"fr":"Plus longtemps","en":"Longer"}}]},
+    {"id":"eq.move_help","type":"choice","ai_default_allowed":true,"default":"self","label":{"fr":"Comment vas-tu déménager ?","en":"How will you move?"},"reason":{"fr":"Pour prévoir la bonne logistique.","en":"To plan the right logistics."},"options":[{"id":"self","label":{"fr":"Avec l'aide de proches","en":"With help from people I know"}},{"id":"company","label":{"fr":"Avec une entreprise","en":"With a moving company"}}]},
+    {"id":"eq.exam_format","type":"choice","ai_default_allowed":true,"default":"written","label":{"fr":"De quelle forme est l'épreuve ?","en":"What format is the exam?"},"reason":{"fr":"Pour choisir le bon entraînement.","en":"To choose the right practice."},"options":[{"id":"written","label":{"fr":"Écrite","en":"Written"}},{"id":"oral","label":{"fr":"Orale","en":"Oral"}},{"id":"practical","label":{"fr":"Pratique","en":"Practical"}}]},
+    {"id":"eq.remote","type":"choice","ai_default_allowed":true,"default":"onsite","label":{"fr":"L'entretien a-t-il lieu sur place ou à distance ?","en":"Is the interview on site or remote?"},"reason":{"fr":"Pour préparer le trajet ou le matériel.","en":"To prepare the route or the equipment."},"options":[{"id":"onsite","label":{"fr":"Sur place","en":"On site"}},{"id":"remote","label":{"fr":"À distance","en":"Remote"}}]},
+    {"id":"eq.stay","type":"choice","ai_default_allowed":true,"default":"day","label":{"fr":"La personne dort-elle chez toi ?","en":"Will the person stay overnight?"},"reason":{"fr":"Pour savoir s'il faut préparer un couchage.","en":"To know whether to prepare a bed."},"options":[{"id":"day","label":{"fr":"Seulement la journée","en":"Only for the day"}},{"id":"overnight","label":{"fr":"Elle dort chez moi","en":"She or he stays over"}}]},
+    {"id":"eq.has_tracking","type":"choice","ai_default_allowed":true,"default":"yes","label":{"fr":"As-tu un numéro de suivi ?","en":"Do you have a tracking number?"},"reason":{"fr":"Pour commencer par la bonne étape.","en":"To start with the right step."},"options":[{"id":"yes","label":{"fr":"Oui","en":"Yes"}},{"id":"no","label":{"fr":"Non","en":"No"}}]},
+    {"id":"eq.application_stage","type":"choice","ai_default_allowed":true,"default":"sent","label":{"fr":"Où en est ta candidature ?","en":"Where is your application?"},"reason":{"fr":"Pour proposer le bon message.","en":"To suggest the right message."},"options":[{"id":"sent","label":{"fr":"Envoyée, sans réponse","en":"Sent, no reply yet"}},{"id":"interviewed","label":{"fr":"J'ai déjà passé un entretien","en":"I already had an interview"}}]},
+    {"id":"eq.school_level","type":"choice","ai_default_allowed":true,"default":"primary","label":{"fr":"Quel niveau d'école ?","en":"Which school level?"},"reason":{"fr":"Pour adapter les préparatifs.","en":"To adapt the preparations."},"options":[{"id":"primary","label":{"fr":"École primaire","en":"Primary school"}},{"id":"secondary","label":{"fr":"Collège ou lycée","en":"Secondary school"}},{"id":"higher","label":{"fr":"Études supérieures","en":"Higher education"}}]},
+    {"id":"eq.wedding_role","type":"choice","ai_default_allowed":true,"default":"couple","label":{"fr":"Quel est ton rôle ?","en":"What is your role?"},"reason":{"fr":"Pour montrer les bonnes étapes.","en":"To show the right steps."},"options":[{"id":"couple","label":{"fr":"Je me marie","en":"I am getting married"}},{"id":"guest","label":{"fr":"Je suis invité ou invitée","en":"I am a guest"}}]},
+    {"id":"eq.needs_documents","type":"choice","ai_default_allowed":true,"default":"yes","label":{"fr":"Faut-il apporter des documents ?","en":"Do you need to bring documents?"},"reason":{"fr":"Pour ajouter l'étape de préparation des documents.","en":"To add the document preparation step."},"options":[{"id":"yes","label":{"fr":"Oui","en":"Yes"}},{"id":"no","label":{"fr":"Non","en":"No"}}]},
+    {"id":"eq.distance","type":"choice","ai_default_allowed":true,"default":"half","label":{"fr":"Quelle distance vises-tu ?","en":"Which distance are you aiming for?"},"reason":{"fr":"Pour savoir s'il faut prévoir des sorties longues.","en":"To know whether to plan long runs."},"options":[{"id":"short","label":{"fr":"Une course courte","en":"A short race"}},{"id":"half","label":{"fr":"Un semi-marathon","en":"A half marathon"}},{"id":"full","label":{"fr":"Un marathon","en":"A full marathon"}}]}
+  ],
+  "event_types": [
+    {
+      "id": "ev.marathon",
+      "label": {
+        "fr": "Marathon ou course à pied",
+        "en": "Marathon or running race"
+      },
+      "kind": "countdown",
+      "popularity": 70,
+      "keywords": {
+        "fr": [
+          "marathon",
+          "semi marathon",
+          "course a pied",
+          "trail",
+          "dossard"
+        ],
+        "en": [
+          "marathon",
+          "half marathon",
+          "running race",
+          "trail run",
+          "bib"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "course",
+          "courir",
+          "coureur",
+          "epreuve sportive",
+          "semi"
+        ],
+        "en": [
+          "race",
+          "run a race",
+          "road race",
+          "runner"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ta course tranquillement, étape par étape",
+          "en": "I suggest we get ready for your race at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ta course",
+          "en": "Here is a prepared plan for your race"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ta course avec toi !",
+          "en": "Let's go: I'll get your race ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.distance",
+        "q.level",
+        "q.registration_status"
+      ],
+      "milestones": [
+        {"id":"ms.marathon.register","label":{"fr":"S'inscrire à la course","en":"Register for the race"},"offset_days":-90,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"q.registration_status","value":"done"},"link":{"kind":"plan_proposal","id":"p.sport.registration"}},
+        {"id":"ms.marathon.gear","label":{"fr":"Vérifier et compléter mon matériel","en":"Check and complete my gear"},"offset_days":-75,"minutes":45,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.gear"}},
+        {"id":"ms.marathon.plan","label":{"fr":"Choisir un plan d'entraînement","en":"Pick a training plan"},"offset_days":-70,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.training"}},
+        {"id":"ms.marathon.long_run","label":{"fr":"Faire une sortie longue","en":"Do a long run"},"offset_days":-28,"minutes":120,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"eq.distance","value":"short"},"link":{"kind":"plan_proposal","id":"p.sport.long_session"}},
+        {"id":"ms.marathon.travel","label":{"fr":"Réserver le trajet et le logement","en":"Book travel and lodging"},"offset_days":-21,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":true},
+        {"id":"ms.marathon.taper","label":{"fr":"Alléger les séances avant la course","en":"Ease off training before the race"},"offset_days":-14,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.rest"}},
+        {"id":"ms.marathon.meals","label":{"fr":"Prévoir les repas des derniers jours","en":"Plan the meals for the last days"},"offset_days":-5,"minutes":40,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.meals"}},
+        {"id":"ms.marathon.bib","label":{"fr":"Récupérer le dossard","en":"Pick up the bib"},"offset_days":-3,"minutes":30,"domain":"other","quadrant":"quick","day_rule":"any","optional":true},
+        {"id":"ms.marathon.eve","label":{"fr":"Préparer le repas, la tenue et le sac de la veille","en":"Prepare the evening meal, outfit and bag"},"offset_days":-1,"minutes":45,"domain":"housework","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.marathon.race","label":{"fr":"Courir la course","en":"Run the race"},"offset_days":0,"minutes":240,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.marathon.recover","label":{"fr":"Prévoir une journée de récupération","en":"Plan a recovery day"},"offset_days":1,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.rest"}},
+        {"id":"ms.marathon.review","label":{"fr":"Faire le bilan de la course","en":"Look back on the race"},"offset_days":7,"minutes":20,"domain":"other","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.birthday",
+      "label": {
+        "fr": "Anniversaire",
+        "en": "Birthday"
+      },
+      "kind": "countdown",
+      "popularity": 95,
+      "keywords": {
+        "fr": [
+          "anniversaire"
+        ],
+        "en": [
+          "birthday"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "souhaiter un anniversaire",
+          "cadeau anniversaire",
+          "anniversaire surprise",
+          "bday"
+        ],
+        "en": [
+          "surprise birthday",
+          "birthday gift",
+          "birthday present",
+          "bday"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton anniversaire tranquillement, étape par étape",
+          "en": "I suggest we get ready for your birthday at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton anniversaire",
+          "en": "Here is a prepared plan for your birthday"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton anniversaire avec toi !",
+          "en": "Let's go: I'll get your birthday ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.relation",
+        "eq.age_band",
+        "eq.budget",
+        "eq.guests",
+        "eq.venue"
+      ],
+      "milestones": [
+        {"id":"ms.birthday.gift_idea","label":{"fr":"Trouver une idée de cadeau","en":"Find a gift idea"},"offset_days":-21,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"gift"}},
+        {"id":"ms.birthday.venue","label":{"fr":"Réserver un lieu ou un restaurant","en":"Book a venue or a restaurant"},"offset_days":-21,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.venue","value":"rented"}},
+        {"id":"ms.birthday.invite","label":{"fr":"Envoyer les invitations","en":"Send the invitations"},"offset_days":-14,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"messages","usage":"invitation"}},
+        {"id":"ms.birthday.order","label":{"fr":"Commander ou acheter le cadeau","en":"Order or buy the gift"},"offset_days":-10,"minutes":30,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.birthday.cake","label":{"fr":"Commander le gâteau ou prévoir le dessert","en":"Order the cake or plan the dessert"},"offset_days":-5,"minutes":30,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"meal"}},
+        {"id":"ms.birthday.card","label":{"fr":"Choisir une carte","en":"Pick a card"},"offset_days":-3,"minutes":15,"domain":"shopping","quadrant":"quick","day_rule":"any","optional":true},
+        {"id":"ms.birthday.wrap","label":{"fr":"Emballer le cadeau","en":"Wrap the gift"},"offset_days":-2,"minutes":20,"domain":"housework","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.birthday.groceries","label":{"fr":"Faire les courses pour la fête","en":"Do the shopping for the celebration"},"offset_days":-2,"minutes":45,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.venue","value":"home"}},
+        {"id":"ms.birthday.eve","label":{"fr":"Vérifier que tout est prêt pour demain","en":"Check that everything is ready for tomorrow"},"offset_days":-1,"minutes":10,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.birthday.day","label":{"fr":"Fêter l'anniversaire","en":"Celebrate the birthday"},"offset_days":0,"minutes":120,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.birthday.thanks","label":{"fr":"Remercier ceux qui sont venus","en":"Thank those who came"},"offset_days":1,"minutes":15,"domain":"other","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.wedding",
+      "label": {
+        "fr": "Mariage",
+        "en": "Wedding"
+      },
+      "kind": "countdown",
+      "popularity": 55,
+      "keywords": {
+        "fr": [
+          "mariage"
+        ],
+        "en": [
+          "wedding"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "noces",
+          "se marier",
+          "fiances",
+          "futur marie"
+        ],
+        "en": [
+          "get married",
+          "bride",
+          "groom",
+          "newlyweds"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton mariage tranquillement, étape par étape",
+          "en": "I suggest we get ready for your wedding at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton mariage",
+          "en": "Here is a prepared plan for your wedding"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton mariage avec toi !",
+          "en": "Let's go: I'll get your wedding ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.wedding_role",
+        "eq.relation",
+        "eq.budget"
+      ],
+      "milestones": [
+        {"id":"ms.wedding.venue","label":{"fr":"Fixer le lieu de la cérémonie","en":"Set the ceremony venue"},"offset_days":-300,"minutes":90,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"}},
+        {"id":"ms.wedding.guest_list","label":{"fr":"Dresser la liste des invités","en":"Draw up the guest list"},"offset_days":-240,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"}},
+        {"id":"ms.wedding.attire","label":{"fr":"Choisir les tenues","en":"Choose the outfits"},"offset_days":-180,"minutes":120,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"}},
+        {"id":"ms.wedding.vendors","label":{"fr":"Réserver le traiteur et le photographe","en":"Book the caterer and the photographer"},"offset_days":-150,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"}},
+        {"id":"ms.wedding.invitations","label":{"fr":"Envoyer les faire-part","en":"Send the invitations"},"offset_days":-90,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"},"link":{"kind":"messages","usage":"invitation"}},
+        {"id":"ms.wedding.gift","label":{"fr":"Choisir un cadeau pour les mariés","en":"Choose a gift for the couple"},"offset_days":-30,"minutes":30,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"guest"},"link":{"kind":"ideas","category":"gift"}},
+        {"id":"ms.wedding.outfit","label":{"fr":"Choisir ma tenue","en":"Choose my outfit"},"offset_days":-30,"minutes":60,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"guest"}},
+        {"id":"ms.wedding.running_order","label":{"fr":"Préparer le déroulé de la journée","en":"Prepare the day's running order"},"offset_days":-21,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"couple"}},
+        {"id":"ms.wedding.travel","label":{"fr":"Organiser mon trajet et mon logement","en":"Arrange my travel and lodging"},"offset_days":-21,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.wedding_role","value":"guest"}},
+        {"id":"ms.wedding.eve","label":{"fr":"Préparer les affaires du lendemain","en":"Prepare tomorrow's belongings"},"offset_days":-1,"minutes":45,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.wedding.day","label":{"fr":"Vivre le grand jour","en":"Enjoy the big day"},"offset_days":0,"minutes":480,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.wedding.thanks","label":{"fr":"Envoyer des remerciements","en":"Send thank-you messages"},"offset_days":14,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.move",
+      "label": {
+        "fr": "Déménagement",
+        "en": "Moving house"
+      },
+      "kind": "countdown",
+      "popularity": 80,
+      "keywords": {
+        "fr": [
+          "demenagement",
+          "demenager"
+        ],
+        "en": [
+          "moving house",
+          "move house",
+          "relocation"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "changer de logement",
+          "nouveau logement",
+          "nouvel appartement",
+          "cartons"
+        ],
+        "en": [
+          "moving day",
+          "new apartment",
+          "new home",
+          "boxes"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton déménagement tranquillement, étape par étape",
+          "en": "I suggest we get ready for your move at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton déménagement",
+          "en": "Here is a prepared plan for your move"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton déménagement avec toi !",
+          "en": "Let's go: I'll get your move ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.move_help"
+      ],
+      "milestones": [
+        {"id":"ms.move.notice","label":{"fr":"Prévenir mon propriétaire ou mon agence","en":"Tell my landlord or agency"},"offset_days":-60,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.move.sort","label":{"fr":"Trier avant d'emballer","en":"Sort things before packing"},"offset_days":-45,"minutes":60,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.home.sorting"}},
+        {"id":"ms.move.movers","label":{"fr":"Réserver l'entreprise de déménagement","en":"Book the moving company"},"offset_days":-40,"minutes":45,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.move_help","value":"company"}},
+        {"id":"ms.move.van","label":{"fr":"Réserver un véhicule et demander de l'aide","en":"Book a vehicle and ask for help"},"offset_days":-40,"minutes":45,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.move_help","value":"self"}},
+        {"id":"ms.move.supplies","label":{"fr":"Acheter des cartons et du ruban adhésif","en":"Buy boxes and tape"},"offset_days":-30,"minutes":30,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.move.address","label":{"fr":"Préparer le changement d'adresse","en":"Prepare the change of address"},"offset_days":-21,"minutes":45,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.move.utilities","label":{"fr":"Transférer l'électricité, internet et l'eau","en":"Transfer electricity, internet and water"},"offset_days":-14,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"business","optional":false},
+        {"id":"ms.move.pack","label":{"fr":"Emballer pièce par pièce","en":"Pack room by room"},"offset_days":-7,"minutes":120,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.home.room_by_room"}},
+        {"id":"ms.move.essentials","label":{"fr":"Préparer un carton de première nécessité","en":"Pack an essentials box"},"offset_days":-2,"minutes":30,"domain":"housework","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.move.clean","label":{"fr":"Nettoyer l'ancien logement","en":"Clean the old home"},"offset_days":-1,"minutes":90,"domain":"housework","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.move.day","label":{"fr":"Jour du déménagement","en":"Moving day"},"offset_days":0,"minutes":480,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.move.unpack","label":{"fr":"Déballer les essentiels","en":"Unpack the essentials"},"offset_days":2,"minutes":120,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false}
+      ]
+    },
+    {
+      "id": "ev.trip",
+      "label": {
+        "fr": "Voyage ou vacances",
+        "en": "Trip or vacation"
+      },
+      "kind": "countdown",
+      "popularity": 90,
+      "keywords": {
+        "fr": [
+          "voyage",
+          "vacances"
+        ],
+        "en": [
+          "trip",
+          "vacation",
+          "holiday"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "partir en voyage",
+          "escapade",
+          "sejour",
+          "valise",
+          "depart en vacances"
+        ],
+        "en": [
+          "travel",
+          "getaway",
+          "weekend trip",
+          "suitcase"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton voyage tranquillement, étape par étape",
+          "en": "I suggest we get ready for your trip at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton voyage",
+          "en": "Here is a prepared plan for your trip"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton voyage avec toi !",
+          "en": "Let's go: I'll get your trip ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.destination",
+        "eq.trip_length"
+      ],
+      "milestones": [
+        {"id":"ms.trip.choose","label":{"fr":"Choisir la destination et les dates","en":"Choose the destination and dates"},"offset_days":-90,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.trip.transport","label":{"fr":"Réserver les billets","en":"Book the tickets"},"offset_days":-75,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.trip.lodging","label":{"fr":"Réserver l'hébergement","en":"Book the lodging"},"offset_days":-70,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.trip.documents","label":{"fr":"Vérifier les papiers d'identité et les formalités","en":"Check identity documents and formalities"},"offset_days":-45,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.destination","value":"abroad"}},
+        {"id":"ms.trip.itinerary","label":{"fr":"Dresser une liste d'envies et d'étapes","en":"List what I want to see and do"},"offset_days":-21,"minutes":45,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"outing"}},
+        {"id":"ms.trip.house","label":{"fr":"Organiser la maison pendant mon absence","en":"Organise the home while I am away"},"offset_days":-7,"minutes":30,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.trip.packing_list","label":{"fr":"Faire la liste pour la valise","en":"Make the packing list"},"offset_days":-5,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.trip.buy","label":{"fr":"Acheter ce qu'il manque","en":"Buy what is missing"},"offset_days":-4,"minutes":45,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":true},
+        {"id":"ms.trip.pack","label":{"fr":"Faire la valise","en":"Pack the suitcase"},"offset_days":-1,"minutes":60,"domain":"housework","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.trip.checkin","label":{"fr":"Faire l'enregistrement en ligne et vérifier les horaires","en":"Check in online and check the times"},"offset_days":-1,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.trip.day","label":{"fr":"Partir en voyage","en":"Set off on the trip"},"offset_days":0,"minutes":120,"domain":"other","quadrant":"now","day_rule":"any","optional":false}
+      ]
+    },
+    {
+      "id": "ev.exam",
+      "label": {
+        "fr": "Examen ou concours",
+        "en": "Exam or competitive exam"
+      },
+      "kind": "countdown",
+      "popularity": 80,
+      "keywords": {
+        "fr": [
+          "examen",
+          "concours",
+          "partiel"
+        ],
+        "en": [
+          "exam",
+          "entrance exam",
+          "finals"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "epreuve",
+          "passer un examen",
+          "permis",
+          "revisions"
+        ],
+        "en": [
+          "final exam",
+          "midterm",
+          "driving test",
+          "competitive exam"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton examen tranquillement, étape par étape",
+          "en": "I suggest we get ready for your exam at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton examen",
+          "en": "Here is a prepared plan for your exam"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton examen avec toi !",
+          "en": "Let's go: I'll get your exam ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.exam_format"
+      ],
+      "milestones": [
+        {"id":"ms.exam.admin","label":{"fr":"Vérifier mon inscription et les documents à fournir","en":"Check my registration and the documents to provide"},"offset_days":-60,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.admin"}},
+        {"id":"ms.exam.program","label":{"fr":"Lister le programme à réviser","en":"List the syllabus to revise"},"offset_days":-56,"minutes":45,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.subjects"}},
+        {"id":"ms.exam.schedule","label":{"fr":"Planifier mes séances de révision","en":"Schedule my revision sessions"},"offset_days":-55,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.sessions"}},
+        {"id":"ms.exam.midpoint","label":{"fr":"Faire le point à mi-parcours","en":"Take stock at the halfway point"},"offset_days":-35,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.weekly_review"}},
+        {"id":"ms.exam.mock","label":{"fr":"Faire un examen blanc","en":"Take a mock exam"},"offset_days":-21,"minutes":120,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.exam_format","value":"written"},"link":{"kind":"plan_proposal","id":"p.study.mock_exams"}},
+        {"id":"ms.exam.oral","label":{"fr":"M'entraîner à l'oral à voix haute","en":"Practise speaking out loud"},"offset_days":-21,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.exam_format","value":"oral"}},
+        {"id":"ms.exam.practice","label":{"fr":"Répéter la partie pratique","en":"Rehearse the practical part"},"offset_days":-21,"minutes":90,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.exam_format","value":"practical"}},
+        {"id":"ms.exam.weak","label":{"fr":"Revoir les points les plus fragiles","en":"Review the weakest points"},"offset_days":-10,"minutes":60,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.methods"}},
+        {"id":"ms.exam.logistics","label":{"fr":"Vérifier le lieu, l'heure, le trajet et mon matériel","en":"Check the place, time, route and my equipment"},"offset_days":-3,"minutes":20,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.exam.sleep","label":{"fr":"Faire une relecture légère et me coucher tôt","en":"Do a light review and go to bed early"},"offset_days":-1,"minutes":30,"domain":"other","quadrant":"now","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.study.sleep"}},
+        {"id":"ms.exam.day","label":{"fr":"Passer l'épreuve","en":"Take the exam"},"offset_days":0,"minutes":180,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.exam.after","label":{"fr":"Souffler et noter ce que j'ai appris","en":"Rest and note what I learned"},"offset_days":1,"minutes":30,"domain":"other","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.interview",
+      "label": {
+        "fr": "Entretien d'embauche",
+        "en": "Job interview"
+      },
+      "kind": "countdown",
+      "popularity": 75,
+      "keywords": {
+        "fr": [
+          "entretien d'embauche",
+          "entretien"
+        ],
+        "en": [
+          "job interview",
+          "interview"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "passer un entretien",
+          "recruteur",
+          "entretien recrutement"
+        ],
+        "en": [
+          "interview prep",
+          "hiring interview",
+          "recruiter call"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton entretien tranquillement, étape par étape",
+          "en": "I suggest we get ready for your interview at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton entretien",
+          "en": "Here is a prepared plan for your interview"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton entretien avec toi !",
+          "en": "Let's go: I'll get your interview ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.remote"
+      ],
+      "milestones": [
+        {"id":"ms.interview.research","label":{"fr":"Me renseigner sur l'entreprise et le poste","en":"Research the company and the role"},"offset_days":-7,"minutes":60,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.interview.cv","label":{"fr":"Relire mon CV et la description du poste","en":"Reread my CV and the job description"},"offset_days":-6,"minutes":40,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.interview.answers","label":{"fr":"Préparer des exemples pour mes réponses","en":"Prepare examples for my answers"},"offset_days":-5,"minutes":60,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.interview.questions","label":{"fr":"Préparer mes questions pour l'entretien","en":"Prepare my questions for the interview"},"offset_days":-4,"minutes":20,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.interview.practice","label":{"fr":"M'entraîner à répondre à voix haute","en":"Practise answering out loud"},"offset_days":-3,"minutes":45,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.interview.tech","label":{"fr":"Tester la caméra et la connexion","en":"Test the camera and the connection"},"offset_days":-2,"minutes":20,"domain":"work","quadrant":"quick","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.remote","value":"remote"}},
+        {"id":"ms.interview.route","label":{"fr":"Vérifier le trajet et l'heure d'arrivée","en":"Check the route and arrival time"},"offset_days":-2,"minutes":20,"domain":"work","quadrant":"quick","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.remote","value":"onsite"}},
+        {"id":"ms.interview.outfit","label":{"fr":"Préparer ma tenue et mes documents","en":"Prepare my outfit and documents"},"offset_days":-1,"minutes":20,"domain":"work","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.interview.calm","label":{"fr":"Prévoir une soirée calme","en":"Plan a calm evening"},"offset_days":-1,"minutes":10,"domain":"other","quadrant":"later","day_rule":"any","optional":true},
+        {"id":"ms.interview.day","label":{"fr":"Passer l'entretien","en":"Attend the interview"},"offset_days":0,"minutes":90,"domain":"work","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.interview.thanks","label":{"fr":"Envoyer un message de remerciement","en":"Send a thank-you message"},"offset_days":1,"minutes":15,"domain":"work","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"messages","usage":"interview_thanks"}},
+        {"id":"ms.interview.chase","label":{"fr":"Relancer poliment s'il n'y a pas de nouvelles","en":"Follow up politely if there is no news"},"offset_days":7,"minutes":15,"domain":"work","quadrant":"plan","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"application_followup"}}
+      ]
+    },
+    {
+      "id": "ev.party",
+      "label": {
+        "fr": "Fête à organiser",
+        "en": "Party to organise"
+      },
+      "kind": "countdown",
+      "popularity": 75,
+      "keywords": {
+        "fr": [
+          "fete",
+          "soiree",
+          "reception"
+        ],
+        "en": [
+          "party",
+          "gathering",
+          "housewarming"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "organiser une fete",
+          "cremaillere",
+          "barbecue entre amis",
+          "gouter"
+        ],
+        "en": [
+          "host a party",
+          "dinner party",
+          "get together"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ta fête tranquillement, étape par étape",
+          "en": "I suggest we get ready for your party at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ta fête",
+          "en": "Here is a prepared plan for your party"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ta fête avec toi !",
+          "en": "Let's go: I'll get your party ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.guests",
+        "eq.venue",
+        "eq.budget"
+      ],
+      "milestones": [
+        {"id":"ms.party.date","label":{"fr":"Fixer la date et le type de soirée","en":"Set the date and the kind of evening"},"offset_days":-21,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.party.guest_list","label":{"fr":"Établir la liste des invités","en":"Make the guest list"},"offset_days":-18,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.party.invite","label":{"fr":"Envoyer les invitations","en":"Send the invitations"},"offset_days":-14,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"messages","usage":"invitation"}},
+        {"id":"ms.party.venue","label":{"fr":"Réserver le lieu","en":"Book the venue"},"offset_days":-14,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.venue","value":"rented"}},
+        {"id":"ms.party.menu","label":{"fr":"Choisir le menu et les boissons","en":"Choose the menu and drinks"},"offset_days":-10,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"meal"}},
+        {"id":"ms.party.activity","label":{"fr":"Prévoir une activité ou une ambiance musicale","en":"Plan an activity or some music"},"offset_days":-8,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"activity"}},
+        {"id":"ms.party.shopping","label":{"fr":"Faire les courses","en":"Do the shopping"},"offset_days":-3,"minutes":60,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.party.rsvp","label":{"fr":"Relancer ceux qui n'ont pas répondu","en":"Nudge those who have not replied"},"offset_days":-3,"minutes":15,"domain":"other","quadrant":"quick","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"eq.guests","value":"few"}},
+        {"id":"ms.party.cook","label":{"fr":"Préparer ce qui peut l'être à l'avance","en":"Prepare what can be made ahead"},"offset_days":-1,"minutes":90,"domain":"housework","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.party.tidy","label":{"fr":"Ranger et installer la pièce","en":"Tidy up and set up the room"},"offset_days":-1,"minutes":45,"domain":"housework","quadrant":"now","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.venue","value":"home"}},
+        {"id":"ms.party.day","label":{"fr":"Profiter de la fête","en":"Enjoy the party"},"offset_days":0,"minutes":240,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.party.after","label":{"fr":"Ranger et remercier les invités","en":"Tidy up and thank the guests"},"offset_days":1,"minutes":45,"domain":"housework","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.back_to_school",
+      "label": {
+        "fr": "Rentrée scolaire",
+        "en": "Back to school"
+      },
+      "kind": "countdown",
+      "popularity": 60,
+      "keywords": {
+        "fr": [
+          "rentree scolaire",
+          "rentree"
+        ],
+        "en": [
+          "back to school",
+          "school year"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "rentree des classes",
+          "reprise des cours",
+          "fournitures scolaires",
+          "fournitures"
+        ],
+        "en": [
+          "school supplies",
+          "new school year",
+          "school start"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer la rentrée tranquillement, étape par étape",
+          "en": "I suggest we get ready for the new school year at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour la rentrée",
+          "en": "Here is a prepared plan for the new school year"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare la rentrée avec toi !",
+          "en": "Let's go: I'll get the new school year ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.school_level"
+      ],
+      "milestones": [
+        {"id":"ms.back_to_school.list","label":{"fr":"Récupérer la liste des fournitures","en":"Get the list of supplies"},"offset_days":-35,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.supplies","label":{"fr":"Acheter les fournitures","en":"Buy the supplies"},"offset_days":-28,"minutes":60,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.clothes","label":{"fr":"Vérifier les vêtements et les chaussures","en":"Check clothes and shoes"},"offset_days":-21,"minutes":60,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.forms","label":{"fr":"Mettre à jour les formulaires et les inscriptions","en":"Update the forms and registrations"},"offset_days":-21,"minutes":40,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.transport","label":{"fr":"Organiser les trajets et les horaires","en":"Organise routes and schedules"},"offset_days":-14,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.rhythm","label":{"fr":"Recaler peu à peu les heures de coucher et de lever","en":"Gradually reset bedtime and wake-up times"},"offset_days":-10,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.routine.gradual"}},
+        {"id":"ms.back_to_school.childcare","label":{"fr":"Organiser la garde avant et après l'école","en":"Arrange care before and after school"},"offset_days":-7,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.school_level","value":"primary"}},
+        {"id":"ms.back_to_school.bags","label":{"fr":"Préparer les cartables","en":"Pack the school bags"},"offset_days":-3,"minutes":30,"domain":"housework","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.meals","label":{"fr":"Prévoir les repas et goûters de la première semaine","en":"Plan meals and snacks for the first week"},"offset_days":-3,"minutes":40,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.eve","label":{"fr":"Préparer les affaires du lendemain","en":"Prepare tomorrow's things"},"offset_days":-1,"minutes":20,"domain":"housework","quadrant":"now","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.routine.evening_prep"}},
+        {"id":"ms.back_to_school.day","label":{"fr":"Premier jour de rentrée","en":"First day back"},"offset_days":0,"minutes":90,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.back_to_school.review","label":{"fr":"Faire le point sur la première semaine","en":"Review the first week"},"offset_days":7,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.visit",
+      "label": {
+        "fr": "Visite d'un proche",
+        "en": "Visit from someone close"
+      },
+      "kind": "countdown",
+      "popularity": 65,
+      "keywords": {
+        "fr": [
+          "visite"
+        ],
+        "en": [
+          "visit",
+          "guests staying"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "recevoir un proche",
+          "accueillir",
+          "arrivee de ma famille",
+          "hote"
+        ],
+        "en": [
+          "host a visitor",
+          "receive family",
+          "family visit",
+          "hosting"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer la visite tranquillement, étape par étape",
+          "en": "I suggest we get ready for the visit at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour la visite",
+          "en": "Here is a prepared plan for the visit"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare la visite avec toi !",
+          "en": "Let's go: I'll get the visit ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.stay",
+        "eq.relation",
+        "eq.budget"
+      ],
+      "milestones": [
+        {"id":"ms.visit.dates","label":{"fr":"Fixer les dates et l'heure d'arrivée","en":"Set the dates and arrival time"},"offset_days":-14,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.visit.activities","label":{"fr":"Choisir quelques idées d'activités","en":"Pick a few activity ideas"},"offset_days":-12,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"activity"}},
+        {"id":"ms.visit.bed","label":{"fr":"Préparer le couchage","en":"Prepare the bed"},"offset_days":-7,"minutes":45,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.stay","value":"overnight"}},
+        {"id":"ms.visit.gift","label":{"fr":"Choisir un petit cadeau d'accueil","en":"Pick a small welcome gift"},"offset_days":-7,"minutes":30,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":true,"link":{"kind":"ideas","category":"gift"}},
+        {"id":"ms.visit.menu","label":{"fr":"Choisir le menu des repas","en":"Choose the meal menu"},"offset_days":-5,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"ideas","category":"meal"}},
+        {"id":"ms.visit.reserve","label":{"fr":"Réserver une table ou des places","en":"Book a table or tickets"},"offset_days":-5,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"business","optional":true,"link":{"kind":"ideas","category":"outing"}},
+        {"id":"ms.visit.shopping","label":{"fr":"Faire les courses","en":"Do the shopping"},"offset_days":-2,"minutes":60,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.visit.clean","label":{"fr":"Faire le ménage et ranger","en":"Clean and tidy up"},"offset_days":-1,"minutes":60,"domain":"housework","quadrant":"now","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.home.deep_clean"}},
+        {"id":"ms.visit.day","label":{"fr":"Accueillir la visite","en":"Welcome the visit"},"offset_days":0,"minutes":240,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.visit.thanks","label":{"fr":"Envoyer un petit message de remerciement","en":"Send a short thank-you message"},"offset_days":1,"minutes":15,"domain":"other","quadrant":"later","day_rule":"any","optional":true,"link":{"kind":"messages","usage":"host_thanks"}}
+      ]
+    },
+    {
+      "id": "ev.appointment",
+      "label": {
+        "fr": "Rendez-vous important",
+        "en": "Important appointment"
+      },
+      "kind": "countdown",
+      "popularity": 85,
+      "keywords": {
+        "fr": [
+          "rendez vous",
+          "rdv"
+        ],
+        "en": [
+          "appointment",
+          "important meeting"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "convocation",
+          "reunion importante"
+        ],
+        "en": [
+          "meeting",
+          "scheduled meeting"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de préparer ton rendez-vous tranquillement, étape par étape",
+          "en": "I suggest we get ready for your appointment at a calm pace"
+        },
+        "neutral": {
+          "fr": "Voici un programme préparé pour ton rendez-vous",
+          "en": "Here is a prepared plan for your appointment"
+        },
+        "motivating": {
+          "fr": "C'est parti : je prépare ton rendez-vous avec toi !",
+          "en": "Let's go: I'll get your appointment ready with you!"
+        }
+      },
+      "question_ids": [
+        "eq.needs_documents"
+      ],
+      "milestones": [
+        {"id":"ms.appointment.confirm","label":{"fr":"Confirmer le rendez-vous","en":"Confirm the appointment"},"offset_days":-7,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"appointment_confirm"}},
+        {"id":"ms.appointment.documents","label":{"fr":"Rassembler les documents utiles","en":"Gather the useful documents"},"offset_days":-5,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.needs_documents","value":"yes"}},
+        {"id":"ms.appointment.points","label":{"fr":"Noter les points à aborder","en":"Note the points to bring up"},"offset_days":-4,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.appointment.route","label":{"fr":"Vérifier le trajet et l'heure de départ","en":"Check the route and departure time"},"offset_days":-2,"minutes":15,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.appointment.bag","label":{"fr":"Préparer mon sac et mes documents","en":"Prepare my bag and documents"},"offset_days":-1,"minutes":15,"domain":"other","quadrant":"now","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.needs_documents","value":"yes"}},
+        {"id":"ms.appointment.alarm","label":{"fr":"Mettre un rappel pour le matin","en":"Set a reminder for the morning"},"offset_days":-1,"minutes":5,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.appointment.day","label":{"fr":"Aller au rendez-vous","en":"Go to the appointment"},"offset_days":0,"minutes":60,"domain":"other","quadrant":"now","day_rule":"any","optional":false},
+        {"id":"ms.appointment.notes","label":{"fr":"Noter ce qui a été décidé","en":"Note what was decided"},"offset_days":0,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.appointment.follow","label":{"fr":"Faire le suivi de ce qui a été décidé","en":"Follow up on what was decided"},"offset_days":3,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.late_parcel",
+      "label": {
+        "fr": "Colis en retard",
+        "en": "Late parcel"
+      },
+      "kind": "follow_up",
+      "popularity": 85,
+      "keywords": {
+        "fr": [
+          "colis"
+        ],
+        "en": [
+          "package",
+          "parcel"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "colis en retard",
+          "colis pas arrive",
+          "livraison en retard",
+          "suivi de colis",
+          "colis perdu"
+        ],
+        "en": [
+          "late delivery",
+          "delayed order",
+          "missing package",
+          "order not received",
+          "tracking"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ton colis sans stress, étape par étape",
+          "en": "I suggest we follow up on your parcel calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ton colis",
+          "en": "Here are the follow-ups prepared for your parcel"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ton colis !",
+          "en": "On it: I'll prepare the follow-ups for your parcel!"
+        }
+      },
+      "question_ids": [
+        "eq.has_tracking"
+      ],
+      "milestones": [
+        {"id":"ms.late_parcel.check","label":{"fr":"Vérifier le suivi du colis","en":"Check the parcel tracking"},"offset_days":0,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.has_tracking","value":"yes"}},
+        {"id":"ms.late_parcel.confirmation","label":{"fr":"Retrouver la confirmation de commande","en":"Find the order confirmation"},"offset_days":0,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.has_tracking","value":"no"}},
+        {"id":"ms.late_parcel.neighbours","label":{"fr":"Vérifier chez un voisin ou au point relais","en":"Check with a neighbour or at the pickup point"},"offset_days":2,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":true},
+        {"id":"ms.late_parcel.carrier","label":{"fr":"Contacter le transporteur","en":"Contact the carrier"},"offset_days":3,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"carrier_followup"}},
+        {"id":"ms.late_parcel.recheck","label":{"fr":"Revérifier le suivi","en":"Check the tracking again"},"offset_days":5,"minutes":5,"domain":"other","quadrant":"quick","day_rule":"any","optional":true,"condition":{"op":"eq","question_id":"eq.has_tracking","value":"yes"}},
+        {"id":"ms.late_parcel.seller","label":{"fr":"Contacter le vendeur","en":"Contact the seller"},"offset_days":7,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"seller_followup"}},
+        {"id":"ms.late_parcel.claim","label":{"fr":"Ouvrir une réclamation","en":"Open a claim"},"offset_days":14,"minutes":20,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"claim_opening"}},
+        {"id":"ms.late_parcel.refund","label":{"fr":"Demander un remboursement ou un nouvel envoi","en":"Ask for a refund or a new shipment"},"offset_days":21,"minutes":20,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"refund_request"}},
+        {"id":"ms.late_parcel.review","label":{"fr":"Faire le point sur la situation","en":"Take stock of the situation"},"offset_days":28,"minutes":10,"domain":"other","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.refund_pending",
+      "label": {
+        "fr": "Remboursement attendu",
+        "en": "Refund expected"
+      },
+      "kind": "follow_up",
+      "popularity": 60,
+      "keywords": {
+        "fr": [
+          "remboursement"
+        ],
+        "en": [
+          "refund"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "attendre un remboursement",
+          "remboursement pas recu",
+          "rembourser"
+        ],
+        "en": [
+          "waiting for a refund",
+          "reimbursement",
+          "money back"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ton remboursement sans stress, étape par étape",
+          "en": "I suggest we follow up on your refund calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ton remboursement",
+          "en": "Here are the follow-ups prepared for your refund"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ton remboursement !",
+          "en": "On it: I'll prepare the follow-ups for your refund!"
+        }
+      },
+      "question_ids": [],
+      "milestones": [
+        {"id":"ms.refund_pending.keep","label":{"fr":"Garder les justificatifs au même endroit","en":"Keep the receipts in one place"},"offset_days":0,"minutes":10,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.refund_pending.confirm","label":{"fr":"Confirmer que le vendeur a bien reçu l'article","en":"Confirm the seller received the item"},"offset_days":3,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"return_confirm"}},
+        {"id":"ms.refund_pending.statement","label":{"fr":"Vérifier mon relevé de compte","en":"Check my account statement"},"offset_days":7,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.refund_pending.write","label":{"fr":"Écrire au service client","en":"Write to customer service"},"offset_days":10,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"refund_followup"}},
+        {"id":"ms.refund_pending.nudge","label":{"fr":"Relancer poliment","en":"Follow up politely"},"offset_days":17,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"refund_second"}},
+        {"id":"ms.refund_pending.claim","label":{"fr":"Ouvrir une réclamation écrite","en":"Open a written claim"},"offset_days":24,"minutes":20,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"complaint_opening"}},
+        {"id":"ms.refund_pending.review","label":{"fr":"Faire le point","en":"Take stock"},"offset_days":35,"minutes":10,"domain":"other","quadrant":"later","day_rule":"any","optional":true}
+      ]
+    },
+    {
+      "id": "ev.application",
+      "label": {
+        "fr": "Réponse de candidature",
+        "en": "Application reply"
+      },
+      "kind": "follow_up",
+      "popularity": 70,
+      "keywords": {
+        "fr": [
+          "candidature"
+        ],
+        "en": [
+          "job application"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "reponse candidature",
+          "attendre une reponse",
+          "pas de nouvelles"
+        ],
+        "en": [
+          "application reply",
+          "waiting for a reply",
+          "no news",
+          "heard back"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ta candidature sans stress, étape par étape",
+          "en": "I suggest we follow up on your application calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ta candidature",
+          "en": "Here are the follow-ups prepared for your application"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ta candidature !",
+          "en": "On it: I'll prepare the follow-ups for your application!"
+        }
+      },
+      "question_ids": [
+        "eq.application_stage"
+      ],
+      "milestones": [
+        {"id":"ms.application.log","label":{"fr":"Noter la date d'envoi et le contact","en":"Note the sending date and the contact"},"offset_days":0,"minutes":10,"domain":"work","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.application.thanks","label":{"fr":"Envoyer un message de remerciement","en":"Send a thank-you message"},"offset_days":1,"minutes":15,"domain":"work","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"eq","question_id":"eq.application_stage","value":"interviewed"},"link":{"kind":"messages","usage":"interview_thanks"}},
+        {"id":"ms.application.mailbox","label":{"fr":"Vérifier mes e-mails, y compris les indésirables","en":"Check my emails, including spam"},"offset_days":7,"minutes":5,"domain":"work","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.application.chase","label":{"fr":"Relancer poliment le recruteur","en":"Follow up politely with the recruiter"},"offset_days":10,"minutes":15,"domain":"work","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"application_followup"}},
+        {"id":"ms.application.others","label":{"fr":"Postuler ailleurs en attendant","en":"Apply elsewhere in the meantime"},"offset_days":14,"minutes":30,"domain":"work","quadrant":"plan","day_rule":"any","optional":true},
+        {"id":"ms.application.second","label":{"fr":"Envoyer une seconde relance courte","en":"Send a short second follow-up"},"offset_days":21,"minutes":15,"domain":"work","quadrant":"plan","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"application_followup"}},
+        {"id":"ms.application.review","label":{"fr":"Faire le point et ajuster ma recherche","en":"Take stock and adjust my search"},"offset_days":28,"minutes":20,"domain":"work","quadrant":"plan","day_rule":"any","optional":false}
+      ]
+    },
+    {
+      "id": "ev.complaint",
+      "label": {
+        "fr": "Réclamation en attente",
+        "en": "Complaint pending"
+      },
+      "kind": "follow_up",
+      "popularity": 55,
+      "keywords": {
+        "fr": [
+          "reclamation"
+        ],
+        "en": [
+          "complaint"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "faire une reclamation",
+          "produit defectueux",
+          "mauvais service",
+          "article abime"
+        ],
+        "en": [
+          "file a complaint",
+          "faulty product",
+          "bad service",
+          "damaged item"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ta réclamation sans stress, étape par étape",
+          "en": "I suggest we follow up on your complaint calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ta réclamation",
+          "en": "Here are the follow-ups prepared for your complaint"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ta réclamation !",
+          "en": "On it: I'll prepare the follow-ups for your complaint!"
+        }
+      },
+      "question_ids": [],
+      "milestones": [
+        {"id":"ms.complaint.gather","label":{"fr":"Rassembler les preuves et les photos","en":"Gather proof and photos"},"offset_days":0,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.complaint.write","label":{"fr":"Écrire la réclamation","en":"Write the complaint"},"offset_days":1,"minutes":20,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"complaint_opening"}},
+        {"id":"ms.complaint.send","label":{"fr":"Envoyer la réclamation et noter la date","en":"Send the complaint and note the date"},"offset_days":2,"minutes":10,"domain":"other","quadrant":"now","day_rule":"business","optional":false},
+        {"id":"ms.complaint.reply","label":{"fr":"Vérifier si une réponse est arrivée","en":"Check whether a reply has arrived"},"offset_days":9,"minutes":5,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.complaint.nudge","label":{"fr":"Relancer poliment","en":"Follow up politely"},"offset_days":12,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"complaint_followup"}},
+        {"id":"ms.complaint.manager","label":{"fr":"Demander à parler à un responsable","en":"Ask to speak to a manager"},"offset_days":19,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"complaint_followup"}},
+        {"id":"ms.complaint.review","label":{"fr":"Faire le point et décider de la suite","en":"Take stock and decide what next"},"offset_days":30,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"any","optional":false}
+      ]
+    },
+    {
+      "id": "ev.quote_pending",
+      "label": {
+        "fr": "Devis en attente",
+        "en": "Quote pending"
+      },
+      "kind": "follow_up",
+      "popularity": 50,
+      "keywords": {
+        "fr": [
+          "devis"
+        ],
+        "en": [
+          "quote"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "attendre un devis",
+          "demande de devis",
+          "artisan"
+        ],
+        "en": [
+          "estimate",
+          "waiting for a quote",
+          "contractor quote"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ton devis sans stress, étape par étape",
+          "en": "I suggest we follow up on your quote calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ton devis",
+          "en": "Here are the follow-ups prepared for your quote"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ton devis !",
+          "en": "On it: I'll prepare the follow-ups for your quote!"
+        }
+      },
+      "question_ids": [],
+      "milestones": [
+        {"id":"ms.quote_pending.log","label":{"fr":"Noter à qui j'ai demandé un devis","en":"Note who I asked for a quote"},"offset_days":0,"minutes":10,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.quote_pending.remind","label":{"fr":"Relancer poliment pour le devis","en":"Follow up politely about the quote"},"offset_days":5,"minutes":15,"domain":"other","quadrant":"now","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"quote_reminder"}},
+        {"id":"ms.quote_pending.other","label":{"fr":"Demander un devis à une autre personne","en":"Ask someone else for a quote"},"offset_days":12,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"business","optional":true},
+        {"id":"ms.quote_pending.compare","label":{"fr":"Comparer les devis reçus","en":"Compare the quotes received"},"offset_days":16,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.quote_pending.decide","label":{"fr":"Décider : accepter, négocier ou refuser","en":"Decide: accept, negotiate or decline"},"offset_days":21,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.quote_pending.decline","label":{"fr":"Répondre poliment à ceux que je ne retiens pas","en":"Reply politely to those I do not choose"},"offset_days":22,"minutes":15,"domain":"other","quadrant":"quick","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"quote_decline"}},
+        {"id":"ms.quote_pending.start","label":{"fr":"Fixer une date de début","en":"Set a start date"},"offset_days":28,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"any","optional":false}
+      ]
+    },
+    {
+      "id": "ev.return_item",
+      "label": {
+        "fr": "Retour d'un article",
+        "en": "Returning an item"
+      },
+      "kind": "follow_up",
+      "popularity": 55,
+      "keywords": {
+        "fr": [
+          "renvoyer un article",
+          "retour article"
+        ],
+        "en": [
+          "return an item"
+        ]
+      },
+      "synonyms": {
+        "fr": [
+          "retour produit",
+          "echanger un article",
+          "article a rendre",
+          "renvoyer"
+        ],
+        "en": [
+          "send back",
+          "exchange an item",
+          "item to return",
+          "return label"
+        ]
+      },
+      "assistant_line": {
+        "gentle": {
+          "fr": "Je te propose de suivre ton retour sans stress, étape par étape",
+          "en": "I suggest we follow up on your return calmly, step by step"
+        },
+        "neutral": {
+          "fr": "Voici les relances préparées pour ton retour",
+          "en": "Here are the follow-ups prepared for your return"
+        },
+        "motivating": {
+          "fr": "On s'en occupe : je prépare les relances pour ton retour !",
+          "en": "On it: I'll prepare the follow-ups for your return!"
+        }
+      },
+      "question_ids": [],
+      "milestones": [
+        {"id":"ms.return_item.deadline","label":{"fr":"Vérifier le délai de retour","en":"Check the return deadline"},"offset_days":0,"minutes":10,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.return_item.pack","label":{"fr":"Emballer l'article","en":"Pack the item"},"offset_days":1,"minutes":20,"domain":"housework","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.return_item.label","label":{"fr":"Préparer l'étiquette ou le bon de retour","en":"Prepare the label or return slip"},"offset_days":1,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"any","optional":false},
+        {"id":"ms.return_item.drop","label":{"fr":"Déposer le colis au point de dépôt","en":"Drop the parcel at the drop-off point"},"offset_days":3,"minutes":30,"domain":"other","quadrant":"now","day_rule":"business","optional":false},
+        {"id":"ms.return_item.proof","label":{"fr":"Garder la preuve de dépôt","en":"Keep the proof of drop-off"},"offset_days":4,"minutes":5,"domain":"other","quadrant":"quick","day_rule":"any","optional":false},
+        {"id":"ms.return_item.confirm","label":{"fr":"Vérifier la réception du retour","en":"Check the return was received"},"offset_days":14,"minutes":10,"domain":"other","quadrant":"plan","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"return_confirm"}},
+        {"id":"ms.return_item.refund","label":{"fr":"Vérifier le remboursement ou l'échange","en":"Check the refund or exchange"},"offset_days":21,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"business","optional":false,"link":{"kind":"messages","usage":"refund_followup"}},
+        {"id":"ms.return_item.nudge","label":{"fr":"Relancer poliment si rien n'est arrivé","en":"Follow up politely if nothing arrived"},"offset_days":28,"minutes":15,"domain":"other","quadrant":"plan","day_rule":"business","optional":true,"link":{"kind":"messages","usage":"refund_second"}}
+      ]
+    }
+  ]
+}

@@ -8,6 +8,12 @@ import { queryTokens } from "../completion/normalize.ts";
 import { matchEntryPoint, refine, signalsFromProfile, type LeafResult } from "../completion/refine.ts";
 import type { ModelCaller } from "../openrouter/client.ts";
 import { analyzeGoal } from "./analyze.ts";
+import { analyzeEvent } from "./analyze-event.ts";
+import { AGE_BANDS, BUDGETS, RELATIONS, type EventBanks } from "../contract/events.ts";
+import { UNKNOWN_EVENT } from "../contract/event-response.ts";
+import { EventRecognizer } from "../events/recognize.ts";
+import { selectIdeas, type IdeaQuery } from "../events/ideas.ts";
+import { buildVocabulary, sanitizeTokens } from "../events/vocabulary.ts";
 import { cacheKey, MemoryCache, type CacheStore } from "./cache.ts";
 import { DecisionStats, DEFAULT_QUOTA, QuotaTracker, type QuotaConfig } from "./usage.ts";
 
@@ -64,7 +70,34 @@ export interface LadderOptions {
   cacheMaxEntries?: number;
   now?: () => number;
   stats?: DecisionStats;
+  /** Banques d'evenements : active `decideEvent`. */
+  events?: EventBanks;
 }
+
+/** Contexte d'idees : categories fermees, jamais de prenom ni de texte libre. */
+export interface EventIdeaContext {
+  relation?: (typeof RELATIONS)[number];
+  age_band?: (typeof AGE_BANDS)[number];
+  budget?: (typeof BUDGETS)[number];
+}
+
+export interface EventLadderInput {
+  text: string;
+  context?: EventIdeaContext | undefined;
+  /** Type choisi par la personne apres une question de clarification : liste fermee, jamais d'IA. */
+  context_type?: string | undefined;
+  user?: LadderInput["user"];
+}
+
+export type EventFallbackReason = Exclude<FallbackReason, "no_completions">;
+
+export type EventDecision =
+  | { kind: "local"; event_type_id: string; match: number }
+  | { kind: "clarification"; question_id: "clarify.event_type"; options: string[]; unknown_answer_id: string }
+  | { kind: "cache"; event_type_id: string; idea_ids: string[] }
+  | { kind: "ai"; event_type_id: string; idea_ids: string[] }
+  | { kind: "fallback"; reason: EventFallbackReason; event_type_ids: string[] }
+  | { kind: "invalid"; reason: string };
 
 export const DEFAULT_CACHE_TTL_MS = 7 * 24 * 3600 * 1000;
 export const DEFAULT_CACHE_MAX_ENTRIES = 5000;
@@ -75,6 +108,10 @@ export class DecisionLadder {
   readonly engine: CompletionEngine;
   readonly stats: DecisionStats;
   readonly quota: QuotaTracker;
+  /** Compteurs de l'echelle des evenements (separes de ceux des completions). */
+  readonly eventStats = new DecisionStats();
+  private readonly recognizer: EventRecognizer | undefined;
+  private readonly vocabulary: ReadonlySet<string> | undefined;
   private readonly o: LadderOptions;
   private readonly cache: CacheStore<string[]>;
   private readonly now: () => number;
@@ -88,6 +125,8 @@ export class DecisionLadder {
     this.cache = o.cache ?? new MemoryCache<string[]>({ maxEntries: o.cacheMaxEntries ?? DEFAULT_CACHE_MAX_ENTRIES });
     this.now = o.now ?? Date.now;
     this.ttl = o.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
+    this.recognizer = o.events ? new EventRecognizer(o.events.events) : undefined;
+    this.vocabulary = o.events ? buildVocabulary(o.events, o.completions) : undefined;
   }
 
   private done<D extends Decision>(d: D): D {
@@ -196,5 +235,80 @@ export class DecisionLadder {
     if (suggestions.length === 0 || suggestions.some((s) => !this.o.completions.byId.has(s.id))) return this.fallback("no_completions");
     await this.cache.set(key, suggestions.map((s) => s.id), this.ttl, this.now());
     return this.done({ kind: "ai", suggestions, family: fam.id });
+  }
+
+  private doneEvent<D extends EventDecision>(d: D): D {
+    this.eventStats.count(d.kind);
+    return d;
+  }
+
+  private eventFallback(reason: EventFallbackReason): EventDecision {
+    return this.doneEvent({ kind: "fallback", reason, event_type_ids: this.o.events!.events.list.map((t) => t.id) });
+  }
+
+  /**
+   * Echelle de decision pour reconnaitre un type d'evenement (docs/specs/assistant-evenements.md, section 4) :
+   * validation, type deja choisi, reconnaissance locale, clarification fermee, cache, IA selectrice (dernier
+   * recours), repli manuel. L'IA ne renvoie que des identifiants (type d'evenement, idees) ; elle ne recoit que
+   * des mots presents dans le vocabulaire des banques : un prenom ou un lieu ne part jamais.
+   */
+  async decideEvent(input: EventLadderInput): Promise<EventDecision> {
+    const banks = this.o.events;
+    if (!banks || !this.recognizer || !this.vocabulary) return this.doneEvent({ kind: "invalid", reason: "events_unavailable" });
+    const valid = requestSchema.safeParse({ schema_version: SCHEMA_VERSION, goal_text: input.text });
+    if (!valid.success) return this.doneEvent({ kind: "invalid", reason: "text_rejected" });
+    const ctx = input.context ?? {};
+    const okEnum = (v: string | undefined, list: readonly string[]): boolean => v === undefined || list.includes(v);
+    if (
+      Object.keys(ctx).some((k) => !["relation", "age_band", "budget"].includes(k)) ||
+      !okEnum(ctx.relation, RELATIONS) ||
+      !okEnum(ctx.age_band, AGE_BANDS) ||
+      !okEnum(ctx.budget, BUDGETS)
+    ) {
+      return this.doneEvent({ kind: "invalid", reason: "bad_context" });
+    }
+    if (input.context_type !== undefined) {
+      if (!banks.events.types.has(input.context_type)) return this.doneEvent({ kind: "invalid", reason: "unknown_context_type" });
+      return this.doneEvent({ kind: "local", event_type_id: input.context_type, match: 1000 });
+    }
+
+    // 1. Reconnaissance locale (memes principes que la completion).
+    const rec = this.recognizer.recognize(input.text);
+    if (rec.outcome.kind === "recognized") return this.doneEvent({ kind: "local", event_type_id: rec.outcome.type_id, match: rec.outcome.match });
+    // 2. Clarification a choix ferme.
+    if (rec.outcome.kind === "ambiguous") {
+      return this.doneEvent({ kind: "clarification", question_id: "clarify.event_type", options: rec.outcome.options, unknown_answer_id: UNKNOWN_ANSWER_ID });
+    }
+
+    const words = sanitizeTokens(rec.tokens, this.vocabulary);
+    if (words.join("").length < MIN_AI_CHARS) return this.eventFallback("too_short");
+
+    // 3. Cache (aucun envoi : pas de consentement requis). Cle sans texte ni identifiant.
+    const key = cacheKey(words, `event|${ctx.relation ?? ""}|${ctx.age_band ?? ""}|${ctx.budget ?? ""}`, banks.events.version);
+    const cached = await this.cache.get(key, this.now());
+    if (cached && cached.length > 0 && banks.events.types.has(cached[0]!) && cached.slice(1).every((i) => banks.ideas.byId.has(i))) {
+      return this.doneEvent({ kind: "cache", event_type_id: cached[0]!, idea_ids: cached.slice(1) });
+    }
+
+    // 4. IA selectrice, en dernier recours, avec consentement et connexion.
+    if (!this.o.ai) return this.eventFallback("ai_disabled");
+    if (!input.user || !input.user.authenticated) return this.eventFallback("not_authenticated");
+    if (!input.user.ai_consent) return this.eventFallback("no_consent");
+    const refused = this.quota.check(input.user.id, this.now());
+    if (refused) return this.eventFallback(`quota_${refused}` as EventFallbackReason);
+
+    const query: IdeaQuery = { ...ctx, limit: 12 };
+    const candidates = Object.keys(ctx).length > 0 ? selectIdeas(banks.ideas, query).map((p) => banks.ideas.byId.get(p.id)!) : [];
+    const report = await analyzeEvent(words.join(" "), ctx, banks.events, candidates, this.o.ai.call, this.o.ai.model, { maxAttempts: 2 });
+    if (report.attempts > 0) {
+      const cost = this.quota.record(input.user.id, report.usage.costUsd, this.now());
+      this.eventStats.aiCostUsd += cost;
+    }
+    if (report.outcome.status === "error") return this.eventFallback("ai_error");
+    if (report.outcome.status === "rejected") return this.eventFallback("ai_rejected");
+    const value = report.outcome.value;
+    if (value.event_type_id === UNKNOWN_EVENT) return this.eventFallback("ai_unknown");
+    await this.cache.set(key, [value.event_type_id, ...value.idea_ids], this.ttl, this.now());
+    return this.doneEvent({ kind: "ai", event_type_id: value.event_type_id, idea_ids: value.idea_ids });
   }
 }

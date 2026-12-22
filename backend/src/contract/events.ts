@@ -32,6 +32,8 @@ export const MAX_LABEL = 90;
 export const MIN_MESSAGE = 30;
 export const MAX_MESSAGE = 320;
 export const MAX_TERMS_PER_LANG = 40;
+/** Un compte a rebours peut avoir quelques jalons apres la date (recuperation, remerciements, bilan). */
+export const MAX_AFTER_EVENT_DAYS = 14;
 
 const id = z.string().regex(ID_PATTERN).max(64);
 const shortId = z.string().regex(/^[a-z][a-z0-9_]*$/).max(40);
@@ -134,7 +136,7 @@ export const messagesFileSchema = z.strictObject({
 
 export interface EventBank {
   version: number;
-  /** Questions propres aux evenements (`eq.*`) et questions de la banque de plans referencees. */
+  /** Questions propres aux evenements (`eq.*`) et questions de la banque de plans referencees par un type. */
   questions: Map<string, Question>;
   types: Map<string, EventType>;
   list: EventType[];
@@ -163,7 +165,7 @@ const FORBIDDEN =
 const FORBIDDEN_RAW = /[€$£%]/;
 /** Marques : aucune marque dans le contenu. */
 const BRANDS =
-  /\b(nike|adidas|amazon|apple|google|ikea|netflix|spotify|lego|playstation|nintendo|decathlon|fnac|colissimo|chronopost|fedex|dhl|ups|airbnb|booking|uber|garmin|fitbit|samsung|sony|disney|starbucks|mcdonald|zara|paypal|visa|mastercard|whatsapp|instagram|facebook|tiktok|youtube|ebay|vinted|leboncoin)\b/;
+  /\b(nike|adidas|amazon|apple|google|ikea|netflix|spotify|lego|playstation|nintendo|decathlon|fnac|colissimo|chronopost|fedex|dhl|airbnb|booking|uber|garmin|fitbit|samsung|sony|disney|starbucks|mcdonald|zara|paypal|visa|mastercard|whatsapp|instagram|facebook|tiktok|youtube|ebay|vinted|leboncoin)\b/;
 /** Messages : ni menace, ni conseil juridique, ni pression. */
 const FORBIDDEN_MESSAGE =
   /menac|avocat|tribunal|plainte|poursuit|justice|juridi|\bloi\b|\bdroits?\b|legal|lawyer|lawsuit|\bsue\b|\bcourt\b|police|mise en demeure|dommages|penal|sanction|harcel|scandal|reseaux sociaux|social media|mauvais avis|bad review|sous peine|exige|immediatement|obligatoire|obligation|\bdemand(s|ed)? that\b|or else|otherwise i will|sinon je/;
@@ -335,7 +337,7 @@ export function buildEventBanks(eventsRaw: unknown, ideasRaw: unknown, messagesR
       claim(m.id);
       msIds.add(m.id);
       milestoneIndex.set(m.id, { typeId: t.id, index });
-      if (t.kind === "countdown" && m.offset_days > 0) mf2("un compte a rebours n'a pas de decalage positif");
+      if (t.kind === "countdown" && m.offset_days > MAX_AFTER_EVENT_DAYS) mf2("un compte a rebours depasse la date de plus de MAX_AFTER_EVENT_DAYS jours");
       if (t.kind === "follow_up" && m.offset_days < 0) mf2("un suivi n'a pas de decalage negatif");
       if (m.offset_days < previous) mf2("jalons a ranger par ordre chronologique");
       previous = m.offset_days;
@@ -365,6 +367,10 @@ export function buildEventBanks(eventsRaw: unknown, ideasRaw: unknown, messagesR
     if (t.kind === "countdown" && !t.milestones.some((m) => m.offset_days === 0)) fail("un compte a rebours a un jalon le jour meme");
     if (t.kind === "follow_up" && t.milestones[0]!.offset_days !== 0) fail("un suivi commence le jour meme (decalage nul)");
     types.set(t.id, t);
+  }
+  // Les questions de la banque de plans referencees par un type sont copiees : le moteur n'a besoin que de cette banque.
+  for (const t of ef.event_types) {
+    for (const qid of t.question_ids) if (!questions.has(qid)) questions.set(qid, plans.questions.get(qid)!);
   }
   for (const m of mf.messages) {
     for (const eid of m.event_type_ids) if (!types.has(eid)) throw new BankError(`${m.id}: type d'evenement inconnu ${eid}`);
