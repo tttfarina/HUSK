@@ -3,147 +3,928 @@
   "bank_version": 1,
   "doc": "Closed bank of the assistant intentions (fr + en), matched locally and deterministically by IntentResolver. No network, no AI. Phrases are written naturally: accents, case and plurals do not matter (CompletionText.fold and stem), articles and possessives are ignored (light_words). Both languages are always read, whatever the language of the app. HOW TO MIGRATE: this file is meant to move to backend/banks/intents.json (single source of truth, like completions.json) and be copied here by ios/scripts/sync-banks.py; keep the shape below stable. Until then it is edited here by hand and this folder is NOT overwritten by the script.",
   "light_words": {
-    "fr": ["le", "la", "les", "l", "un", "une", "des", "du", "de", "au", "aux", "ma", "mon", "mes", "ta", "ton", "tes", "sa", "son", "ses", "ce", "cet", "cette", "ces", "pour", "j", "n", "s", "m", "t", "c", "qu", "y", "a"],
-    "en": ["the", "an", "my", "your", "some", "to", "of", "for"]
+    "fr": [
+      "le",
+      "la",
+      "les",
+      "l",
+      "un",
+      "une",
+      "des",
+      "du",
+      "de",
+      "au",
+      "aux",
+      "ma",
+      "mon",
+      "mes",
+      "ta",
+      "ton",
+      "tes",
+      "sa",
+      "son",
+      "ses",
+      "ce",
+      "cet",
+      "cette",
+      "ces",
+      "pour",
+      "j",
+      "n",
+      "s",
+      "m",
+      "t",
+      "c",
+      "qu",
+      "y",
+      "a"
+    ],
+    "en": [
+      "the",
+      "an",
+      "my",
+      "your",
+      "some",
+      "to",
+      "of",
+      "for"
+    ]
   },
   "courtesy": {
-    "fr": ["s il te plait", "s il vous plait", "stp", "svp", "merci", "peux tu", "pourrais tu", "pourrait tu", "est ce que tu peux", "tu peux", "voudrais tu", "salut", "bonjour", "coucou", "hey", "ok"],
-    "en": ["please", "thanks", "thank you", "can you", "could you", "would you", "will you", "hey", "hi", "hello", "ok"]
+    "fr": [
+      "s il te plait",
+      "s il vous plait",
+      "stp",
+      "svp",
+      "merci",
+      "peux tu",
+      "pourrais tu",
+      "pourrait tu",
+      "est ce que tu peux",
+      "tu peux",
+      "voudrais tu",
+      "salut",
+      "bonjour",
+      "coucou",
+      "hey",
+      "ok"
+    ],
+    "en": [
+      "please",
+      "thanks",
+      "thank you",
+      "can you",
+      "could you",
+      "would you",
+      "will you",
+      "hey",
+      "hi",
+      "hello",
+      "ok"
+    ]
   },
   "goal_leads": {
-    "fr": ["je veux", "je voudrais", "j aimerais", "j aimerai", "j ai envie de", "j ai envie", "mon objectif est", "mon objectif", "mon but est", "mon but", "mon reve est", "je compte", "je souhaite"],
-    "en": ["i want", "i would like", "i d like", "i wanna", "i hope to", "i plan to", "my goal is", "my goal", "i am going to", "i m going to"]
+    "fr": [
+      "je veux",
+      "je voudrais",
+      "j aimerais",
+      "j aimerai",
+      "j ai envie de",
+      "j ai envie",
+      "mon objectif est",
+      "mon objectif",
+      "mon but est",
+      "mon but",
+      "mon reve est",
+      "je compte",
+      "je souhaite"
+    ],
+    "en": [
+      "i want",
+      "i would like",
+      "i d like",
+      "i wanna",
+      "i hope to",
+      "i plan to",
+      "my goal is",
+      "my goal",
+      "i am going to",
+      "i m going to"
+    ]
   },
   "about": {
-    "fr": ["es tu une ia", "es tu une intelligence artificielle", "tu es une ia", "tu es une intelligence artificielle", "tu es un robot", "es tu un robot", "es tu chatgpt", "tu utilises l ia", "comment tu fonctionnes", "comment tu fonctionne", "comment tu marches", "comment ca marche", "comment fonctionnes tu", "qui es tu", "tu es qui", "tu es humain", "es tu humain"],
-    "en": ["are you an ai", "are you a robot", "are you chatgpt", "are you human", "you are an ai", "you are a robot", "how do you work", "how do you function", "how does this work", "who are you", "what are you", "do you use ai"]
+    "fr": [
+      "es tu une ia",
+      "es tu une intelligence artificielle",
+      "tu es une ia",
+      "tu es une intelligence artificielle",
+      "tu es un robot",
+      "es tu un robot",
+      "es tu chatgpt",
+      "tu utilises l ia",
+      "comment tu fonctionnes",
+      "comment tu fonctionne",
+      "comment tu marches",
+      "comment ca marche",
+      "comment fonctionnes tu",
+      "qui es tu",
+      "tu es qui",
+      "tu es humain",
+      "es tu humain"
+    ],
+    "en": [
+      "are you an ai",
+      "are you a robot",
+      "are you chatgpt",
+      "are you human",
+      "you are an ai",
+      "you are a robot",
+      "how do you work",
+      "how do you function",
+      "how does this work",
+      "who are you",
+      "what are you",
+      "do you use ai"
+    ]
   },
   "days": {
-    "today": { "fr": ["aujourd hui", "ce soir", "cet apres midi", "ce matin"], "en": ["today", "tonight", "this evening", "this afternoon", "this morning"] },
-    "tomorrow": { "fr": ["demain"], "en": ["tomorrow"] },
-    "dayAfterTomorrow": { "fr": ["apres demain"], "en": ["day after tomorrow"] },
-    "weekdays": {
-      "1": { "fr": ["dimanche"], "en": ["sunday"] },
-      "2": { "fr": ["lundi"], "en": ["monday"] },
-      "3": { "fr": ["mardi"], "en": ["tuesday"] },
-      "4": { "fr": ["mercredi"], "en": ["wednesday"] },
-      "5": { "fr": ["jeudi"], "en": ["thursday"] },
-      "6": { "fr": ["vendredi"], "en": ["friday"] },
-      "7": { "fr": ["samedi"], "en": ["saturday"] }
+    "today": {
+      "fr": [
+        "aujourd hui",
+        "ce soir",
+        "cet apres midi",
+        "ce matin"
+      ],
+      "en": [
+        "today",
+        "tonight",
+        "this evening",
+        "this afternoon",
+        "this morning"
+      ]
     },
-    "prefixes": ["on", "next", "this", "pour"],
-    "suffixes": ["prochain", "prochaine", "next"]
+    "tomorrow": {
+      "fr": [
+        "demain"
+      ],
+      "en": [
+        "tomorrow"
+      ]
+    },
+    "dayAfterTomorrow": {
+      "fr": [
+        "apres demain"
+      ],
+      "en": [
+        "day after tomorrow"
+      ]
+    },
+    "weekdays": {
+      "1": {
+        "fr": [
+          "dimanche"
+        ],
+        "en": [
+          "sunday"
+        ]
+      },
+      "2": {
+        "fr": [
+          "lundi"
+        ],
+        "en": [
+          "monday"
+        ]
+      },
+      "3": {
+        "fr": [
+          "mardi"
+        ],
+        "en": [
+          "tuesday"
+        ]
+      },
+      "4": {
+        "fr": [
+          "mercredi"
+        ],
+        "en": [
+          "wednesday"
+        ]
+      },
+      "5": {
+        "fr": [
+          "jeudi"
+        ],
+        "en": [
+          "thursday"
+        ]
+      },
+      "6": {
+        "fr": [
+          "vendredi"
+        ],
+        "en": [
+          "friday"
+        ]
+      },
+      "7": {
+        "fr": [
+          "samedi"
+        ],
+        "en": [
+          "saturday"
+        ]
+      }
+    },
+    "prefixes": [
+      "on",
+      "next",
+      "this",
+      "pour"
+    ],
+    "suffixes": [
+      "prochain",
+      "prochaine",
+      "next"
+    ]
   },
   "durations": {
     "phrases": [
-      { "minutes": 30, "fr": ["demi heure", "une demi heure"], "en": ["half hour", "half an hour", "half a hour"] },
-      { "minutes": 60, "fr": ["une heure", "1 heure"], "en": ["an hour", "one hour"] },
-      { "minutes": 15, "fr": ["un quart d heure", "quart d heure"], "en": ["quarter hour", "quarter of an hour"] }
+      {
+        "minutes": 30,
+        "fr": [
+          "demi heure"
+        ],
+        "en": [
+          "half hour",
+          "half an hour"
+        ]
+      },
+      {
+        "minutes": 15,
+        "fr": [
+          "quart d heure"
+        ],
+        "en": [
+          "quarter hour",
+          "quarter of an hour"
+        ]
+      }
     ],
-    "prefixes": ["pendant", "during", "about", "environ", "duree"]
+    "prefixes": [
+      "pendant",
+      "during",
+      "about",
+      "environ",
+      "duree"
+    ]
   },
   "quantity_units": {
-    "fr": ["kg", "g", "l", "ml", "cl", "litre", "litres", "bouteille", "bouteilles", "paquet", "paquets", "boite", "boites", "pack", "packs", "sachet", "sachets", "tranche", "tranches", "barquette", "barquettes", "pot", "pots"],
-    "en": ["kg", "g", "l", "ml", "cl", "litre", "litres", "liter", "liters", "bottle", "bottles", "packet", "packets", "box", "boxes", "pack", "packs", "bag", "bags", "can", "cans", "jar", "jars"]
+    "fr": [
+      "kg",
+      "g",
+      "l",
+      "ml",
+      "cl",
+      "litre",
+      "litres",
+      "bouteille",
+      "bouteilles",
+      "paquet",
+      "paquets",
+      "boite",
+      "boites",
+      "pack",
+      "packs",
+      "sachet",
+      "sachets",
+      "tranche",
+      "tranches",
+      "barquette",
+      "barquettes",
+      "pot",
+      "pots"
+    ],
+    "en": [
+      "kg",
+      "g",
+      "l",
+      "ml",
+      "cl",
+      "litre",
+      "litres",
+      "liter",
+      "liters",
+      "bottle",
+      "bottles",
+      "packet",
+      "packets",
+      "box",
+      "boxes",
+      "pack",
+      "packs",
+      "bag",
+      "bags",
+      "can",
+      "cans",
+      "jar",
+      "jars"
+    ]
   },
   "grocery_words": {
-    "fr": ["lait", "pain", "oeuf", "beurre", "fromage", "yaourt", "pate", "riz", "farine", "sucre", "sel", "poivre", "huile", "pomme", "banane", "orange", "citron", "tomate", "carotte", "oignon", "ail", "salade", "poulet", "jambon", "poisson", "viande", "steak", "saucisse", "cafe", "the", "eau", "jus", "biere", "vin", "biscuit", "chocolat", "confiture", "cereale", "creme", "pomme de terre", "courgette", "champignon", "fraise", "papier toilette", "lessive", "savon", "dentifrice", "shampoing", "sopalin"],
-    "en": ["milk", "bread", "egg", "butter", "cheese", "yogurt", "pasta", "rice", "flour", "sugar", "salt", "pepper", "oil", "apple", "banana", "orange", "lemon", "tomato", "carrot", "onion", "garlic", "salad", "chicken", "ham", "fish", "meat", "steak", "sausage", "coffee", "tea", "water", "juice", "beer", "wine", "cookie", "chocolate", "jam", "cereal", "cream", "potato", "zucchini", "mushroom", "strawberry", "toilet paper", "laundry", "soap", "toothpaste", "shampoo"]
+    "fr": [
+      "lait",
+      "pain",
+      "oeuf",
+      "beurre",
+      "fromage",
+      "yaourt",
+      "pate",
+      "riz",
+      "farine",
+      "sucre",
+      "sel",
+      "poivre",
+      "huile",
+      "pomme",
+      "banane",
+      "orange",
+      "citron",
+      "tomate",
+      "carotte",
+      "oignon",
+      "ail",
+      "salade",
+      "poulet",
+      "jambon",
+      "poisson",
+      "viande",
+      "steak",
+      "saucisse",
+      "cafe",
+      "the",
+      "eau",
+      "jus",
+      "biere",
+      "vin",
+      "biscuit",
+      "chocolat",
+      "confiture",
+      "cereale",
+      "creme",
+      "pomme de terre",
+      "courgette",
+      "champignon",
+      "fraise",
+      "papier toilette",
+      "lessive",
+      "savon",
+      "dentifrice",
+      "shampoing",
+      "sopalin",
+      "pommes de terre"
+    ],
+    "en": [
+      "milk",
+      "bread",
+      "egg",
+      "butter",
+      "cheese",
+      "yogurt",
+      "pasta",
+      "rice",
+      "flour",
+      "sugar",
+      "salt",
+      "pepper",
+      "oil",
+      "apple",
+      "banana",
+      "orange",
+      "lemon",
+      "tomato",
+      "carrot",
+      "onion",
+      "garlic",
+      "salad",
+      "chicken",
+      "ham",
+      "fish",
+      "meat",
+      "steak",
+      "sausage",
+      "coffee",
+      "tea",
+      "water",
+      "juice",
+      "beer",
+      "wine",
+      "cookie",
+      "chocolate",
+      "jam",
+      "cereal",
+      "cream",
+      "potato",
+      "zucchini",
+      "mushroom",
+      "strawberry",
+      "toilet paper",
+      "laundry",
+      "soap",
+      "toothpaste",
+      "shampoo",
+      "tomatoes",
+      "potatoes",
+      "strawberries",
+      "eggs"
+    ]
   },
   "payload_strip": {
-    "fr": ["de", "d", "que", "qu", "pour", "sur", "au sujet de", "concernant"],
-    "en": ["to", "that", "about", "on", "for", "regarding"]
+    "fr": [
+      "de",
+      "d",
+      "que",
+      "qu",
+      "pour",
+      "sur",
+      "au sujet de",
+      "concernant"
+    ],
+    "en": [
+      "to",
+      "that",
+      "about",
+      "on",
+      "for",
+      "regarding"
+    ]
   },
   "shopping_articles": {
-    "fr": ["le", "la", "les", "l", "un", "une", "des", "du", "de", "d", "au", "aux"],
-    "en": ["the", "a", "an", "some"]
+    "fr": [
+      "le",
+      "la",
+      "les",
+      "l",
+      "un",
+      "une",
+      "des",
+      "du",
+      "de",
+      "d",
+      "au",
+      "aux"
+    ],
+    "en": [
+      "the",
+      "a",
+      "an",
+      "some",
+      "of"
+    ]
   },
   "intents": [
     {
       "id": "addTask",
       "leads": {
-        "fr": ["ajoute tache", "ajouter tache", "nouvelle tache", "cree tache", "creer tache", "rajoute tache", "rappelle moi", "rappelle moi de", "rappelle toi", "n oublie pas", "je dois", "il faut", "il faut que", "faut", "tache", "todo", "ajoute", "ajouter", "rajoute", "rajouter", "ajoutes", "ajoutez"],
-        "en": ["add task", "new task", "create task", "remind me", "remind me to", "don t forget", "i need", "i have", "i must", "i should", "todo", "task", "to do", "add", "put on my list"]
+        "fr": [
+          "ajoute tache",
+          "ajouter tache",
+          "nouvelle tache",
+          "cree tache",
+          "creer tache",
+          "rajoute tache",
+          "rappelle moi",
+          "rappelle moi de",
+          "rappelle toi",
+          "n oublie pas",
+          "je dois",
+          "il faut",
+          "il faut que",
+          "faut",
+          "tache",
+          "todo",
+          "ajoute",
+          "ajouter",
+          "rajoute",
+          "rajouter",
+          "ajoutes",
+          "ajoutez"
+        ],
+        "en": [
+          "add task",
+          "new task",
+          "create task",
+          "remind me",
+          "remind me to",
+          "don t forget",
+          "i need",
+          "i have",
+          "i must",
+          "i should",
+          "todo",
+          "task",
+          "to do",
+          "add",
+          "put on my list"
+        ]
       },
       "generic_leads": {
-        "fr": ["ajoute", "ajouter", "rajoute", "rajouter", "ajoutes", "ajoutez"],
-        "en": ["add"]
+        "fr": [
+          "ajoute",
+          "ajouter",
+          "rajoute",
+          "rajouter",
+          "ajoutes",
+          "ajoutez"
+        ],
+        "en": [
+          "add"
+        ]
       }
     },
     {
       "id": "addShopping",
       "leads": {
-        "fr": ["achete", "acheter", "acheter des", "il me faut", "j ai besoin", "prends", "prendre", "ramene", "ramener"],
-        "en": ["buy", "pick up", "get", "i need to buy", "grab", "we need"]
+        "fr": [
+          "achete",
+          "acheter",
+          "acheter des",
+          "je dois acheter",
+          "il faut acheter",
+          "faut acheter",
+          "je vais acheter",
+          "rappelle moi d acheter",
+          "rappelle moi acheter",
+          "n oublie pas d acheter"
+        ],
+        "en": [
+          "buy",
+          "pick up",
+          "i need to buy",
+          "i have to buy",
+          "i must buy",
+          "remind me to buy",
+          "don t forget to buy"
+        ]
       },
       "weak_leads": {
-        "fr": ["ajoute", "ajouter", "rajoute", "rajouter", "ajoutes", "mets", "mettre", "met", "inscris", "note"],
-        "en": ["add", "put", "write down", "note"]
+        "fr": [
+          "ajoute",
+          "ajouter",
+          "rajoute",
+          "rajouter",
+          "ajoutes",
+          "mets",
+          "mettre",
+          "met",
+          "inscris",
+          "note"
+        ],
+        "en": [
+          "add",
+          "put",
+          "write down",
+          "note"
+        ]
       },
       "containers": {
-        "fr": ["course", "liste course", "liste achat", "achat", "supermarche", "epicerie", "caddie", "panier"],
-        "en": ["shopping list", "shopping", "grocery list", "groceries", "grocery", "shopping cart", "cart", "basket"]
+        "fr": [
+          "course",
+          "liste course",
+          "liste achat",
+          "achat",
+          "supermarche",
+          "epicerie",
+          "caddie",
+          "panier"
+        ],
+        "en": [
+          "shopping list",
+          "shopping",
+          "grocery list",
+          "groceries",
+          "grocery",
+          "shopping cart",
+          "cart",
+          "basket"
+        ]
       },
-      "container_as_lead": true
+      "container_as_lead": true,
+      "grocery_leads": {
+        "fr": [
+          "il me faut",
+          "j ai besoin",
+          "prends",
+          "prendre",
+          "ramene",
+          "ramener"
+        ],
+        "en": [
+          "get",
+          "grab",
+          "we need"
+        ]
+      }
     },
     {
       "id": "brainDump",
       "phrases": {
-        "fr": ["vide tete", "vider tete", "videz tete", "vide esprit", "vider esprit", "organise pensee", "organiser pensee", "trie pensee", "trier pensee", "range idee", "ranger idee", "organise idee", "organiser idee", "tout noter", "j ai plein de choses en tete", "tete pleine", "tete qui explose", "brain dump", "decharge mentale"],
-        "en": ["empty head", "clear head", "empty mind", "clear mind", "brain dump", "organize thought", "organise thought", "sort thought", "sort idea", "organize idea", "organise idea", "declutter mind", "dump thought", "mind dump"]
+        "fr": [
+          "vide tete",
+          "vider tete",
+          "videz tete",
+          "vide esprit",
+          "vider esprit",
+          "organise pensee",
+          "organiser pensee",
+          "trie pensee",
+          "trier pensee",
+          "range idee",
+          "ranger idee",
+          "organise idee",
+          "organiser idee",
+          "tout noter",
+          "j ai plein de choses en tete",
+          "tete pleine",
+          "tete qui explose",
+          "brain dump",
+          "decharge mentale"
+        ],
+        "en": [
+          "empty head",
+          "clear head",
+          "empty mind",
+          "clear mind",
+          "brain dump",
+          "organize thought",
+          "organise thought",
+          "sort thought",
+          "sort idea",
+          "organize idea",
+          "organise idea",
+          "declutter mind",
+          "dump thought",
+          "mind dump"
+        ]
       }
     },
     {
       "id": "prioritize",
       "phrases": {
-        "fr": ["priorise tache", "prioriser tache", "priorise", "prioriser", "priorisation", "classe tache", "classer tache", "classe", "classer", "trie tache", "trier tache", "ordonne tache", "ordonner tache", "organise tache", "organiser tache", "mets de l ordre dans tache", "qu est ce qui est important", "quoi faire en premier", "par quoi commencer", "hierarchise tache"],
-        "en": ["prioritize task", "prioritise task", "prioritize", "prioritise", "rank task", "sort task", "order task", "classify task", "organize task", "organise task", "what matters most", "what is most important", "what should i do first", "where do i start"]
+        "fr": [
+          "priorise tache",
+          "prioriser tache",
+          "priorise",
+          "prioriser",
+          "priorisation",
+          "classe tache",
+          "classer tache",
+          "trie tache",
+          "trier tache",
+          "ordonne tache",
+          "ordonner tache",
+          "organise tache",
+          "organiser tache",
+          "mets de l ordre dans tache",
+          "qu est ce qui est important",
+          "quoi faire en premier",
+          "par quoi commencer",
+          "hierarchise tache"
+        ],
+        "en": [
+          "prioritize task",
+          "prioritise task",
+          "prioritize",
+          "prioritise",
+          "rank task",
+          "sort task",
+          "order task",
+          "classify task",
+          "organize task",
+          "organise task",
+          "what matters most",
+          "what is most important",
+          "what should i do first",
+          "where do i start"
+        ]
       }
     },
     {
       "id": "planDay",
       "phrases": {
-        "fr": ["planifie journee", "planifier journee", "plannifie journee", "organise journee", "organiser journee", "prepare journee", "preparer journee", "programme journee", "plan journee", "planning journee", "planning jour", "mon planning", "que faire aujourd hui", "qu est ce que je fais aujourd hui", "fais point", "faire point", "fais le point", "bilan journee", "plan jour", "planifie semaine", "planifier semaine"],
-        "en": ["plan day", "plan my day", "organize day", "organise day", "schedule day", "prepare day", "day plan", "what should i do today", "what do i do today", "take stock", "review day", "daily plan", "plan week", "plan the week"]
+        "fr": [
+          "planifie journee",
+          "planifier journee",
+          "plannifie journee",
+          "organise journee",
+          "organiser journee",
+          "prepare journee",
+          "preparer journee",
+          "programme journee",
+          "plan journee",
+          "planning journee",
+          "planning jour",
+          "mon planning",
+          "que faire aujourd hui",
+          "qu est ce que je fais aujourd hui",
+          "fais point",
+          "faire point",
+          "fais le point",
+          "bilan journee",
+          "plan jour",
+          "planifie semaine",
+          "planifier semaine"
+        ],
+        "en": [
+          "plan day",
+          "plan my day",
+          "organize day",
+          "organise day",
+          "schedule day",
+          "prepare day",
+          "day plan",
+          "what should i do today",
+          "what do i do today",
+          "take stock",
+          "review day",
+          "daily plan",
+          "plan week",
+          "plan the week"
+        ]
       },
       "phrases_with_day": {
-        "fr": ["prepare", "preparer", "planifie", "planifier", "organise", "organiser", "plan", "planning", "programme", "programmer"],
-        "en": ["prepare", "plan", "organize", "organise", "schedule", "planning"]
+        "fr": [
+          "prepare",
+          "preparer",
+          "planifie",
+          "planifier",
+          "organise",
+          "organiser",
+          "plan",
+          "planning",
+          "programme",
+          "programmer"
+        ],
+        "en": [
+          "prepare",
+          "plan",
+          "organize",
+          "organise",
+          "schedule",
+          "planning"
+        ]
       }
     },
     {
       "id": "createPlan",
       "leads": {
-        "fr": ["cree plan", "creer plan", "fais moi plan", "faire plan", "nouveau plan", "plan", "planifie", "planifier", "prepare", "preparer", "organise", "organiser", "objectif", "programme entrainement", "entraine moi", "entrainer"],
-        "en": ["create plan", "make plan", "new plan", "plan", "prepare", "organize", "organise", "goal", "train for", "get ready for", "build plan"]
+        "fr": [
+          "cree plan",
+          "creer plan",
+          "fais moi plan",
+          "faire plan",
+          "nouveau plan",
+          "plan",
+          "planifie",
+          "planifier",
+          "prepare",
+          "preparer",
+          "organise",
+          "organiser",
+          "objectif",
+          "programme entrainement",
+          "entraine moi",
+          "entrainer"
+        ],
+        "en": [
+          "create plan",
+          "make plan",
+          "new plan",
+          "plan",
+          "prepare",
+          "organize",
+          "organise",
+          "goal",
+          "train for",
+          "get ready for",
+          "build plan"
+        ]
       }
     },
     {
       "id": "startTimer",
       "phrases": {
-        "fr": ["minuteur", "chrono", "chronometre", "timer", "pomodoro", "concentration", "focus", "mode focus", "lance minuteur", "lancer minuteur", "demarre minuteur", "demarrer minuteur", "me concentrer", "session concentration"],
-        "en": ["timer", "start timer", "set timer", "pomodoro", "focus", "focus mode", "focus session", "stopwatch", "countdown", "concentrate"]
+        "fr": [
+          "minuteur",
+          "chrono",
+          "chronometre",
+          "timer",
+          "pomodoro",
+          "concentration",
+          "focus",
+          "mode focus",
+          "lance minuteur",
+          "lancer minuteur",
+          "demarre minuteur",
+          "demarrer minuteur",
+          "me concentrer",
+          "session concentration"
+        ],
+        "en": [
+          "timer",
+          "start timer",
+          "set timer",
+          "pomodoro",
+          "focus",
+          "focus mode",
+          "focus session",
+          "stopwatch",
+          "countdown",
+          "concentrate"
+        ]
       }
     },
     {
       "id": "postponeUnfinished",
       "phrases": {
-        "fr": ["reporte", "reporter", "reporte tache", "reporter tache", "reporte tout", "decale", "decaler", "decale tache", "decale tout", "reporte ce que je n ai pas fait", "tache non faite", "tache pas faite"],
-        "en": ["postpone", "postpone task", "reschedule", "reschedule task", "push task", "move task", "carry over", "move undone task", "unfinished task"]
+        "fr": [
+          "reporte",
+          "reporter",
+          "reporte tache",
+          "reporter tache",
+          "reporte tout",
+          "decale",
+          "decaler",
+          "decale tache",
+          "decale tout",
+          "reporte ce que je n ai pas fait",
+          "tache non faite",
+          "tache pas faite"
+        ],
+        "en": [
+          "postpone",
+          "postpone task",
+          "reschedule",
+          "reschedule task",
+          "push task",
+          "move task",
+          "carry over",
+          "move undone task",
+          "unfinished task"
+        ]
       }
     },
     {
       "id": "findNote",
       "leads": {
-        "fr": ["retrouve note", "retrouver note", "cherche note", "chercher note", "recherche note", "rechercher note", "cherche dans note", "recherche dans note", "ou est note", "trouve note", "trouver note"],
-        "en": ["find note", "find notes", "search note", "search notes", "search in note", "look for note", "look up note", "where is note", "where is my note"]
+        "fr": [
+          "retrouve note",
+          "retrouver note",
+          "cherche note",
+          "chercher note",
+          "recherche note",
+          "rechercher note",
+          "cherche dans note",
+          "recherche dans note",
+          "ou est note",
+          "trouve note",
+          "trouver note"
+        ],
+        "en": [
+          "find note",
+          "find notes",
+          "search note",
+          "search notes",
+          "search in note",
+          "look for note",
+          "look up note",
+          "where is note",
+          "where is my note"
+        ]
       }
     },
     {
       "id": "openArchives",
       "phrases": {
-        "fr": ["archive", "ouvre archive", "ouvrir archive", "voir archive", "montre archive", "note archivee", "afficher archive"],
-        "en": ["archive", "open archive", "show archive", "see archive", "view archive", "archived note", "archived notes"]
+        "fr": [
+          "archive",
+          "ouvre archive",
+          "ouvrir archive",
+          "voir archive",
+          "montre archive",
+          "note archivee",
+          "afficher archive"
+        ],
+        "en": [
+          "archive",
+          "open archive",
+          "show archive",
+          "see archive",
+          "view archive",
+          "archived note",
+          "archived notes"
+        ]
       }
     }
   ],
@@ -152,35 +933,199 @@
       "id": "organise",
       "question_key": "assistant.clarify.organise",
       "phrases": {
-        "fr": ["organise", "organiser", "organisation", "range", "ranger", "trie", "trier", "mets de l ordre"],
-        "en": ["organize", "organise", "organization", "sort", "tidy", "sort out"]
+        "fr": [
+          "organise",
+          "organiser",
+          "organisation",
+          "range",
+          "ranger",
+          "trie",
+          "trier",
+          "mets de l ordre"
+        ],
+        "en": [
+          "organize",
+          "organise",
+          "organization",
+          "sort",
+          "tidy",
+          "sort out"
+        ]
       },
-      "options": ["brainDump", "prioritize", "planDay"]
+      "options": [
+        "brainDump",
+        "prioritize",
+        "planDay"
+      ]
     },
     {
       "id": "plan",
       "question_key": "assistant.clarify.plan",
       "phrases": {
-        "fr": ["planifie", "planifier", "plan", "planning", "programme", "prepare", "preparer"],
-        "en": ["plan", "planning", "prepare", "schedule"]
+        "fr": [
+          "planifie",
+          "planifier",
+          "plan",
+          "planning",
+          "programme",
+          "prepare",
+          "preparer"
+        ],
+        "en": [
+          "plan",
+          "planning",
+          "prepare",
+          "schedule"
+        ]
       },
-      "options": ["planDay", "createPlan"]
+      "options": [
+        "planDay",
+        "createPlan"
+      ]
     }
   ],
   "examples": [
-    { "kind": "addShopping", "fr": "Ajoute du lait aux courses", "en": "Add milk to the shopping list" },
-    { "kind": "addTask", "fr": "Ajoute une tâche : appeler le dentiste", "en": "Add a task: call the dentist" },
-    { "kind": "planDay", "fr": "Planifie ma journée", "en": "Plan my day" },
-    { "kind": "prioritize", "fr": "Priorise mes tâches", "en": "Prioritize my tasks" },
-    { "kind": "brainDump", "fr": "Organise mes pensées", "en": "Organize my thoughts" },
-    { "kind": "brainDump", "fr": "Vide ma tête", "en": "Empty my head" },
-    { "kind": "startTimer", "fr": "Lance un minuteur de 25 minutes", "en": "Start a 25 minute timer" },
-    { "kind": "createPlan", "fr": "Je veux préparer un marathon", "en": "I want to prepare for a marathon" },
-    { "kind": "createPlan", "fr": "Crée un plan pour apprendre la guitare", "en": "Create a plan to learn the guitar" },
-    { "kind": "postponeUnfinished", "fr": "Reporte mes tâches à demain", "en": "Postpone my tasks to tomorrow" },
-    { "kind": "findNote", "fr": "Retrouve ma note sur les vacances", "en": "Find my note about the holidays" },
-    { "kind": "openArchives", "fr": "Ouvre mes archives", "en": "Open my archives" },
-    { "kind": "planDay", "fr": "Prépare demain", "en": "Prepare tomorrow" },
-    { "kind": "planDay", "fr": "Fais le point", "en": "Take stock" }
+    {
+      "kind": "addShopping",
+      "fr": "Ajoute du lait aux courses",
+      "en": "Add milk to the shopping list"
+    },
+    {
+      "kind": "addTask",
+      "fr": "Ajoute une tâche : appeler le dentiste",
+      "en": "Add a task: call the dentist"
+    },
+    {
+      "kind": "planDay",
+      "fr": "Planifie ma journée",
+      "en": "Plan my day"
+    },
+    {
+      "kind": "prioritize",
+      "fr": "Priorise mes tâches",
+      "en": "Prioritize my tasks"
+    },
+    {
+      "kind": "brainDump",
+      "fr": "Organise mes pensées",
+      "en": "Organize my thoughts"
+    },
+    {
+      "kind": "brainDump",
+      "fr": "Vide ma tête",
+      "en": "Empty my head"
+    },
+    {
+      "kind": "startTimer",
+      "fr": "Lance un minuteur de 25 minutes",
+      "en": "Start a 25 minute timer"
+    },
+    {
+      "kind": "createPlan",
+      "fr": "Je veux préparer un marathon",
+      "en": "I want to prepare for a marathon"
+    },
+    {
+      "kind": "createPlan",
+      "fr": "Crée un plan pour apprendre la guitare",
+      "en": "Create a plan to learn the guitar"
+    },
+    {
+      "kind": "postponeUnfinished",
+      "fr": "Reporte mes tâches à demain",
+      "en": "Postpone my tasks to tomorrow"
+    },
+    {
+      "kind": "findNote",
+      "fr": "Retrouve ma note sur les vacances",
+      "en": "Find my note about the holidays"
+    },
+    {
+      "kind": "openArchives",
+      "fr": "Ouvre mes archives",
+      "en": "Open my archives"
+    },
+    {
+      "kind": "planDay",
+      "fr": "Prépare demain",
+      "en": "Prepare tomorrow"
+    },
+    {
+      "kind": "planDay",
+      "fr": "Fais le point",
+      "en": "Take stock"
+    }
+  ],
+  "container_prepositions": {
+    "fr": [
+      "a",
+      "au",
+      "aux",
+      "dans",
+      "sur",
+      "en",
+      "vers",
+      "pour"
+    ],
+    "en": [
+      "to",
+      "in",
+      "on",
+      "into",
+      "at",
+      "for",
+      "onto"
+    ]
+  },
+  "trailing_connectors": {
+    "fr": [
+      "dans",
+      "sur",
+      "en",
+      "vers",
+      "a",
+      "au",
+      "aux"
+    ],
+    "en": [
+      "in",
+      "on",
+      "into",
+      "at",
+      "to",
+      "onto"
+    ]
+  },
+  "chips": [
+    {
+      "id": "planDay",
+      "kind": "planDay",
+      "fr": "Planifie ma journée",
+      "en": "Plan my day"
+    },
+    {
+      "id": "prioritize",
+      "kind": "prioritize",
+      "fr": "Priorise mes tâches",
+      "en": "Prioritize my tasks"
+    },
+    {
+      "id": "organizeThoughts",
+      "kind": "brainDump",
+      "fr": "Organise mes pensées",
+      "en": "Organize my thoughts"
+    },
+    {
+      "id": "takeStock",
+      "kind": "planDay",
+      "fr": "Fais le point",
+      "en": "Take stock"
+    },
+    {
+      "id": "prepareTomorrow",
+      "kind": "planDay",
+      "fr": "Prépare demain",
+      "en": "Prepare tomorrow"
+    }
   ]
 }

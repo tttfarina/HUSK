@@ -80,7 +80,7 @@
         "q.registration_status"
       ],
       "milestones": [
-        {"id":"ms.marathon.register","label":{"fr":"S'inscrire à la course","en":"Register for the race"},"offset_days":-90,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"q.registration_status","value":"done"},"link":{"kind":"plan_proposal","id":"p.sport.registration"}},
+        {"id":"ms.marathon.register","label":{"fr":"S'inscrire à la course (en cas de doute, demande conseil à un professionnel de santé)","en":"Register for the race (if in doubt, ask a healthcare professional for advice)"},"offset_days":-90,"minutes":20,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"q.registration_status","value":"done"},"link":{"kind":"plan_proposal","id":"p.sport.registration"}},
         {"id":"ms.marathon.gear","label":{"fr":"Vérifier et compléter mon matériel","en":"Check and complete my gear"},"offset_days":-75,"minutes":45,"domain":"shopping","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.gear"}},
         {"id":"ms.marathon.plan","label":{"fr":"Choisir un plan d'entraînement","en":"Pick a training plan"},"offset_days":-70,"minutes":30,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"link":{"kind":"plan_proposal","id":"p.sport.training"}},
         {"id":"ms.marathon.long_run","label":{"fr":"Faire une sortie longue","en":"Do a long run"},"offset_days":-28,"minutes":120,"domain":"other","quadrant":"plan","day_rule":"any","optional":false,"condition":{"op":"neq","question_id":"eq.distance","value":"short"},"link":{"kind":"plan_proposal","id":"p.sport.long_session"}},

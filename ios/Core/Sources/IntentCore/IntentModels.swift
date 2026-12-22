@@ -135,6 +135,14 @@ public struct NotUnderstood: Equatable, Sendable {
     /// What can be offered. Empty only when the text can be neither a note nor a task.
     public let canBeTask: Bool
     public let canBeNote: Bool
+
+    /// The two ways to keep the text, as closed answers (task first, then note).
+    public var options: [ClarificationOption] {
+        var result: [ClarificationOption] = []
+        if canBeTask { result.append(ClarificationOption(labelKey: "assistant.option.task", choice: .task(text))) }
+        if canBeNote { result.append(ClarificationOption(labelKey: "assistant.option.note", choice: .note(text))) }
+        return result
+    }
 }
 
 /// What the resolver decides. Pure value: no identifier, no date, so the same text always gives the same result.

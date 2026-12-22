@@ -1,21 +1,22 @@
 import type { Bank } from "../contract/bank.ts";
 import { SCHEMA_VERSION } from "../contract/bank.ts";
 import type { CompletionBank } from "../contract/completions.ts";
-import { requestSchema, type ProfileSummary } from "../contract/request.ts";
+import { MAX_GOAL_CHARS, requestSchema, type ProfileSummary } from "../contract/request.ts";
 import { UNKNOWN_ANSWER_ID, type RefinementBank } from "../contract/refinement.ts";
 import { CompletionEngine, CONSTANTS, type Suggestion } from "../completion/engine.ts";
 import { queryTokens } from "../completion/normalize.ts";
 import { matchEntryPoint, refine, signalsFromProfile, type LeafResult } from "../completion/refine.ts";
-import type { ModelCaller } from "../openrouter/client.ts";
+import type { CallResult, ModelCaller } from "../openrouter/client.ts";
 import { analyzeGoal } from "./analyze.ts";
 import { analyzeEvent } from "./analyze-event.ts";
 import { AGE_BANDS, BUDGETS, RELATIONS, type EventBanks } from "../contract/events.ts";
 import { UNKNOWN_EVENT } from "../contract/event-response.ts";
 import { EventRecognizer } from "../events/recognize.ts";
 import { selectIdeas, type IdeaQuery } from "../events/ideas.ts";
-import { buildVocabulary, sanitizeTokens } from "../events/vocabulary.ts";
+import { buildGoalVocabulary, buildVocabulary, sanitizeTokens } from "../events/vocabulary.ts";
 import { cacheKey, MemoryCache, type CacheStore } from "./cache.ts";
-import { DecisionStats, DEFAULT_QUOTA, QuotaTracker, type QuotaConfig } from "./usage.ts";
+import { Semaphore } from "./semaphore.ts";
+import { DecisionStats, DEFAULT_QUOTA, QuotaTracker, type QuotaConfig, type QuotaRefusal, type Reservation } from "./usage.ts";
 
 export interface LadderInput {
   text: string;
@@ -36,6 +37,7 @@ export type FallbackReason =
   | "quota_user_calls"
   | "quota_user_cost"
   | "quota_global_cost"
+  | "ai_busy"
   | "too_short"
   | "ai_error"
   | "ai_rejected"
@@ -72,6 +74,22 @@ export interface LadderOptions {
   stats?: DecisionStats;
   /** Banques d'evenements : active `decideEvent`. */
   events?: EventBanks;
+  /** Appels simultanes maximum vers le fournisseur d'IA, pour tout le service (defaut 8). */
+  maxConcurrentAi?: number;
+  /** Appels en attente d'une place avant refus `ai_busy` (defaut 64). */
+  maxQueuedAi?: number;
+}
+
+export const DEFAULT_MAX_CONCURRENT_AI = 8;
+export const DEFAULT_MAX_QUEUED_AI = 64;
+
+const REFUSED_CALL: CallResult = { ok: false, kind: "network", latencyMs: 0, usage: { inputTokens: 0, outputTokens: 0, costUsd: null } };
+
+/** Etat d'un appel IA garde : raison d'un refus eventuel et cout retenu. */
+interface Guard {
+  call: ModelCaller;
+  refusal(): QuotaRefusal | "busy" | null;
+  costUsd(): number;
 }
 
 /** Contexte d'idees : categories fermees, jamais de prenom ni de texte libre. */
@@ -112,6 +130,8 @@ export class DecisionLadder {
   readonly eventStats = new DecisionStats();
   private readonly recognizer: EventRecognizer | undefined;
   private readonly vocabulary: ReadonlySet<string> | undefined;
+  private readonly goalVocabulary: ReadonlySet<string>;
+  private readonly gate: Semaphore;
   private readonly o: LadderOptions;
   private readonly cache: CacheStore<string[]>;
   private readonly now: () => number;
@@ -127,6 +147,56 @@ export class DecisionLadder {
     this.ttl = o.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
     this.recognizer = o.events ? new EventRecognizer(o.events.events) : undefined;
     this.vocabulary = o.events ? buildVocabulary(o.events, o.completions) : undefined;
+    this.goalVocabulary = buildGoalVocabulary(o.completions, o.events);
+    this.gate = new Semaphore(o.maxConcurrentAi ?? DEFAULT_MAX_CONCURRENT_AI, o.maxQueuedAi ?? DEFAULT_MAX_QUEUED_AI);
+  }
+
+  /**
+   * Enveloppe l'appel au modele : chaque requete HTTP reelle (premiere tentative, nouvelle tentative, repli de
+   * mode) reserve le quota AVANT de partir, la concurrence globale est plafonnee, et le cout reel remplace le
+   * cout suppose apres coup. Aucun appel ne part si une reservation est refusee.
+   */
+  private guard(userId: string, base: ModelCaller): Guard {
+    let refusal: QuotaRefusal | "busy" | null = null;
+    let cost = 0;
+    const call: ModelCaller = async (input) => {
+      const first = this.quota.reserve(userId, this.now());
+      if (!first.ok) {
+        refusal ??= first.reason;
+        return REFUSED_CALL;
+      }
+      const extras: Reservation[] = [];
+      if (!(await this.gate.acquire())) {
+        this.quota.refund(first.reservation);
+        refusal ??= "busy";
+        return REFUSED_CALL;
+      }
+      try {
+        const r = await base({
+          ...input,
+          beforeExtraRequest: () => {
+            const more = this.quota.reserve(userId, this.now());
+            if (!more.ok) {
+              refusal ??= more.reason;
+              return false;
+            }
+            extras.push(more.reservation);
+            return true;
+          },
+        });
+        cost += this.quota.settle(first.reservation, r.usage.costUsd);
+        for (const e of extras) cost += this.quota.settle(e, null);
+        return r;
+      } catch (e) {
+        // Echec inattendu du client : la requete a pu partir, on garde le cout suppose.
+        cost += this.quota.settle(first.reservation, null);
+        for (const x of extras) cost += this.quota.settle(x, null);
+        throw e;
+      } finally {
+        this.gate.release();
+      }
+    };
+    return { call, refusal: () => refusal, costUsd: () => cost };
   }
 
   private done<D extends Decision>(d: D): D {
@@ -140,6 +210,8 @@ export class DecisionLadder {
 
   async decide(input: LadderInput): Promise<Decision> {
     // 0. Validation d'entree (meme garde-fou que la requete IA : vide, trop long, e-mail, numero).
+    // La longueur est controlee AVANT toute autre analyse du texte (aucune regex sur une entree non bornee).
+    if (typeof input.text !== "string" || input.text.length > MAX_GOAL_CHARS) return this.done({ kind: "invalid", reason: "text_rejected" });
     const valid = requestSchema.safeParse({ schema_version: SCHEMA_VERSION, goal_text: input.text });
     if (!valid.success) return this.done({ kind: "invalid", reason: "text_rejected" });
     if (input.context_family !== undefined && !this.o.completions.families.has(input.context_family)) {
@@ -189,10 +261,13 @@ export class DecisionLadder {
       return this.done({ kind: "clarification", question_id: "clarify.family", options: local.ambiguousFamilies, unknown_answer_id: UNKNOWN_ANSWER_ID });
     }
 
-    if (tokens.join("").length < MIN_AI_CHARS) return this.fallback("too_short");
+    // Minimisation : seuls les mots du vocabulaire des banques relues peuvent partir vers l'IA (ni prenom, ni
+    // lieu, ni URL, ni pseudo, ni nombre). Meme chaine que pour les evenements.
+    const words = sanitizeTokens(tokens, this.goalVocabulary);
+    if (words.join("").length < MIN_AI_CHARS) return this.fallback("too_short");
 
-    // 3. Cache (aucun envoi : pas de consentement requis).
-    const key = cacheKey(tokens, input.context_family, this.o.completions.version);
+    // 3. Cache (aucun envoi : pas de consentement requis). La cle inclut ce qui filtre la reponse (profil sans enfant).
+    const key = cacheKey(words, `goal|${input.profile?.children_count === "0" ? "no_children" : ""}`, this.o.completions.version);
     const cached = await this.cache.get(key, this.now());
     if (cached) {
       const suggestions = this.engine.pick(cached);
@@ -203,21 +278,19 @@ export class DecisionLadder {
     if (!this.o.ai) return this.fallback("ai_disabled");
     if (!input.user || !input.user.authenticated) return this.fallback("not_authenticated");
     if (!input.user.ai_consent) return this.fallback("no_consent");
-    const refused = this.quota.check(input.user.id, this.now());
-    if (refused) return this.fallback(`quota_${refused}` as FallbackReason);
 
+    const g = this.guard(input.user.id, this.o.ai.call);
     const report = await analyzeGoal(
-      { schema_version: SCHEMA_VERSION, goal_text: input.text, ...(input.profile ? { profile_summary: input.profile } : {}) },
+      { schema_version: SCHEMA_VERSION, goal_text: words.join(" "), ...(input.profile ? { profile_summary: input.profile } : {}) },
       this.o.plans,
-      this.o.ai.call,
+      g.call,
       this.o.ai.model,
       { maxAttempts: 2 },
     );
-    // Cout compte meme si la reponse est rejetee : l'appel a eu lieu.
-    if (report.attempts > 0) {
-      const cost = this.quota.record(input.user.id, report.usage.costUsd, this.now());
-      this.stats.aiCostUsd += cost;
-    }
+    // Cout compte meme si la reponse est rejetee : l'appel a eu lieu (reserve avant, ajuste apres).
+    this.stats.aiCostUsd += g.costUsd();
+    const refused = g.refusal();
+    if (refused && report.outcome.status !== "accepted") return this.fallback(refused === "busy" ? "ai_busy" : (`quota_${refused}` as FallbackReason));
     if (report.outcome.status === "error" || report.outcome.status === "invalid_request") return this.fallback("ai_error");
     if (report.outcome.status === "rejected") return this.fallback("ai_rejected");
     const value = report.outcome.value;
@@ -255,6 +328,7 @@ export class DecisionLadder {
   async decideEvent(input: EventLadderInput): Promise<EventDecision> {
     const banks = this.o.events;
     if (!banks || !this.recognizer || !this.vocabulary) return this.doneEvent({ kind: "invalid", reason: "events_unavailable" });
+    if (typeof input.text !== "string" || input.text.length > MAX_GOAL_CHARS) return this.doneEvent({ kind: "invalid", reason: "text_rejected" });
     const valid = requestSchema.safeParse({ schema_version: SCHEMA_VERSION, goal_text: input.text });
     if (!valid.success) return this.doneEvent({ kind: "invalid", reason: "text_rejected" });
     const ctx = input.context ?? {};
@@ -294,16 +368,14 @@ export class DecisionLadder {
     if (!this.o.ai) return this.eventFallback("ai_disabled");
     if (!input.user || !input.user.authenticated) return this.eventFallback("not_authenticated");
     if (!input.user.ai_consent) return this.eventFallback("no_consent");
-    const refused = this.quota.check(input.user.id, this.now());
-    if (refused) return this.eventFallback(`quota_${refused}` as EventFallbackReason);
 
     const query: IdeaQuery = { ...ctx, limit: 12 };
     const candidates = Object.keys(ctx).length > 0 ? selectIdeas(banks.ideas, query).map((p) => banks.ideas.byId.get(p.id)!) : [];
-    const report = await analyzeEvent(words.join(" "), ctx, banks.events, candidates, this.o.ai.call, this.o.ai.model, { maxAttempts: 2 });
-    if (report.attempts > 0) {
-      const cost = this.quota.record(input.user.id, report.usage.costUsd, this.now());
-      this.eventStats.aiCostUsd += cost;
-    }
+    const g = this.guard(input.user.id, this.o.ai.call);
+    const report = await analyzeEvent(words.join(" "), ctx, banks.events, candidates, g.call, this.o.ai.model, { maxAttempts: 2 });
+    this.eventStats.aiCostUsd += g.costUsd();
+    const refused = g.refusal();
+    if (refused && report.outcome.status !== "accepted") return this.eventFallback(refused === "busy" ? "ai_busy" : (`quota_${refused}` as EventFallbackReason));
     if (report.outcome.status === "error") return this.eventFallback("ai_error");
     if (report.outcome.status === "rejected") return this.eventFallback("ai_rejected");
     const value = report.outcome.value;

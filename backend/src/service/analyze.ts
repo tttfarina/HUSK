@@ -21,11 +21,16 @@ export interface AnalyzeReport {
 
 /** Retire un unique cadre markdown ```json ... ``` ; tout autre texte autour fait echouer l'analyse JSON. */
 function stripFence(s: string): string {
+  if (s.length > MAX_MODEL_CONTENT_CHARS) return s;
   const m = /^\s*```(?:json)?\s*\n([\s\S]*?)\n```\s*$/.exec(s);
   return m ? m[1]! : s;
 }
 
+/** Sortie du modele : au-dela, aucune analyse (la reponse HTTP est deja bornee a 64 Ko). */
+export const MAX_MODEL_CONTENT_CHARS = 64 * 1024;
+
 export function parseModelContent(content: string): { ok: true; value: unknown } | { ok: false } {
+  if (content.length > MAX_MODEL_CONTENT_CHARS) return { ok: false };
   try {
     return { ok: true, value: JSON.parse(stripFence(content)) };
   } catch {

@@ -43,6 +43,8 @@ targets:
         product: PlanCore
       - package: Core
         product: CompletionCore
+      - package: Core
+        product: IntentCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

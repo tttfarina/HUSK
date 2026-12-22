@@ -24,6 +24,12 @@ export interface CallInput {
   model: string;
   messages: ChatMessage[];
   jsonSchema: Record<string, unknown>;
+  /**
+   * Appele AVANT chaque requete HTTP supplementaire (repli json_schema -> json_object -> plain). Retourne `false`
+   * pour l'interdire (quota) : le client s'arrete alors sur l'echec en cours. La premiere requete est
+   * reservee par l'appelant avant d'invoquer le client.
+   */
+  beforeExtraRequest?: () => boolean;
 }
 export type ModelCaller = (input: CallInput) => Promise<CallResult>;
 
@@ -33,6 +39,60 @@ export interface ClientOptions {
   timeoutMs?: number;
   maxTokens?: number;
   fetchImpl?: typeof fetch;
+  /** Taille maximale de la reponse lue, en octets (defaut 64 Ko). */
+  maxResponseBytes?: number;
+  /** Hotes pour lesquels http est tolere (tests locaux uniquement). Vide par defaut : https obligatoire. */
+  allowInsecureHosts?: string[];
+}
+
+export const MAX_RESPONSE_BYTES = 64 * 1024;
+
+/** https obligatoire, sans identifiants dans l'URL ; http seulement pour un hote explicitement autorise (tests). */
+export function validateBaseUrl(raw: string, allowInsecureHosts: readonly string[] = []): string {
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    throw new Error("OPENROUTER_BASE_URL invalide");
+  }
+  const insecureOk = u.protocol === "http:" && allowInsecureHosts.includes(u.hostname);
+  if (u.protocol !== "https:" && !insecureOk) throw new Error("OPENROUTER_BASE_URL doit utiliser https");
+  if (u.username !== "" || u.password !== "") throw new Error("OPENROUTER_BASE_URL ne doit pas contenir d'identifiants");
+  if (u.search !== "" || u.hash !== "") throw new Error("OPENROUTER_BASE_URL ne doit pas contenir de parametres");
+  return u.toString().replace(/\/+$/, "");
+}
+
+/** Lit le corps en flux et s'arrete au-dela de `max` octets (retourne null). */
+async function readBounded(res: Response, max: number): Promise<string | null> {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!res.body) {
+    const t = await res.text();
+    return new TextEncoder().encode(t).length > max ? null : t;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    all.set(c, off);
+    off += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
@@ -47,7 +107,8 @@ const LADDER: ResponseMode[] = ["json_schema", "json_object", "plain"];
  * nulle part, et les erreurs ne portent que un genre et un code HTTP.
  */
 export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
-  const baseUrl = (opts.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = validateBaseUrl(opts.baseUrl ?? DEFAULT_BASE_URL, opts.allowInsecureHosts);
+  const maxBytes = opts.maxResponseBytes ?? MAX_RESPONSE_BYTES;
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const maxTokens = opts.maxTokens ?? 700;
   const doFetch = opts.fetchImpl ?? fetch;
@@ -82,9 +143,15 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
         headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
+        redirect: "error",
       });
-      if (!res.ok) return { ok: false, kind: "http", status: res.status, latencyMs: elapsed(), usage: NO_USAGE };
-      text = await res.text();
+      if (!res.ok) {
+        await res.body?.cancel().catch(() => {});
+        return { ok: false, kind: "http", status: res.status, latencyMs: elapsed(), usage: NO_USAGE };
+      }
+      const raw = await readBounded(res, maxBytes);
+      if (raw === null) return { ok: false, kind: "bad_envelope", latencyMs: elapsed(), usage: NO_USAGE };
+      text = raw;
     } catch (e) {
       const name = (e as { name?: string } | null)?.name;
       const kind = name === "TimeoutError" || name === "AbortError" ? "timeout" : "network";
@@ -117,7 +184,10 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
   return async (input) => {
     let level = learned.get(input.model) ?? 0;
     let totalLatency = 0;
-    for (;;) {
+    for (let sent = 0; ; sent++) {
+      if (sent > 0 && input.beforeExtraRequest && !input.beforeExtraRequest()) {
+        return { ok: false, kind: "http", status: 429, latencyMs: totalLatency, usage: NO_USAGE };
+      }
       const r = await once(input, LADDER[level]!);
       totalLatency += r.latencyMs;
       if (!r.ok && r.kind === "http" && r.status !== undefined && UNSUPPORTED_STATUS.has(r.status) && level < LADDER.length - 1) {

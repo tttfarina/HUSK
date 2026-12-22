@@ -16,7 +16,8 @@ let package = Package(
         .library(name: "TriageCore", targets: ["TriageCore"]),
         .library(name: "OnboardingCore", targets: ["OnboardingCore"]),
         .library(name: "PlanCore", targets: ["PlanCore"]),
-        .library(name: "CompletionCore", targets: ["CompletionCore"])
+        .library(name: "CompletionCore", targets: ["CompletionCore"]),
+        .library(name: "IntentCore", targets: ["IntentCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -63,6 +64,22 @@ let package = Package(
         .testTarget(
             name: "CompletionCoreTests",
             dependencies: ["CompletionCore", "OnboardingCore", "PlanCore"],
-            resources: [.copy("Fixtures")])
+            resources: [.copy("Fixtures")]),
+        // IntentCore: what the person types in the command bar -> an intention (closed bank, deterministic), closed
+        // questions, inert action cards to approve, and the application / undo of approved cards through the existing
+        // stores. The bank is "Banks/intents.json", edited here for now (not copied by sync-banks.py); it is meant to move
+        // to backend/banks later. Reuses the text folding of CompletionCore and the completion engine (goal detection).
+        .target(
+            name: "IntentCore",
+            dependencies: [
+                "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore", "PrioritizationCore"
+            ],
+            resources: [.copy("Banks")]),
+        .testTarget(
+            name: "IntentCoreTests",
+            dependencies: [
+                "IntentCore", "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore",
+                "PrioritizationCore"
+            ])
     ]
 )
