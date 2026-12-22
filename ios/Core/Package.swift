@@ -20,7 +20,8 @@ let package = Package(
         .library(name: "IntentCore", targets: ["IntentCore"]),
         .library(name: "AdaptationCore", targets: ["AdaptationCore"]),
         .library(name: "ProgressCore", targets: ["ProgressCore"]),
-        .library(name: "ConversationCore", targets: ["ConversationCore"])
+        .library(name: "ConversationCore", targets: ["ConversationCore"]),
+        .library(name: "VoiceCore", targets: ["VoiceCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -119,6 +120,10 @@ let package = Package(
             dependencies: [
                 "ConversationCore", "IntentCore", "AdaptationCore", "ProfileCore", "OnboardingCore", "CompletionCore",
                 "CaptureCore", "TaskCore", "ShoppingCore"
-            ])
+            ]),
+        // VoiceCore: dictation state machine, spoken-text clean-up and spoken-reply rules. No Apple speech API, no
+        // dependency: the Speech / AVFoundation layer lives in the app (AppSources/Voice). Audio never reaches this module.
+        .target(name: "VoiceCore"),
+        .testTarget(name: "VoiceCoreTests", dependencies: ["VoiceCore"])
     ]
 )

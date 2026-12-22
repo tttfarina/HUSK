@@ -51,6 +51,9 @@ targets:
         product: ProgressCore
       - package: Core
         product: ConversationCore
+      # Dictation state machine and spoken-reply rules (no Apple speech API inside; that layer is AppSources/Voice).
+      - package: Core
+        product: VoiceCore
     # Online assistant: the build settings below are copied into Info.plist and read by the app (OnlineConfiguration).
     # Nothing secret is written here. The public key stays empty in the repository: the online assistant is then
     # "not configured" and the app answers locally. Fill it for your own build only, on the command line
@@ -62,6 +65,10 @@ targets:
         HUSKSupabasePublishableKey: "$(HUSK_SUPABASE_PUBLISHABLE_KEY)"
         HUSKAPIBaseURL: "$(HUSK_API_BASE_URL)"
         HUSKPolicyVersion: "$(HUSK_POLICY_VERSION)"
+        # Voice. Texts shown by iOS in the permission prompts: French is the base; English comes from
+        # AppSources/InfoPlist.xcstrings. Audio is transcribed on the device when possible and never sent to our servers.
+        NSMicrophoneUsageDescription: "Le micro sert à écrire ce que tu dis à ton assistant. L'audio n'est ni enregistré ni envoyé à nos serveurs."
+        NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme ta voix en texte pour ton assistant, sur ton appareil quand c'est possible."
     settings:
       base:
         # Supabase project (address only, not secret). Empty = online assistant switched off.

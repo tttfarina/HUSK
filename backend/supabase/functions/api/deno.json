@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "hono": "npm:hono@^5.0.5",
+    "hono/route": "npm:hono@^5.0.5/route",
+    "zod": "npm:zod@^4.6.7"
+  }
+}

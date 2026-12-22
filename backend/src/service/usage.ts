@@ -11,7 +11,15 @@ export interface QuotaConfig {
   assumedCostUsdPerCall: number;
   /** Taille maximale de la table des compteurs par personne (defaut 10 000). */
   maxTrackedUsers?: number;
+  /**
+   * Demandes HORS PERIMETRE par personne et par jour (UTC) au-dela desquelles l'assistant en ligne est mis en pause
+   * jusqu'au lendemain (defaut 5). Voir `outOfScopeLimit`.
+   */
+  maxOutOfScopePerDay?: number;
 }
+
+export const DEFAULT_MAX_OUT_OF_SCOPE_PER_DAY = 5;
+export const outOfScopeLimit = (c: QuotaConfig): number => c.maxOutOfScopePerDay ?? DEFAULT_MAX_OUT_OF_SCOPE_PER_DAY;
 
 /** Valeurs de depart a calibrer apres l'evaluation reelle (voir README). */
 export const DEFAULT_QUOTA: QuotaConfig = {
@@ -51,6 +59,10 @@ export interface QuotaStore {
   settle(r: Reservation, costUsd: number | null): MaybePromise<number>;
   refund(r: Reservation): MaybePromise<void>;
   remainingCalls(userId: string, now: number): MaybePromise<number>;
+  /** Demandes hors perimetre deja comptees aujourd'hui (UTC) pour cette personne. Lecture seule. */
+  outOfScopeCount(userId: string, now: number): MaybePromise<number>;
+  /** Compte une demande hors perimetre (apres la reponse) ; retourne le total du jour. Un seul increment par appel. */
+  recordOutOfScope(userId: string, now: number): MaybePromise<number>;
   /** Cout global du jour (USD), informatif. */
   globalCost(now?: number): MaybePromise<number>;
 }
@@ -58,7 +70,7 @@ export interface QuotaStore {
 export class QuotaTracker implements QuotaStore {
   private day = "";
   /** Ordre d'insertion de Map = ordre d'activite (la plus ancienne en premier) : eviction LRU. */
-  private readonly perUser = new Map<string, { calls: number; costUsd: number }>();
+  private readonly perUser = new Map<string, { calls: number; costUsd: number; outOfScope: number }>();
   private globalCostUsd = 0;
   readonly config: QuotaConfig;
   private readonly maxUsers: number;
@@ -78,8 +90,8 @@ export class QuotaTracker implements QuotaStore {
     }
   }
 
-  private touch(userId: string): { calls: number; costUsd: number } {
-    const u = this.perUser.get(userId) ?? { calls: 0, costUsd: 0 };
+  private touch(userId: string): { calls: number; costUsd: number; outOfScope: number } {
+    const u = this.perUser.get(userId) ?? { calls: 0, costUsd: 0, outOfScope: 0 };
     this.perUser.delete(userId);
     this.perUser.set(userId, u);
     while (this.perUser.size > this.maxUsers) this.perUser.delete(this.perUser.keys().next().value as string);
@@ -98,7 +110,7 @@ export class QuotaTracker implements QuotaStore {
   reserve(userId: string, now: number): { ok: true; reservation: Reservation } | { ok: false; reason: QuotaRefusal } {
     this.roll(now);
     const c = this.config;
-    const current = this.perUser.get(userId) ?? { calls: 0, costUsd: 0 };
+    const current = this.perUser.get(userId) ?? { calls: 0, costUsd: 0, outOfScope: 0 };
     if (current.calls >= c.maxAiCallsPerUserPerDay) return { ok: false, reason: "user_calls" };
     if (current.costUsd + c.assumedCostUsdPerCall > c.maxCostUsdPerUserPerDay) return { ok: false, reason: "user_cost" };
     if (this.globalCostUsd + c.assumedCostUsdPerCall > c.maxCostUsdGlobalPerDay) return { ok: false, reason: "global_cost" };
@@ -138,6 +150,18 @@ export class QuotaTracker implements QuotaStore {
   remainingCalls(userId: string, now: number): number {
     this.roll(now);
     return Math.max(0, this.config.maxAiCallsPerUserPerDay - (this.perUser.get(userId)?.calls ?? 0));
+  }
+
+  outOfScopeCount(userId: string, now: number): number {
+    this.roll(now);
+    return this.perUser.get(userId)?.outOfScope ?? 0;
+  }
+
+  recordOutOfScope(userId: string, now: number): number {
+    this.roll(now);
+    const u = this.touch(userId);
+    u.outOfScope += 1;
+    return u.outOfScope;
   }
 
   globalCost(): number {

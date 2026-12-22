@@ -14,6 +14,8 @@ struct ChatView: View {
     @State private var showsConsent = false
     @SwiftUI.AppStorage("assistant.returnSends") private var returnSends = false
     @SwiftUI.AppStorage("assistant.instantReplies") private var instantReplies = false
+    @SwiftUI.AppStorage(SpokenReplyService.speakRepliesKey) private var speakReplies = false
+    @State private var speaker = SpokenReplyService()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let bottomID = "chat.bottom"
@@ -26,6 +28,7 @@ struct ChatView: View {
             if showsSuggestions {
                 SuggestionStrip(suggestions: suggestions) { send($0.sentence) }
             }
+            if speakReplies && (speaker.isSpeaking || speaker.isMuted) { voiceControl }
             ChatComposer(
                 text: $text, assistantName: assistant.displayName, returnSends: returnSends,
                 onSend: sendTyped)
@@ -47,7 +50,34 @@ struct ChatView: View {
         }
         .onChange(of: reduceMotion) { syncAnimation() }
         .onChange(of: instantReplies) { syncAnimation() }
+        // Read aloud only a new answer (never the history shown when the screen opens), and only if the setting is on.
+        .onChange(of: assistant.thread.messages.last?.id) { speakLastAnswer() }
+        .onChange(of: speakReplies) { if !speakReplies { speaker.stop() } }
+        .onDisappear { speaker.stop() }
         .sensoryFeedback(.impact(weight: .light), trigger: assistant.sentCount)
+    }
+
+    private func speakLastAnswer() {
+        if case .assistantText(let value)? = messages.last?.content {
+            speaker.speakIfAllowed(value, enabled: speakReplies)
+        }
+    }
+
+    /// Cut or restore the voice of the answers (this session only). Shown while something is read, or when muted.
+    private var voiceControl: some View {
+        HStack {
+            Spacer(minLength: 0)
+            Button {
+                speaker.setMuted(!speaker.isMuted)
+            } label: {
+                Chip(
+                    speaker.isMuted ? "voice.reply.unmute" : "voice.reply.mute",
+                    systemImage: speaker.isMuted ? "speaker.wave.2" : "speaker.slash")
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, DSSpace.l)
+        .padding(.top, DSSpace.s)
     }
 
     private func syncAnimation() {

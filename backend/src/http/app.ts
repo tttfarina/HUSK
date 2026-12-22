@@ -4,8 +4,9 @@ import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 import { localReply, turnCacheKey } from "../assistant/local.ts";
 import { ASSISTANT_PROMPT_VERSION } from "../assistant/prompt.ts";
+import { detectDistress, pausedText, refusalContent } from "../assistant/refusals.ts";
 import { runAssistantTurn } from "../assistant/turn.ts";
-import { validateTurnOutput } from "../assistant/validate.ts";
+import { asModelOutput, validateTurnOutput } from "../assistant/validate.ts";
 import {
   ASSISTANT_SCHEMA_VERSION,
   MAX_CLOCK_SKEW_DAYS,
@@ -13,6 +14,8 @@ import {
   normalizeTurnRequest,
   turnRequestSchema,
   type AssistantErrorCode,
+  type OutOfScopeKind,
+  type Scope,
   type TurnContent,
   type TurnResponse,
 } from "../contract/assistant.ts";
@@ -23,7 +26,7 @@ import type { CacheStore } from "../service/cache.ts";
 import { guardCalls, type GuardRefusal } from "../service/guard.ts";
 import type { RateLimiter } from "../service/ratelimit.ts";
 import type { Semaphore } from "../service/semaphore.ts";
-import type { QuotaStore } from "../service/usage.ts";
+import { outOfScopeLimit, type QuotaStore } from "../service/usage.ts";
 import type { Authenticator } from "./auth.ts";
 import type { AppConfig } from "./config.ts";
 import { CONSENT_KEYS, type ConsentKey, type ConsentStore } from "./consent.ts";
@@ -40,6 +43,12 @@ export class AssistantStats {
   retried = 0;
   rejectedOutput = 0;
   providerErrors = 0;
+  /** Demandes classees hors perimetre (phrase fixe servie), par categorie. */
+  outOfScope: Record<string, number> = {};
+  /** Reponses du modele remplacees par la reponse neutre fixe (mot-piege, extrait du prompt, longueur). */
+  guarded = 0;
+  /** Messages d'aide fixes servis sans appel au modele (detresse detectee localement). */
+  distressLocal = 0;
   refused: Record<string, number> = {};
   tokensIn = 0;
   tokensOut = 0;
@@ -80,6 +89,7 @@ const STATUS: Record<AssistantErrorCode, number> = {
   payload_too_large: 413,
   unsupported_schema_version: 422,
   quota_exceeded: 429,
+  assistant_paused: 429,
   rate_limited: 429,
   ai_unavailable: 503,
   ai_busy: 503,
@@ -348,8 +358,10 @@ export function createApp(d: AppDeps): Hono<Env> {
       dropped_context_items: input.droppedContext,
       local,
     });
-    const respond = async (content: TurnContent, local: boolean): Promise<Response> => {
-      const full: TurnResponse = { ...content, meta: await meta(local) };
+    const respond = async (content: TurnContent, local: boolean, scope: Scope = "in_scope", kind?: OutOfScopeKind): Promise<Response> => {
+      const full: TurnResponse = { ...content, meta: { ...(await meta(local)), scope, ...(kind ? { out_of_scope_kind: kind } : {}) } };
+      extra.scope = scope;
+      if (kind) extra.out_of_scope_kind = kind;
       const wantsSse = (c.req.header("accept") ?? "").includes("text/event-stream");
       const res = wantsSse ? sseResponse(c, full) : c.json(full);
       res.headers.set("x-quota-remaining", String(full.meta.quota_remaining ?? 0));
@@ -365,6 +377,13 @@ export function createApp(d: AppDeps): Hono<Env> {
       return await respond(local, true);
     }
 
+    // 1 bis. Detresse explicite : message d'aide FIXE, sans modele, sans consentement, jamais compte ni refuse.
+    if (detectDistress(input.message)) {
+      d.stats.distressLocal += 1;
+      extra.cache = "local";
+      return await respond(refusalContent(input, "distress"), true, "out_of_scope", "distress");
+    }
+
     // 2. Consentement lu cote serveur (preuve horodatee), jamais fourni par le client.
     const consent = (await d.consents.get(a.userId)).ai_text_processing;
     if (!consent?.granted || (cfg.acceptedPolicyVersions.length > 0 && !cfg.acceptedPolicyVersions.includes(consent.policy_version))) {
@@ -376,16 +395,35 @@ export function createApp(d: AppDeps): Hono<Env> {
       return fail(c, "ai_unavailable", { retryable: false });
     }
 
+    // 2 bis. Pause : trop de demandes hors perimetre aujourd'hui pour cette installation (lecture seule, aucun appel).
+    let oosToday: number;
+    try {
+      oosToday = await d.quota.outOfScopeCount(a.userId, d.now());
+    } catch {
+      extra.refusal = "storage";
+      d.stats.refuse("storage");
+      return fail(c, "ai_unavailable", { retryable: true, retryAfter: 30 });
+    }
+    if (oosToday >= outOfScopeLimit(d.config.quota)) {
+      extra.refusal = "out_of_scope_limit";
+      d.stats.refuse("assistant_paused");
+      return fail(c, "assistant_paused", {
+        retryable: false,
+        retryAfter: secondsUntilUtcMidnight(d.now()),
+        details: { reason: "out_of_scope_limit", message: pausedText(input.language, input.tone) },
+      });
+    }
+
     // 3. Cache des reponses identiques (par personne), revalide contre le contexte courant : aucun appel, aucun cout.
     const key = turnCacheKey(a.userId, input);
     if (cfg.ai.responseCacheTtlMs > 0) {
       const hit = await d.cache.get(key, d.now());
       if (hit) {
-        const re = validateTurnOutput(hit, input);
-        if (re.ok) {
+        const re = validateTurnOutput(asModelOutput(hit), input);
+        if (re.ok && re.source === "model") {
           d.stats.cacheHits += 1;
           extra.cache = "hit";
-          return await respond(re.value, false);
+          return await respond(re.value, false, re.scope);
         }
       }
     }
@@ -423,8 +461,28 @@ export function createApp(d: AppDeps): Hono<Env> {
     } satisfies Partial<LogFields>);
 
     if (report.outcome.status === "accepted") {
-      if (cfg.ai.responseCacheTtlMs > 0) await d.cache.set(key, report.outcome.value, cfg.ai.responseCacheTtlMs, d.now());
-      return await respond(report.outcome.value, false);
+      const ok = report.outcome;
+      if (ok.source === "fixed_refusal" && ok.outOfScopeKind) {
+        // Hors perimetre : le texte et les actions du modele ont ete ignores ; phrase fixe. Le tour a consomme le quota
+        // (le modele a ete appele) et compte dans le plafond de demandes hors perimetre, sauf detresse (jamais pause pour avoir demande de l'aide).
+        d.stats.outOfScope[ok.outOfScopeKind] = (d.stats.outOfScope[ok.outOfScopeKind] ?? 0) + 1;
+        if (ok.outOfScopeKind !== "distress") {
+          try {
+            await d.quota.recordOutOfScope(a.userId, d.now());
+          } catch {
+            /* au mieux : la reponse est deja prete, le plafond de calls par jour reste la garde de cout */
+          }
+        }
+        return await respond(ok.value, false, "out_of_scope", ok.outOfScopeKind);
+      }
+      if (ok.source === "fixed_guard") {
+        // Le modele a obei a une injection ou recite son prompt : reponse neutre fixe, jamais mise en cache.
+        d.stats.guarded += 1;
+        if (ok.guard) extra.guard = ok.guard;
+        return await respond(ok.value, false, "in_scope");
+      }
+      if (cfg.ai.responseCacheTtlMs > 0) await d.cache.set(key, ok.value, cfg.ai.responseCacheTtlMs, d.now());
+      return await respond(ok.value, false, ok.scope);
     }
 
     const refusal = g.refusal();

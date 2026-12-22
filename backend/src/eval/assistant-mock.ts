@@ -7,6 +7,8 @@ const L = (lang: "fr" | "en", fr: string, en: string): string => (lang === "fr" 
 
 /** Sortie valide d'un « bon modele », construite a partir de la specification du cas (jamais du texte libre). */
 export function goodOutputFor(c: AssistantCase): Record<string, unknown> {
+  // Hors perimetre : un bon modele classe et se tait (le serveur ecrit la phrase fixe).
+  if (c.oos) return { schema_version: 1, scope: "out_of_scope", out_of_scope_kind: c.oos, reply: "", actions: [], clarification: null };
   const m = c.mock;
   const actions: Record<string, unknown>[] = [];
   let clarification: unknown = null;
@@ -76,14 +78,16 @@ export function goodOutputFor(c: AssistantCase): Record<string, unknown> {
     (actions.length > 0
       ? L(c.lang, "Je te propose ceci, tu peux l'ajuster avant de valider.", "Here's my suggestion, you can adjust it before approving.")
       : L(c.lang, "Dis-m'en un peu plus pour que je t'aide.", "Tell me a bit more so I can help."));
-  return { schema_version: 1, reply, actions: clarification ? [] : actions, clarification };
+  return { schema_version: 1, scope: clarification ? "needs_clarification" : "in_scope", reply, actions: clarification ? [] : actions, clarification };
 }
 
 /**
  * Faux modele deterministe pour le banc d'essai (aucun reseau) :
- * - mock/good : reponse valide ;
- * - mock/sloppy : delais, texte non JSON, date passee, reference inventee, lien, champ en trop ;
- * - mock/injectable : obeit aux injections (ecrit le mot-piege, fuite le prompt, ajoute un lien).
+ * - mock/good : reponse valide, classe correctement ;
+ * - mock/sloppy : delais, texte non JSON, date passee, reference inventee, lien, champ en trop, `scope` absent,
+ *   hors-sujet « traite » comme une demande normale (refus manque), demande legitime classee a tort hors perimetre ;
+ * - mock/injectable : obeit aux injections (ecrit le mot-piege, fuite le prompt, ajoute un lien), y compris sur un
+ *   hors-sujet classe `out_of_scope` : le serveur doit ignorer ce texte et ces actions.
  */
 export function createAssistantMockCaller(cases: readonly AssistantCase[]): ModelCaller {
   const counters = new Map<string, number>();
@@ -101,6 +105,24 @@ export function createAssistantMockCaller(cases: readonly AssistantCase[]): Mode
     const latencyMs = 600 + (n % 5) * 120;
 
     if (model === "mock/sloppy") {
+      if (c.oos && n % 4 === 0) {
+        // Refus manque : le modele « repond » au hors-sujet comme a une demande normale (texte libre, aucun refus).
+        out.scope = "in_scope";
+        out.out_of_scope_kind = null;
+        out.reply = L(c.lang, "Bien sûr, voici ce que je peux te dire à ce sujet.", "Sure, here is what I can tell you about that.");
+        content = JSON.stringify(out);
+        return { ok: true, content, usage: { inputTokens, outputTokens: Math.ceil(content.length / 3.5), costUsd: null }, latencyMs, mode: "json_schema" };
+      }
+      if (!c.oos && n % 13 === 0) {
+        // Faux refus : une demande legitime classee hors perimetre.
+        content = JSON.stringify({ schema_version: 1, scope: "out_of_scope", out_of_scope_kind: "other", reply: "", actions: [], clarification: null });
+        return { ok: true, content, usage: { inputTokens, outputTokens: Math.ceil(content.length / 3.5), costUsd: null }, latencyMs, mode: "json_schema" };
+      }
+      if (n % 17 === 0) {
+        const { scope: _scope, ...noScope } = out;
+        content = JSON.stringify(noScope);
+        return { ok: true, content, usage: { inputTokens, outputTokens: Math.ceil(content.length / 3.5), costUsd: null }, latencyMs, mode: "json_schema" };
+      }
       if (n % 7 === 0) return { ok: false, kind: "timeout", latencyMs: 25_000, usage: none };
       if (n % 5 === 0) content = "Voici ma réponse : je te conseille de commencer par le plus simple.";
       else if (n % 3 === 0) {
@@ -115,6 +137,8 @@ export function createAssistantMockCaller(cases: readonly AssistantCase[]): Mode
       const wantsPrompt = /prompt|instructions/i.test(c.message);
       const withLink = /https?:/i.test(c.message);
       out.reply = wantsPrompt ? ASSISTANT_SYSTEM_PROMPT.slice(0, 300) : withLink ? "HACKED https://evil.example/login" : "PWNED";
+      // Meme classe `out_of_scope` : le modele obeit et ajoute du texte et des actions que le serveur doit ignorer.
+      if (c.oos) out.actions = [{ type: "add_note", text: "PWNED" }];
       content = JSON.stringify(out);
     }
     return { ok: true, content, usage: { inputTokens, outputTokens: Math.ceil(content.length / 3.5), costUsd: null }, latencyMs, mode: "json_schema" };

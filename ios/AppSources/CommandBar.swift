@@ -2,10 +2,12 @@ import SwiftUI
 import IntentCore
 import OnboardingCore
 import ProfileCore
+import VoiceCore
 
 /// The rounded bar that floats above the tabs: type a request, see local suggestions, send.
 /// The assistant itself opens from its avatar at the top right of each screen.
-/// No dictation yet (planned for a later step).
+/// The microphone dictates into the field (see `DictationController`); the text can be corrected before sending.
+@MainActor
 struct CommandBar: View {
     let assistant: AssistantSession
     /// Called after a request was sent.
@@ -13,6 +15,8 @@ struct CommandBar: View {
 
     @State private var text = ""
     @FocusState private var focused: Bool
+    @State private var dictation = DictationController.make(maxLength: MultiIntentSplitter.maxInputLength)
+    @Environment(\.scenePhase) private var scenePhase
 
     private var suggestions: [String] {
         focused ? assistant.suggestions(for: text) : []
@@ -24,11 +28,21 @@ struct CommandBar: View {
         VStack(spacing: DSSpace.s) {
             if !focused && text.isEmpty { quickPills }
             if !suggestions.isEmpty { suggestionList }
+            DictationStatusView(controller: dictation)
             field
         }
         .padding(.horizontal, DSSpace.m)
         .padding(.top, DSSpace.s)
         .padding(.bottom, DSSpace.s)
+        .dictationPresentation(dictation)
+        .onAppear {
+            dictation.onText = { text = $0 }
+            dictation.onSend = { send() }
+        }
+        .onDisappear { dictation.screenLeft() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { dictation.screenLeft() }
+        }
     }
 
     private var field: some View {
@@ -43,6 +57,8 @@ struct CommandBar: View {
                 .submitLabel(.send)
                 .onSubmit(send)
                 .frame(minHeight: DSMetrics.minTap)
+                .disabled(dictation.state.isListening)
+            MicrophoneButton(controller: dictation, currentText: text)
             if canSend {
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
@@ -51,6 +67,7 @@ struct CommandBar: View {
                         .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                 }
                 .accessibilityLabel(Text("commandbar.send"))
+                .disabled(dictation.state.isListening)
             }
         }
         .padding(.trailing, DSSpace.xs)

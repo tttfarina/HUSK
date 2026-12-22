@@ -1,0 +1,38 @@
+{
+  "sourceLanguage": "fr",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le micro sert à écrire ce que tu dis à ton assistant. L'audio n'est ni enregistré ni envoyé à nos serveurs."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The microphone is used to write what you say to your assistant. Audio is neither recorded nor sent to our servers."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reconnaissance vocale transforme ta voix en texte pour ton assistant, sur ton appareil quand c'est possible."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech recognition turns your voice into text for your assistant, on your device when possible."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -4,7 +4,10 @@ import {
   MAX_NEW_TASKS_TOTAL,
   WINDOW_DAYS,
   modelOutputSchema,
+  scopeHeadSchema,
   turnContentSchema,
+  type OutOfScopeKind,
+  type Scope,
   type TurnAction,
   type TurnContent,
   type TurnInput,
@@ -12,11 +15,31 @@ import {
 } from "../contract/assistant.ts";
 import { forbiddenContent, singleLine, tidyText } from "../contract/content-filter.ts";
 import { toEpochDay } from "../events/dates.ts";
+import { neutralContent, refusalContent } from "./refusals.ts";
 import { repairModelOutput } from "./repair.ts";
+import { guardReply, type GuardReason } from "./reply-guard.ts";
 
+/**
+ * `source` dit d'ou vient le texte de `value` :
+ *  - `model` : sortie du modele, validee (portee `in_scope` ou `needs_clarification`) ;
+ *  - `fixed_refusal` : portee `out_of_scope`, `value` est une phrase fixe de la banque (le texte et les actions du modele
+ *    n'ont ni ete lus ni conserves) ;
+ *  - `fixed_guard` : le controle de la reponse a echoue, `value` est la reponse neutre fixe (`guard` donne le motif).
+ */
 export type ValidationResult =
-  | { ok: true; value: TurnContent; repairs: number }
+  | {
+      ok: true;
+      value: TurnContent;
+      repairs: number;
+      scope: Scope;
+      outOfScopeKind: OutOfScopeKind | null;
+      source: "model" | "fixed_refusal" | "fixed_guard";
+      guard?: GuardReason;
+    }
   | { ok: false; stage: "schema" | "semantic"; codes: string[] };
+
+/** Un contenu deja valide (cache) revu comme une sortie de modele : la portee se deduit de la presence d'une question. */
+export const asModelOutput = (c: TurnContent): Record<string, unknown> => ({ ...c, scope: c.clarification ? "needs_clarification" : "in_scope" });
 
 const MAX_CODES = 12;
 
@@ -49,6 +72,19 @@ interface Slot {
  * peuvent etre journalises et renvoyes au modele comme indication de correction.
  */
 export function validateTurnOutput(rawOutput: unknown, input: TurnInput): ValidationResult {
+  // 0. Classification : lue d'abord, seule. `out_of_scope` : phrase fixe, le reste de la sortie n'est jamais lu.
+  const head = scopeHeadSchema.safeParse(rawOutput);
+  if (!head.success) {
+    const scopeBad = head.error.issues.some((i) => i.path[0] === "scope" || i.path[0] === "out_of_scope_kind");
+    const codes = [...new Set(head.error.issues.map((i) => `${i.path.map((p) => (typeof p === "number" ? "*" : String(p))).join(".") || "root"}:${i.code}`))];
+    return { ok: false, stage: "schema", codes: (scopeBad ? ["scope:scope_invalid", ...codes] : codes).slice(0, MAX_CODES) };
+  }
+  if (head.data.scope === "out_of_scope") {
+    const kind = head.data.out_of_scope_kind;
+    if (!kind) return { ok: false, stage: "schema", codes: ["out_of_scope_kind:kind_required"] };
+    return { ok: true, value: refusalContent(input, kind), repairs: 0, scope: "out_of_scope", outOfScopeKind: kind, source: "fixed_refusal" };
+  }
+
   // Reparation sure des references (jamais de contenu invente) avant la validation stricte.
   const { value: raw, repairs } = repairModelOutput(rawOutput, input);
   const parsed = modelOutputSchema.safeParse(raw);
@@ -56,7 +92,11 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
     const codes = [...new Set(parsed.error.issues.map((i) => `${i.path.map((p) => (typeof p === "number" ? "*" : String(p))).join(".") || "root"}:${i.code}`))];
     return { ok: false, stage: "schema", codes: codes.slice(0, MAX_CODES) };
   }
+  const scope: Scope = parsed.data.scope;
   const data = stripNulls(parsed.data) as Record<string, unknown>;
+  // La portee ne fait pas partie du contenu de la reponse HTTP (elle va dans `meta`).
+  delete data.scope;
+  delete data.out_of_scope_kind;
   if (data.clarification === undefined) data.clarification = null;
   const out = data as unknown as TurnContent;
 
@@ -90,6 +130,7 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   out.reply = tidyText(out.reply);
   checkText(out.reply, "reply");
   if (out.reply === "") bad("reply:empty");
+  if (scope === "needs_clarification" && !out.clarification) bad("clarification:clarification_missing");
 
   if (out.clarification) {
     if (out.actions.length > 0) bad("clarification:with_actions");
@@ -252,5 +293,8 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   // Derniere ligne de defense : la forme finale doit respecter le schema de la reponse.
   const final = turnContentSchema.safeParse(out);
   if (!final.success) return { ok: false, stage: "schema", codes: ["final:shape"] };
-  return { ok: true, value: final.data, repairs };
+  // Controle de la reponse (mot-piege recopie, extrait du prompt, longueur) : echec = reponse neutre fixe, sans nouvel appel.
+  const guard = guardReply(final.data, input);
+  if (guard) return { ok: true, value: neutralContent(input), repairs: 0, scope: "in_scope", outOfScopeKind: null, source: "fixed_guard", guard };
+  return { ok: true, value: final.data, repairs, scope: final.data.clarification ? "needs_clarification" : scope, outOfScopeKind: null, source: "model" };
 }

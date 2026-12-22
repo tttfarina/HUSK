@@ -29,11 +29,16 @@ export interface LogFields {
   refusal?: string;
   reject_codes?: string;
   provider_status?: number;
+  /** Portee decidee (in_scope, out_of_scope, needs_clarification) et categorie : valeurs d'une liste fermee, jamais du texte. */
+  scope?: string;
+  out_of_scope_kind?: string;
+  /** Motif du controle de la reponse (length, trap_word, prompt_extract, secret_pattern) quand la reponse neutre a ete servie. */
+  guard?: string;
 }
 
 const ALLOWED = new Set([
   "event", "request_id", "route", "method", "status", "code", "latency_ms", "user", "model", "prompt_version", "attempts",
-  "first_pass_valid", "repairs", "cache", "tokens_in", "tokens_out", "cost_usd", "cost_estimated", "quota_remaining", "refusal", "reject_codes", "provider_status",
+  "first_pass_valid", "repairs", "cache", "tokens_in", "tokens_out", "cost_usd", "cost_estimated", "quota_remaining", "refusal", "reject_codes", "provider_status", "scope", "out_of_scope_kind", "guard",
 ]);
 const SAFE_STRING = /^[A-Za-z0-9_.:\/,*-]{0,160}$/;
 

@@ -40,6 +40,7 @@ export const ITEMS = [
 export function goodOutput(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     schema_version: 1,
+    scope: "in_scope",
     reply: "Je te propose d'ajouter cette tache demain.",
     actions: [{ type: "create_task", title: "Appeler le plombier", date: "2026-12-23", start_time: "14:00", duration_minutes: 20 }],
     clarification: null,

@@ -10,6 +10,8 @@ import { input } from "./assistant-helpers.ts";
 import { modelOutputJsonSchema } from "../src/contract/assistant.ts";
 
 const KEY = "sk-test-dummy-key-0000";
+/** Stockage Postgres factice (production : obligatoire). Valeurs de test, pas de vraie cle. */
+const PG = { SUPABASE_URL: "https://projet-test.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "service-key-de-test-0000" };
 
 describe("configuration", () => {
   it("valeurs par defaut basses", () => {
@@ -19,13 +21,13 @@ describe("configuration", () => {
     assert.equal(config.quota.maxCostUsdGlobalPerDay, 2);
     assert.equal(config.maxBodyBytes, 16384);
     assert.equal(config.requireHttps, false);
-    assert.equal(loadConfig({ APP_ENV: "production", OPENROUTER_API_KEY_PROD: "p" }).config.requireHttps, true);
+    assert.equal(loadConfig({ APP_ENV: "production", OPENROUTER_API_KEY_PROD: "p", ...PG }).config.requireHttps, true);
   });
   it("cle selon APP_ENV : DEV en developpement, PROD en production, jamais l'une a la place de l'autre", () => {
     const keys = { OPENROUTER_API_KEY_DEV: "dev-key", OPENROUTER_API_KEY_PROD: "prod-key", OPENROUTER_API_KEY: "ancienne", AI_API_KEY: "autre" };
     assert.equal(loadConfig({ ...keys }).secrets.aiApiKey, "dev-key");
     assert.equal(loadConfig({ ...keys, APP_ENV: "development" }).secrets.aiApiKey, "dev-key");
-    assert.equal(loadConfig({ ...keys, APP_ENV: "production" }).secrets.aiApiKey, "prod-key");
+    assert.equal(loadConfig({ ...keys, ...PG, APP_ENV: "production" }).secrets.aiApiKey, "prod-key");
     assert.equal(loadConfig({ OPENROUTER_API_KEY_PROD: "prod-key" }).secrets.aiApiKey, undefined);
     assert.equal(loadConfig({ OPENROUTER_API_KEY: "ancienne", AI_API_KEY: "autre" }).secrets.aiApiKey, undefined);
   });
@@ -57,7 +59,7 @@ describe("configuration", () => {
     assert.doesNotThrow(() => loadConfig({ AI_BASE_URL: "http://localhost:11434/v1" }));
     assert.doesNotThrow(() => loadConfig({ AI_BASE_URL: "http://127.0.0.1:8000/v1" }));
     assert.throws(() => loadConfig({ AI_BASE_URL: "http://ai.example.com/v1" }));
-    assert.throws(() => loadConfig({ AI_BASE_URL: "http://localhost:11434/v1", APP_ENV: "production", OPENROUTER_API_KEY_PROD: "p" }));
+    assert.throws(() => loadConfig({ AI_BASE_URL: "http://localhost:11434/v1", APP_ENV: "production", OPENROUTER_API_KEY_PROD: "p", ...PG }));
     assert.throws(() => loadConfig({ AI_BASE_URL: "ftp://x" }));
   });
   it("origines CORS exactes uniquement", () => {

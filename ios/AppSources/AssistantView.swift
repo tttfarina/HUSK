@@ -13,6 +13,8 @@ struct AssistantView: View {
     @State private var confirmClear = false
     @SwiftUI.AppStorage("assistant.returnSends") private var returnSends = false
     @SwiftUI.AppStorage("assistant.instantReplies") private var instantReplies = false
+    @SwiftUI.AppStorage(DictationController.autoSendKey) private var voiceAutoSend = false
+    @SwiftUI.AppStorage(SpokenReplyService.speakRepliesKey) private var speakReplies = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -64,6 +66,12 @@ struct AssistantView: View {
             }
             Toggle(isOn: $returnSends) {
                 Label("chat.returnSends", systemImage: "return")
+            }
+            Toggle(isOn: $voiceAutoSend) {
+                Label("voice.autoSend", systemImage: "paperplane")
+            }
+            Toggle(isOn: $speakReplies) {
+                Label("voice.speakReplies", systemImage: "speaker.wave.2")
             }
             Button(role: .destructive) { confirmClear = true } label: {
                 Label("assistant.history.clear", systemImage: "trash")

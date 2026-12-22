@@ -10,6 +10,7 @@ import PlanCore
 import IntentCore
 import AdaptationCore
 import ProgressCore
+import OnboardingCore
 
 @main
 struct QuickCaptureApp: App {
@@ -121,6 +122,8 @@ struct RootView: View {
     @State private var pendingRoute: AssistantRoute?
     @State private var focusMinutes: Int?
     @State private var showsDayEnd = false
+    /// Set when the introduction is over, even if its "seen" mark could not be saved (it must not loop).
+    @State private var introductionOver = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
@@ -133,7 +136,13 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if profileSession.needsOnboarding {
+            if profileSession.needsOnboarding && !introductionOver && IntroductionFlow.isNeeded(for: profileSession.profile) {
+                // Four pages, once, before the short welcome. Skippable; readable again from the settings.
+                IntroductionView(profile: profileSession.profile, store: profileSession.store) {
+                    introductionOver = true
+                }
+                .id(profileSession.profile.id)
+            } else if profileSession.needsOnboarding {
                 // The long questionnaire is no longer asked here: other answers are given later,
                 // from "My profile". Until then the app uses default values.
                 WelcomeView(

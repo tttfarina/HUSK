@@ -71,6 +71,21 @@ export class PostgresUsageStore implements QuotaStore {
     return Math.max(0, this.config.maxAiCallsPerUserPerDay - used);
   }
 
+  async outOfScopeCount(userId: string, now: number): Promise<number> {
+    assertUuid(userId, "quota_oos_count");
+    const n = await this.rpc.call("quota_oos_count", { p_user: userId, p_day: dayKey(now) }, { idempotent: true });
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0) throw new StorageError("quota_oos_count");
+    return n;
+  }
+
+  /** Increment atomique cote SQL (upsert), jamais rejoue automatiquement (ecriture). */
+  async recordOutOfScope(userId: string, now: number): Promise<number> {
+    assertUuid(userId, "quota_oos_record");
+    const n = await this.rpc.call("quota_oos_record", { p_user: userId, p_day: dayKey(now) });
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 1) throw new StorageError("quota_oos_record");
+    return n;
+  }
+
   /** Cout global du jour (USD), informatif. */
   async globalCost(now: number = this.now()): Promise<number> {
     const micro = await this.rpc.call("quota_global_cost", { p_day: dayKey(now) }, { idempotent: true });

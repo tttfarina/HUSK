@@ -53,6 +53,8 @@ public final class Profile {
     public var welcomeGoalDate: Date?
     /// Welcome screen to resume on after an interruption (raw value owned by OnboardingCore).
     public var welcomeStepRaw: String?
+    /// When the four introduction pages were seen (or skipped). Optional: nil = not seen yet (lightweight migration).
+    public var introSeenAt: Date?
 
     /// Name given to the assistant (see `AssistantName`). Optional so existing stores migrate without any change
     /// (lightweight migration): nil = not chosen, the default name is shown.
@@ -91,6 +93,7 @@ public final class Profile {
         self.welcomeGoalSuggestionId = nil
         self.welcomeGoalDate = nil
         self.welcomeStepRaw = nil
+        self.introSeenAt = nil
         self.assistantName = nil
         self.assistantShapeRaw = nil
         self.assistantColorRaw = nil

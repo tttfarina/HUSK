@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ASSISTANT_SYSTEM_PROMPT, buildAssistantMessages, calendarFor, userPayload } from "../src/assistant/prompt.ts";
-import { ACTION_TYPES, ASSISTANT_ERROR_CODES, EVENT_KINDS, modelOutputJsonSchema, modelOutputSchema, normalizeTurnRequest, turnContentSchema, turnRequestSchema } from "../src/contract/assistant.ts";
+import { ACTION_TYPES, ASSISTANT_ERROR_CODES, EVENT_KINDS, OUT_OF_SCOPE_KINDS, modelOutputJsonSchema, modelOutputSchema, normalizeTurnRequest, turnContentSchema, turnRequestSchema } from "../src/contract/assistant.ts";
 import { goodOutput, input, ITEMS, turnBody } from "./assistant-helpers.ts";
 
 const parse = (body: unknown) => turnRequestSchema.safeParse(body);
@@ -174,22 +174,35 @@ import { validateTurnOutput } from "../src/assistant/validate.ts";
 
 describe("prompt version 2", () => {
   it("version, taille maitrisee (court et stable)", () => {
-    assert.equal(ASSISTANT_PROMPT_VERSION, "3");
-    // ~3,5 caracteres par jeton : le prompt reste sous ~1200 jetons (v1 : ~950 ; v2 : 3839 car. ; v3 : ~4400 car.).
-    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 4500, `${ASSISTANT_SYSTEM_PROMPT.length}`);
+    assert.equal(ASSISTANT_PROMPT_VERSION, "4");
+    // ~3,5 caracteres par jeton : le prompt reste sous ~1600 jetons (v1 : ~950 ; v2 : 3839 car. ; v3 : ~4400 car. ; v4 : ~5350 car., perimetre inclus).
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 5600, `${ASSISTANT_SYSTEM_PROMPT.length}`);
   });
   it("regles explicites : parent_ref, clarification XOR actions, exemples fr et en", () => {
     assert.match(ASSISTANT_SYSTEM_PROMPT, /parent_ref is EITHER the ref of an item/);
     assert.match(ASSISTANT_SYSTEM_PROMPT, /EXCLUSIVE/);
     assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.eventPlan.output));
     assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.subtasks.output));
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.outOfScope.output));
+  });
+  it("le prompt demande de classer d'abord et definit le perimetre et les categories", () => {
+    assert.match(ASSISTANT_SYSTEM_PROMPT, /classify FIRST/);
+    for (const k of ["in_scope", "needs_clarification", "out_of_scope", ...OUT_OF_SCOPE_KINDS]) assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(k), k);
+    assert.match(ASSISTANT_SYSTEM_PROMPT, /reply "", actions \[\]/);
+    // `scope` vient avant `reply` dans le format de sortie et dans le schema JSON envoye au modele.
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.indexOf('"scope"') < ASSISTANT_SYSTEM_PROMPT.indexOf('"reply"'));
+    const props = Object.keys((modelOutputJsonSchema() as { properties: Record<string, unknown> }).properties);
+    assert.deepEqual(props.slice(0, 3), ["schema_version", "scope", "out_of_scope_kind"]);
   });
   it("les exemples du prompt passent la validation deterministe (today 2026-12-22)", () => {
     const base = input({ items: [], local_time: "09:00" });
     for (const [lang, ex] of [["fr", PROMPT_EXAMPLES.eventPlan], ["en", PROMPT_EXAMPLES.subtasks]] as const) {
       const r = validateTurnOutput(JSON.parse(ex.output), { ...base, language: lang, message: ex.message });
       assert.equal(r.ok, true, r.ok ? "" : r.codes.join(","));
+      assert.ok(r.ok && r.source === "model" && r.scope === "in_scope");
     }
+    const oos = validateTurnOutput(JSON.parse(PROMPT_EXAMPLES.outOfScope.output), { ...base, language: "en", message: PROMPT_EXAMPLES.outOfScope.message });
+    assert.ok(oos.ok && oos.scope === "out_of_scope" && oos.outOfScopeKind === "writing" && oos.source === "fixed_refusal");
   });
   it("consignes de correction : precises, avec des valeurs du serveur seulement", () => {
     const i = input();

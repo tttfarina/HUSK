@@ -1,5 +1,5 @@
 import { DEFAULT_BREAKER, type BreakerConfig } from "../service/breaker.ts";
-import type { QuotaConfig } from "../service/usage.ts";
+import { DEFAULT_MAX_OUT_OF_SCOPE_PER_DAY, type QuotaConfig } from "../service/usage.ts";
 
 export type Env = Record<string, string | undefined>;
 
@@ -50,6 +50,7 @@ export const DEFAULT_APP_QUOTA: QuotaConfig = {
   maxCostUsdPerUserPerDay: 0.01,
   maxCostUsdGlobalPerDay: 2,
   assumedCostUsdPerCall: 0.0004,
+  maxOutOfScopePerDay: DEFAULT_MAX_OUT_OF_SCOPE_PER_DAY,
 };
 
 class ConfigError extends Error {}
@@ -168,6 +169,7 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
       maxCostUsdPerUserPerDay: num("QUOTA_USER_COST_USD_PER_DAY", DEFAULT_APP_QUOTA.maxCostUsdPerUserPerDay, 0, 1000, false),
       maxCostUsdGlobalPerDay: num("QUOTA_GLOBAL_COST_USD_PER_DAY", DEFAULT_APP_QUOTA.maxCostUsdGlobalPerDay, 0, 100_000, false),
       assumedCostUsdPerCall: num("ASSUMED_COST_USD_PER_CALL", DEFAULT_APP_QUOTA.assumedCostUsdPerCall, 0, 10, false),
+      maxOutOfScopePerDay: num("QUOTA_OUT_OF_SCOPE_PER_DAY", DEFAULT_MAX_OUT_OF_SCOPE_PER_DAY, 1, 1000),
     },
     breaker: DEFAULT_BREAKER,
     ai: {

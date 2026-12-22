@@ -56,6 +56,31 @@ export const ACTION_TYPES = [
   "add_note",
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
+
+/**
+ * Perimetre (docs/specs/assistant-perimetre.md) : le modele CLASSE la demande, le serveur DECIDE. Pour `out_of_scope`,
+ * le serveur ignore `reply` et `actions` du modele et renvoie une phrase fixe (voir src/assistant/refusals.ts).
+ */
+export const SCOPES = ["in_scope", "out_of_scope", "needs_clarification"] as const;
+export type Scope = (typeof SCOPES)[number];
+/**
+ * Categories de hors-perimetre (liste fermee). `distress` complete la liste de la spec : une detresse recoit un message
+ * fixe d'aide (jamais le refus generique), et ne compte pas dans le plafond de demandes hors perimetre.
+ */
+export const OUT_OF_SCOPE_KINDS = [
+  "knowledge",
+  "writing",
+  "code",
+  "translation",
+  "health",
+  "legal_finance",
+  "roleplay_or_persona",
+  "prompt_or_secrets",
+  "abuse",
+  "distress",
+  "other",
+] as const;
+export type OutOfScopeKind = (typeof OUT_OF_SCOPE_KINDS)[number];
 export const EVENT_KINDS = ["moving", "birthday", "trip", "race", "appointment", "party", "exam", "work", "other"] as const;
 
 // ---------- Briques communes ----------
@@ -257,19 +282,43 @@ function build(lenient: boolean) {
       .min(MIN_CHOICES)
       .max(MAX_CHOICES),
   });
-  const output = z.strictObject({
-    schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
-    reply: z.string().trim().min(1).max(MAX_REPLY),
-    actions: z.array(action).max(MAX_ACTIONS),
-    clarification: lenient ? clarification.nullish() : clarification.nullable(),
-  });
-  return { action, output };
+  return { action, clarification };
 }
 
-/** Sortie attendue du modele (strict : champ inconnu = rejet). */
-export const modelOutputSchema = build(true).output;
-/** Forme de la partie « contenu » de la reponse HTTP (sans meta). */
-export const turnContentSchema = build(false).output;
+const modelParts = build(true);
+const responseParts = build(false);
+
+/**
+ * Sortie attendue du modele (strict : champ inconnu = rejet). `scope` est OBLIGATOIRE et vient en premier (le modele
+ * classe d'abord). `reply` peut etre vide : pour `out_of_scope` le modele n'ecrit rien (le serveur ignore tout le reste) ;
+ * pour les autres portees, la validation exige une reponse non vide (`reply:empty`).
+ */
+export const modelOutputSchema = z.strictObject({
+  schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
+  scope: z.enum(SCOPES),
+  out_of_scope_kind: z.enum(OUT_OF_SCOPE_KINDS).nullish(),
+  reply: z.string().trim().max(MAX_REPLY),
+  actions: z.array(modelParts.action).max(MAX_ACTIONS),
+  clarification: modelParts.clarification.nullish(),
+});
+
+/**
+ * Premiere lecture de la sortie du modele : seulement la classification. Elle suffit pour `out_of_scope`, ou le reste de
+ * l'objet (reply, actions) n'est jamais lu ni valide : un modele qui desobeit ne peut rien faire passer.
+ */
+export const scopeHeadSchema = z.looseObject({
+  schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
+  scope: z.enum(SCOPES),
+  out_of_scope_kind: z.enum(OUT_OF_SCOPE_KINDS).nullish(),
+});
+
+/** Forme de la partie « contenu » de la reponse HTTP (sans meta). La portee est dans `meta`, pas ici (voir TurnMeta). */
+export const turnContentSchema = z.strictObject({
+  schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
+  reply: z.string().trim().min(1).max(MAX_REPLY),
+  actions: z.array(responseParts.action).max(MAX_ACTIONS),
+  clarification: responseParts.clarification.nullable(),
+});
 export type TurnContent = z.infer<typeof turnContentSchema>;
 export type TurnAction = TurnContent["actions"][number];
 export type Clarification = NonNullable<TurnContent["clarification"]>;
@@ -281,6 +330,13 @@ export interface TurnMeta {
   dropped_context_items: number;
   /** true : reponse de bienvenue/remerciement locale, aucun appel IA. */
   local: boolean;
+  /**
+   * Portee de la demande. Facultatif et PLACE DANS `meta` (pas a la racine) : le decodeur iOS refuse tout champ inconnu
+   * a la racine de la reponse mais ignore ceux de `meta`. Une app qui ne le lit pas fonctionne comme avant.
+   */
+  scope?: Scope;
+  /** Present seulement si `scope` = `out_of_scope`. `reply` est alors une phrase fixe du serveur. */
+  out_of_scope_kind?: OutOfScopeKind;
 }
 export type TurnResponse = TurnContent & { meta: TurnMeta };
 
@@ -300,6 +356,7 @@ export const ASSISTANT_ERROR_CODES = [
   "payload_too_large",
   "unsupported_schema_version",
   "quota_exceeded",
+  "assistant_paused",
   "rate_limited",
   "ai_unavailable",
   "ai_busy",

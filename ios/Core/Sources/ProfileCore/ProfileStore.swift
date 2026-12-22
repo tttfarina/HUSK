@@ -103,6 +103,7 @@ private struct ProfileValues {
     let welcomeGoalSuggestionId: String?
     let welcomeGoalDate: Date?
     let welcomeStepRaw: String?
+    let introSeenAt: Date?
     let assistantName: String?
     let assistantLook: AssistantLook
     let modifiedAt: Date
@@ -129,6 +130,7 @@ private struct ProfileValues {
         welcomeGoalSuggestionId = p.welcomeGoalSuggestionId
         welcomeGoalDate = p.welcomeGoalDate
         welcomeStepRaw = p.welcomeStepRaw
+        introSeenAt = p.introSeenAt
         assistantName = p.assistantName
         assistantLook = p.assistantLook
         modifiedAt = p.modifiedAt
@@ -156,6 +158,7 @@ private struct ProfileValues {
         p.welcomeGoalSuggestionId = welcomeGoalSuggestionId
         p.welcomeGoalDate = welcomeGoalDate
         p.welcomeStepRaw = welcomeStepRaw
+        p.introSeenAt = introSeenAt
         p.assistantName = assistantName
         p.assistantLook = assistantLook
         p.modifiedAt = modifiedAt

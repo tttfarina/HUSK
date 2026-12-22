@@ -1,14 +1,24 @@
-import { modelOutputJsonSchema, type TurnContent, type TurnInput } from "../contract/assistant.ts";
+import { modelOutputJsonSchema, type OutOfScopeKind, type Scope, type TurnContent, type TurnInput } from "../contract/assistant.ts";
 import type { CallResult, ModelCaller, Usage } from "../openrouter/client.ts";
 import { parseModelContent } from "../service/analyze.ts";
 import { buildAssistantMessages } from "./prompt.ts";
+import type { GuardReason } from "./reply-guard.ts";
 import { validateTurnOutput } from "./validate.ts";
 
 /** Resultat renvoye par un appel garde (quota, concurrence, disjoncteur) quand il est interdit. */
 export const REFUSED_CALL: CallResult = { ok: false, kind: "network", latencyMs: 0, usage: { inputTokens: 0, outputTokens: 0, costUsd: null } };
 
 export type TurnOutcome =
-  | { status: "accepted"; value: TurnContent }
+  | {
+      status: "accepted";
+      value: TurnContent;
+      /** Portee decidee par le serveur a partir de la classification du modele. */
+      scope: Scope;
+      outOfScopeKind: OutOfScopeKind | null;
+      /** `fixed_refusal` : `value` est une phrase fixe (texte et actions du modele ignores) ; `fixed_guard` : reponse neutre fixe. */
+      source: "model" | "fixed_refusal" | "fixed_guard";
+      guard?: GuardReason;
+    }
   | { status: "rejected"; stage: "not_json" | "schema" | "semantic"; codes: string[] }
   | { status: "error"; kind: "timeout" | "network" | "http" | "empty" | "bad_envelope"; httpStatus?: number }
   /** L'appelant a interdit l'appel (quota, concurrence, disjoncteur) : voir `shouldStop`. */
@@ -104,7 +114,7 @@ export async function runAssistantTurn(input: TurnInput, call: ModelCaller, o: T
     }
     const v = validateTurnOutput(json.value, input);
     if (v.ok) {
-      outcome = { status: "accepted", value: v.value };
+      outcome = { status: "accepted", value: v.value, scope: v.scope, outOfScopeKind: v.outOfScopeKind, source: v.source, ...(v.guard ? { guard: v.guard } : {}) };
       acceptedAttempt = attempts;
       repairs = v.repairs;
       break;
