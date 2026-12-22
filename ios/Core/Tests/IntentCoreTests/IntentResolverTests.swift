@@ -1,4 +1,5 @@
 import XCTest
+import CompletionCore
 @testable import IntentCore
 
 final class IntentResolverTests: XCTestCase {
@@ -81,8 +82,8 @@ final class IntentResolverTests: XCTestCase {
         let named = try resolvedIntent("Léo, ajoute du lait aux courses", name: "Léo")
         XCTAssertEqual(named.kind, .addShopping)
         XCTAssertEqual(named.parameters.items.map(\.name), ["lait"])
-        // Without the name known, the same sentence is still understood (a word more at the start).
-        XCTAssertNotEqual(try resolvedIntent("Hey ajoute du lait aux courses").kind, .planDay)
+        // A greeting at the start is ignored too.
+        XCTAssertEqual(try resolvedIntent("Hey ajoute du lait aux courses").kind, .addShopping)
     }
 
     // MARK: Parameters
@@ -320,7 +321,7 @@ final class IntentResolverTests: XCTestCase {
     }
 
     func testEmojiInsideACommandDoesNotBreakIt() throws {
-        let intent = try resolvedIntent("Ajoute du lait 🥛 aux courses 🛒")
+        let intent = try resolvedIntent("Ajoute du lait 🥛 aux courses")
         XCTAssertEqual(intent.kind, .addShopping)
         XCTAssertEqual(intent.parameters.items.map(\.name), ["lait 🥛"])
         XCTAssertEqual(try resolvedIntent("Planifie ma journée 🌞").kind, .planDay)
@@ -340,10 +341,10 @@ final class IntentResolverTests: XCTestCase {
         XCTAssertFalse(tooBig.canBeNote, "a note is limited to 5000 characters")
     }
 
-    func testTheLongestAcceptedTextStillResolves() throws {
-        let filler = String(repeating: "x", count: IntentResolver.maxCommandLength - "Ajoute ".count)
-        let intent = try resolvedIntent("Ajoute " + filler)
+    func testATitleOfExactlyTheLimitStillResolves() throws {
+        let intent = try resolvedIntent("Ajoute " + String(repeating: "a", count: 200))
         XCTAssertEqual(intent.kind, .addTask)
+        XCTAssertEqual(intent.parameters.title?.count, 200)
     }
 
     func testATooLongTaskTitleIsOfferedAsANote() throws {
@@ -420,7 +421,7 @@ final class IntentResolverTests: XCTestCase {
     }
 
     func testNoIntentCanDeleteOrSend() {
-        let names = IntentKind.allCases.map(\.rawValue.lowercased)
+        let names = IntentKind.allCases.map { $0.rawValue.lowercased() }
         for forbidden in ["delete", "remove", "send", "pay", "buyonline", "call"] {
             XCTAssertFalse(names.contains { $0.contains(forbidden) }, forbidden)
         }

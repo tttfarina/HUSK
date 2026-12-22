@@ -726,8 +726,6 @@
           "planning journee",
           "planning jour",
           "mon planning",
-          "que faire aujourd hui",
-          "qu est ce que je fais aujourd hui",
           "fais point",
           "faire point",
           "fais le point",
@@ -744,8 +742,6 @@
           "schedule day",
           "prepare day",
           "day plan",
-          "what should i do today",
-          "what do i do today",
           "take stock",
           "review day",
           "daily plan",
@@ -764,7 +760,10 @@
           "plan",
           "planning",
           "programme",
-          "programmer"
+          "programmer",
+          "que faire",
+          "qu est ce que je fais",
+          "qu est ce que je dois faire"
         ],
         "en": [
           "prepare",
@@ -772,7 +771,10 @@
           "organize",
           "organise",
           "schedule",
-          "planning"
+          "planning",
+          "what should i do",
+          "what do i do",
+          "what can i do"
         ]
       }
     },
