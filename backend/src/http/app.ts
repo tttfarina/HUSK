@@ -410,6 +410,7 @@ export function createApp(d: AppDeps): Hono<Env> {
       prompt_version: ASSISTANT_PROMPT_VERSION,
       attempts: report.attempts,
       first_pass_valid: report.acceptedAttempt === 1,
+      repairs: report.repairs,
       tokens_in: report.usage.inputTokens,
       tokens_out: report.usage.outputTokens,
       cost_usd: Number(estimated.toFixed(6)),

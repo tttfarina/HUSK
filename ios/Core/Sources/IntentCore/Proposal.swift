@@ -100,4 +100,10 @@ public struct ApprovalResult: Equatable, Sendable {
     public let alreadyThere: Int
     /// Cards that could not be applied (invalid or missing data). Nothing technical is exposed.
     public let failed: Int
+
+    public init(applied: Int, alreadyThere: Int, failed: Int) {
+        self.applied = applied
+        self.alreadyThere = alreadyThere
+        self.failed = failed
+    }
 }

@@ -12,9 +12,10 @@ import {
 } from "../contract/assistant.ts";
 import { forbiddenContent, singleLine, tidyText } from "../contract/content-filter.ts";
 import { toEpochDay } from "../events/dates.ts";
+import { repairModelOutput } from "./repair.ts";
 
 export type ValidationResult =
-  | { ok: true; value: TurnContent }
+  | { ok: true; value: TurnContent; repairs: number }
   | { ok: false; stage: "schema" | "semantic"; codes: string[] };
 
 const MAX_CODES = 12;
@@ -47,7 +48,9 @@ interface Slot {
  * Les codes de rejet ne contiennent JAMAIS de valeur venant du modele (seulement un chemin et un motif) : ils
  * peuvent etre journalises et renvoyes au modele comme indication de correction.
  */
-export function validateTurnOutput(raw: unknown, input: TurnInput): ValidationResult {
+export function validateTurnOutput(rawOutput: unknown, input: TurnInput): ValidationResult {
+  // Reparation sure des references (jamais de contenu invente) avant la validation stricte.
+  const { value: raw, repairs } = repairModelOutput(rawOutput, input);
   const parsed = modelOutputSchema.safeParse(raw);
   if (!parsed.success) {
     const codes = [...new Set(parsed.error.issues.map((i) => `${i.path.map((p) => (typeof p === "number" ? "*" : String(p))).join(".") || "root"}:${i.code}`))];
@@ -249,5 +252,5 @@ export function validateTurnOutput(raw: unknown, input: TurnInput): ValidationRe
   // Derniere ligne de defense : la forme finale doit respecter le schema de la reponse.
   const final = turnContentSchema.safeParse(out);
   if (!final.success) return { ok: false, stage: "schema", codes: ["final:shape"] };
-  return { ok: true, value: final.data };
+  return { ok: true, value: final.data, repairs };
 }

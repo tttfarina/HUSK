@@ -3,7 +3,7 @@ import { MAX_CHOICES, MAX_MINUTES, MAX_MINUTES_PER_DAY, MAX_NEW_TASKS_TOTAL, MAX
 import { addDays, isoWeekday, toEpochDay } from "../events/dates.ts";
 
 /** A incrementer a chaque changement du prompt ; consigne dans les journaux et les resultats d'evaluation. */
-export const ASSISTANT_PROMPT_VERSION = "2";
+export const ASSISTANT_PROMPT_VERSION = "3";
 
 /** Exemples compacts du prompt (verifies par les tests : ils passent la validation). Contexte : today 2026-12-22, language fr / en. */
 export const PROMPT_EXAMPLES = {
@@ -20,7 +20,7 @@ export const PROMPT_EXAMPLES = {
 } as const;
 
 /**
- * Prompt systeme (version 2) : court et STABLE (aucune donnee variable, donc cacheable par le fournisseur).
+ * Prompt systeme (version 3) : court et STABLE (aucune donnee variable, donc cacheable par le fournisseur).
  * Tout ce qui varie (date, contexte, message) est dans le message utilisateur JSON : le texte de la personne
  * n'est jamais place ici ni interprete comme une instruction.
  */
@@ -42,7 +42,8 @@ export const ASSISTANT_SYSTEM_PROMPT = [
   "  create_event_plan {type,title,event_kind(moving|birthday|trip|race|appointment|party|exam|work|other),event_date,event_start_time?,milestones:[{title,date,duration_minutes,subtasks?}] 1-12}",
   "  schedule {type,ref,date,start_time?,duration_minutes?}   reschedule {type,ref,new_date,new_start_time?,reason<=120}",
   "  add_shopping {type,items:[{name}] 1-20}   add_note {type,text<=300}",
-  "- parent_ref and ref: parent_ref is EITHER the ref of an item in the data (to split an existing task) OR the id you gave to a create_task listed EARLIER in the same actions (to split a new task). Never a title. ref (schedule/reschedule): a not-done item's ref only.",
+  "- Pick the action from the intent: things to buy -> add_shopping (not tasks); split/break down an item of the data -> create_subtasks with THAT item's ref (never re-create it); a new thing to do -> create_task; schedule/reschedule only items that exist in the data; an event with a date and several steps -> create_event_plan.",
+  "- parent_ref is EITHER the ref of an item in the data OR the id of a create_task listed EARLIER in actions: give that create_task an \"id\" (e.g. \"g1\") and reuse it exactly. Never a title or a number. schedule/reschedule ref: the ref of a not-done item in the data only.",
   "- clarification and actions are EXCLUSIVE: either ask ({\"question\",\"choices\":[{\"id\",\"label\"}] 2-" + MAX_CHOICES + ", actions []) or act (clarification null). Ask only if a key detail has no sensible default.",
   `- Event plan: work backwards from event_date, 3-8 milestones in order, easy first step, a milestone may follow the event by up to 14 days; its subtasks' durations sum to at most its own. At most 8 actions, ${MAX_NEW_TASKS_TOTAL} new tasks, ${MAX_MINUTES_PER_DAY} min per day including existing items, no overlap with timed items, a time today must be after context.local_time.`,
   "- Small talk or questions: reply only, actions [].",
@@ -55,8 +56,8 @@ export const ASSISTANT_SYSTEM_PROMPT = [
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** Calendrier compact des 10 prochains jours : evite les erreurs de « samedi prochain » du modele. */
-export function calendarFor(today: string, days = 10): string[] {
+/** Calendrier compact des 15 prochains jours : evite les erreurs de « samedi prochain » et « dans deux semaines » du modele. */
+export function calendarFor(today: string, days = 15): string[] {
   const n = toEpochDay(today);
   return Array.from({ length: days }, (_, i) => `${WEEKDAYS[isoWeekday(n + i) - 1]} ${addDays(today, i)}`);
 }
@@ -95,6 +96,17 @@ export function userPayload(input: TurnInput): string {
 export function fixHints(codes: readonly string[], input: TurnInput): string[] {
   const refs = input.items.filter((i) => !i.done).map((i) => i.ref);
   const refList = refs.length > 0 ? refs.join(", ") : "none";
+  // Creneaux deja occupes (references, jamais de titres : ils viennent de la personne).
+  const busy = input.items
+    .filter((i) => !i.done && i.date !== undefined && i.start_time !== undefined)
+    .slice(0, 6)
+    .map((i) => {
+      const s = Number(i.start_time!.slice(0, 2)) * 60 + Number(i.start_time!.slice(3, 5));
+      const e = Math.min(s + (i.duration_minutes ?? 30), 24 * 60 - 1);
+      const f = (m: number): string => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      return `${i.date} ${f(s)}-${f(e)} (${i.ref})`;
+    });
+  const busyText = busy.length > 0 ? ` Busy slots: ${busy.join("; ")}. Pick a start time after the end of the busy slot on that day, or earlier but ending before it starts.` : "";
   const last = addDays(input.today, WINDOW_DAYS);
   const table: Record<string, string> = {
     not_json: "reply with the JSON object only, no text or markdown around it",
@@ -111,11 +123,11 @@ export function fixHints(codes: readonly string[], input: TurnInput): string[] {
     time_past: `a time today must be after ${input.local_time ?? "the current time"}; otherwise use a later date`,
     time_without_date: "start_time requires a date",
     crosses_midnight: "start_time plus duration must end before midnight",
-    time_conflict: "do not overlap timed items already in items or earlier actions; choose another time or no time",
-    parent_unknown: `parent_ref must be the ref of an item (${refList}) or the id of a create_task listed EARLIER in actions (give that create_task an "id"); never a title`,
+    time_conflict: `the time overlaps a timed item (or an earlier action); choose another start time or none.${busyText}`,
+    parent_unknown: `parent_ref must be exactly the ref of an item in the data (${refList}) or the "id" of a create_task listed EARLIER in actions (give that create_task an "id" and reuse it); never a title or a number. To split an existing item use its ref, do not re-create it`,
     parent_later: "put the create_task (with its id) BEFORE the create_subtasks that uses it",
     parent_done: "do not split a done item",
-    ref_unknown: `ref must be one of: ${refList}`,
+    ref_unknown: `ref must be exactly one of: ${refList}. Never invent a ref: for something new that is not in the data use create_task instead of schedule`,
     ref_done: `ref must be a not-done item: ${refList}`,
     noop: "a reschedule must change the date or the time",
     with_actions: "clarification and actions are exclusive: if you ask a question, actions must be []; otherwise clarification must be null",

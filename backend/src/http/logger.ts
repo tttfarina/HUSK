@@ -17,6 +17,8 @@ export interface LogFields {
   prompt_version?: string;
   attempts?: number;
   first_pass_valid?: boolean;
+  /** Nombre de references reparees de facon deterministe (jamais leur valeur). */
+  repairs?: number;
   cache?: string;
   tokens_in?: number;
   tokens_out?: number;
@@ -31,7 +33,7 @@ export interface LogFields {
 
 const ALLOWED = new Set([
   "event", "request_id", "route", "method", "status", "code", "latency_ms", "user", "model", "prompt_version", "attempts",
-  "first_pass_valid", "cache", "tokens_in", "tokens_out", "cost_usd", "cost_estimated", "quota_remaining", "refusal", "reject_codes", "provider_status",
+  "first_pass_valid", "repairs", "cache", "tokens_in", "tokens_out", "cost_usd", "cost_estimated", "quota_remaining", "refusal", "reject_codes", "provider_status",
 ]);
 const SAFE_STRING = /^[A-Za-z0-9_.:\/,*-]{0,160}$/;
 

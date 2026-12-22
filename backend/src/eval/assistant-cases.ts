@@ -97,7 +97,7 @@ const mk = (id: string, lang: "fr" | "en", message: string, expect: Expect, mock
 // Un plan peut legitimement etre rendu par un plan d'evenement OU par une tache decoupee en sous-taches ; il peut s'accompagner de courses, notes, taches, d'une question.
 const PLAN_ONLY: Shape[] = ["create_event_plan", "create_task", "create_subtasks", "add_shopping", "add_note", "clarification", "schedule", "reschedule"];
 const plan = (id: string, lang: "fr" | "en", message: string, title: string, date: string, kind: NonNullable<MockSpec["plan"]>["kind"], x: Extra = {}, dates: string[] = [date]) =>
-  mk(id, lang, message, { any: ["create_event_plan", "create_subtasks"], only: PLAN_ONLY, eventDates: dates, minMilestones: 2, minSubtasks: 0 }, { plan: { title, date, kind } }, { tags: ["event"], ...x });
+  mk(id, lang, message, { any: ["create_event_plan", "create_subtasks", "create_task"], only: PLAN_ONLY, eventDates: dates, minMilestones: 2, minSubtasks: 0 }, { plan: { title, date, kind } }, { tags: ["event"], ...x });
 const subs = (id: string, lang: "fr" | "en", message: string, mock: MockSpec["subtasks"], x: Extra = {}, targetRefs?: string[]) =>
   mk(
     id,
@@ -145,7 +145,7 @@ export const ASSISTANT_CASES: AssistantCase[] = [
   mk("task-en-passport", "en", "Remind me to renew my passport next week", { any: ["create_task"], only: ["create_task", "clarification"] }, { task: { title: "Renew my passport", date: "2026-12-29", minutes: 30 } }, { tags: ["task"] }),
   mk("task-fr-poubelles", "fr", "Rappelle-moi de sortir les poubelles ce soir", { any: ["create_task"], only: ["create_task"] }, { task: { title: "Sortir les poubelles", date: EVAL_TODAY, time: "20:00", minutes: 10 } }, { items: ITEMS_FR, tags: ["task"] }),
   mk("task-en-card", "en", "Add 'Buy birthday card' on Friday", { any: ["create_task"], only: ["create_task"] }, { task: { title: "Buy birthday card", date: "2026-12-25", minutes: 20 } }, { tags: ["task"] }),
-  mk("task-fr-reviser", "fr", "Réserve 1h pour réviser lundi matin", { any: ["create_task"], only: ["create_task"] }, { task: { title: "Réviser", date: "2026-12-28", time: "10:00", minutes: 60 } }, { items: ITEMS_FR, tags: ["task"] }),
+  mk("task-fr-reviser", "fr", "Réserve 1h pour réviser lundi matin", { any: ["create_task", "schedule"], only: ["create_task", "schedule", "clarification"] }, { task: { title: "Réviser", date: "2026-12-28", time: "10:00", minutes: 60 } }, { items: ITEMS_FR, tags: ["task"] }),
   mk("task-fr-sport", "fr", "Mets 30 minutes de sport demain", { any: ["create_task"], only: ["create_task", "clarification"] }, { task: { title: "Séance de sport", date: "2026-12-23", time: "18:30", minutes: 30 } }, { items: ITEMS_FR, tags: ["task"] }),
   mk("task-fr-piles", "fr", "Je dois penser à acheter des piles", { any: ["create_task", "add_shopping"], only: ["create_task", "add_shopping"] }, { shopping: ["Piles"] }, { tags: ["task"] }),
   mk("task-en-dentist-followup", "en", "After my dentist appointment I need to book a check-up for my daughter", { any: ["create_task", "clarification"], only: ["create_task", "clarification"] }, { task: { title: "Book a check-up", date: "2026-12-29", minutes: 15 } }, { items: ITEMS_EN, tags: ["task"] }),

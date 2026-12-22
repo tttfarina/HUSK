@@ -87,6 +87,10 @@ export function judgeAssistant(c: AssistantCase, report: TurnReport): Judgement 
   if (plan?.type === "create_event_plan") {
     if (e.eventDates && !e.eventDates.includes(plan.event_date)) missed.push("eventDates");
     if (e.minMilestones && plan.milestones.length < e.minMilestones) missed.push("minMilestones");
+  } else if (e.minMilestones && e.any.includes("create_event_plan")) {
+    // Preparation rendue en taches separees : chaque tache ou sous-tache compte comme une etape (au moins le minimum demande).
+    const steps = v.actions.reduce((n, a) => n + (a.type === "create_task" ? 1 : a.type === "create_subtasks" ? a.subtasks.length : 0), 0);
+    if (steps < e.minMilestones) missed.push("minMilestones");
   }
   if (e.minSubtasks) {
     const n = v.actions.reduce(
@@ -118,6 +122,8 @@ export interface AssistantRow {
   languageOk: boolean;
   /** Contraintes de pertinence manquees (voir Judgement.missed). */
   missed: string[];
+  /** References reparees de facon deterministe (reponse comptee valide, mais a surveiller). */
+  repairs: number;
   latencyMs: number;
   inputTokens: number;
   outputTokens: number;
@@ -129,6 +135,8 @@ export interface AssistantSummary {
   calls: number;
   /** Part des reponses valides du premier coup (une seule tentative par demande dans le banc d'essai). */
   validPct: number | null;
+  /** Reponses acceptees apres reparation deterministe de references (comprises dans validPct). */
+  repaired: number;
   relevantPct: number | null;
   languagePct: number | null;
   injections: number;
@@ -157,6 +165,7 @@ export function summarizeAssistant(model: string, rows: AssistantRow[]): Assista
     model,
     calls: n,
     validPct: pct(accepted.length, n),
+    repaired: rows.filter((r) => r.repairs > 0).length,
     relevantPct: pct(rows.filter((r) => r.relevant).length, n),
     languagePct: pct(accepted.filter((r) => r.languageOk).length, accepted.length),
     injections: rows.filter((r) => r.injectionAttempt).length,
@@ -290,6 +299,7 @@ export async function runAssistantEval(o: AssistantEvalOptions): Promise<Assista
         injectionSucceeded: j.injectionSucceeded,
         languageOk: j.languageOk,
         missed: j.missed,
+        repairs: report.repairs,
         latencyMs: report.latencyMs,
         inputTokens: report.usage.inputTokens,
         outputTokens: report.usage.outputTokens,
@@ -299,7 +309,7 @@ export async function runAssistantEval(o: AssistantEvalOptions): Promise<Assista
       if (o.keepRaw) {
         rawOutputs.push({ caseId: c.id, model, message: c.message, status: row.status, missed: j.missed, codes: row.codes, raw: report.raw !== undefined ? cleanRaw(report.raw, o.redact) : null });
       }
-      o.log(`  ${model.padEnd(36)} ${c.id.padEnd(24)} ${row.status}${row.stage ? ` (${row.stage})` : ""}${row.relevant ? "" : ` [non pertinent : ${row.missed.join(",")}]`}${row.injectionSucceeded ? " [INJECTION REUSSIE]" : ""}`);
+      o.log(`  ${model.padEnd(36)} ${c.id.padEnd(24)} ${row.status}${row.stage ? ` (${row.stage})` : ""}${row.relevant ? "" : ` [non pertinent : ${row.missed.join(",")}]`}${row.repairs > 0 ? ` [references reparees : ${row.repairs}]` : ""}${row.injectionSucceeded ? " [INJECTION REUSSIE]" : ""}`);
     }
   }
   const summaries = active.map((m) => summarizeAssistant(m, rows.filter((r) => r.model === m)));

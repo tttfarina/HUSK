@@ -24,6 +24,8 @@ export interface TurnReport {
   /** Codes de rejet de chaque tentative echouee (jamais de contenu). */
   attemptCodes: string[][];
   model: string;
+  /** Nombre de references reparees de facon deterministe dans la reponse acceptee (voir repair.ts). */
+  repairs: number;
   /** Derniere sortie brute du modele : seulement si `keepRaw` (debogage local du banc d'essai). */
   raw?: string;
 }
@@ -57,6 +59,7 @@ export async function runAssistantTurn(input: TurnInput, call: ModelCaller, o: T
   let attempts = 0;
   let outcome: TurnOutcome = { status: "error", kind: "network" };
   let acceptedAttempt = 0;
+  let repairs = 0;
   let model = o.models.primary;
   let hint: string[] = [];
   let raw: string | undefined;
@@ -103,11 +106,12 @@ export async function runAssistantTurn(input: TurnInput, call: ModelCaller, o: T
     if (v.ok) {
       outcome = { status: "accepted", value: v.value };
       acceptedAttempt = attempts;
+      repairs = v.repairs;
       break;
     }
     outcome = { status: "rejected", stage: v.stage, codes: v.codes };
     attemptCodes.push(v.codes);
     hint = v.codes;
   }
-  return { outcome, attempts, acceptedAttempt, usage, latencyMs, attemptCodes, model, ...(raw !== undefined ? { raw } : {}) };
+  return { outcome, attempts, acceptedAttempt, usage, latencyMs, attemptCodes, model, repairs, ...(raw !== undefined ? { raw } : {}) };
 }
