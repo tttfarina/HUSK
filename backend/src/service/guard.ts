@@ -2,9 +2,10 @@ import { REFUSED_CALL } from "../assistant/turn.ts";
 import type { CallResult, ModelCaller } from "../openrouter/client.ts";
 import type { CircuitBreaker } from "./breaker.ts";
 import type { Semaphore } from "./semaphore.ts";
-import { QuotaTracker, type QuotaRefusal, type Reservation } from "./usage.ts";
+import type { QuotaRefusal, QuotaStore, Reservation } from "./usage.ts";
 
-export type GuardRefusal = QuotaRefusal | "busy" | "circuit_open";
+/** `storage` : le stockage des quotas est indisponible (on refuse l'appel plutot que de depenser sans compter). */
+export type GuardRefusal = QuotaRefusal | "busy" | "circuit_open" | "storage";
 
 export interface Guarded {
   call: ModelCaller;
@@ -28,31 +29,55 @@ function isInfraFailure(r: CallResult): boolean {
  * cout suppose apres coup. Aucun appel ne part si une reservation est refusee.
  */
 export function guardCalls(
-  d: { quota: QuotaTracker; gate: Semaphore; breaker: CircuitBreaker; now: () => number },
+  d: { quota: QuotaStore; gate: Semaphore; breaker: CircuitBreaker; now: () => number },
   userId: string,
   base: ModelCaller,
 ): Guarded {
   let refusal: GuardRefusal | null = null;
   let cost = 0;
   let sent = 0;
+  // Reservation : une panne du stockage refuse l'appel (jamais de depense non comptee).
+  const reserve = async (): Promise<{ ok: true; reservation: Reservation } | { ok: false; reason: GuardRefusal }> => {
+    try {
+      return await d.quota.reserve(userId, d.now());
+    } catch {
+      return { ok: false, reason: "storage" };
+    }
+  };
+  // Remboursement et reglement : au mieux. En cas de panne, le cout SUPPOSE reste compte (erreur prudente) et la
+  // reponse deja obtenue n'est pas perdue.
+  const refund = async (r: Reservation): Promise<void> => {
+    try {
+      await d.quota.refund(r);
+    } catch {
+      /* cout suppose conserve */
+    }
+  };
+  const settle = async (r: Reservation, actual: number | null): Promise<number> => {
+    try {
+      return await d.quota.settle(r, actual);
+    } catch {
+      return actual ?? r.reservedCostUsd;
+    }
+  };
   const call: ModelCaller = async (input) => {
     if (!d.breaker.wouldAllow(d.now())) {
       refusal ??= "circuit_open";
       return REFUSED_CALL;
     }
-    const first = d.quota.reserve(userId, d.now());
+    const first = await reserve();
     if (!first.ok) {
       refusal ??= first.reason;
       return REFUSED_CALL;
     }
     if (!(await d.gate.acquire())) {
-      d.quota.refund(first.reservation);
+      await refund(first.reservation);
       refusal ??= "busy";
       return REFUSED_CALL;
     }
     // L'appel d'essai (etat semi-ouvert) n'est consomme qu'une fois la place obtenue : pas d'essai orphelin.
     if (!d.breaker.allow(d.now())) {
-      d.quota.refund(first.reservation);
+      await refund(first.reservation);
       d.gate.release();
       refusal ??= "circuit_open";
       return REFUSED_CALL;
@@ -62,8 +87,8 @@ export function guardCalls(
     try {
       const r = await base({
         ...input,
-        beforeExtraRequest: () => {
-          const more = d.quota.reserve(userId, d.now());
+        beforeExtraRequest: async () => {
+          const more = await reserve();
           if (!more.ok) {
             refusal ??= more.reason;
             return false;
@@ -73,13 +98,13 @@ export function guardCalls(
           return true;
         },
       });
-      cost += d.quota.settle(first.reservation, r.usage.costUsd);
-      for (const e of extras) cost += d.quota.settle(e, null);
+      cost += await settle(first.reservation, r.usage.costUsd);
+      for (const e of extras) cost += await settle(e, null);
       d.breaker.record(!isInfraFailure(r), d.now());
       return r;
     } catch (e) {
-      cost += d.quota.settle(first.reservation, null);
-      for (const x of extras) cost += d.quota.settle(x, null);
+      cost += await settle(first.reservation, null);
+      for (const x of extras) cost += await settle(x, null);
       d.breaker.record(false, d.now());
       throw e;
     } finally {

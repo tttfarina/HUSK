@@ -36,7 +36,26 @@ export interface Reservation {
   done: boolean;
 }
 
-export class QuotaTracker {
+type MaybePromise<T> = T | Promise<T>;
+
+/**
+ * Contrat commun des quotas : `QuotaTracker` (memoire, synchrone : dev et tests) et `PostgresUsageStore` (production,
+ * asynchrone). Les appelants font toujours `await`. La reservation est atomique : verification des plafonds ET
+ * increment sans point de concurrence entre les deux. Un `Reservation` ne se regle (settle) ou ne se rend (refund)
+ * qu'une fois : les appels suivants sont sans effet.
+ */
+export interface QuotaStore {
+  readonly config: QuotaConfig;
+  reserve(userId: string, now: number): MaybePromise<{ ok: true; reservation: Reservation } | { ok: false; reason: QuotaRefusal }>;
+  /** Remplace le cout suppose par le cout reel (null : le suppose reste). Retourne le cout retenu (USD). */
+  settle(r: Reservation, costUsd: number | null): MaybePromise<number>;
+  refund(r: Reservation): MaybePromise<void>;
+  remainingCalls(userId: string, now: number): MaybePromise<number>;
+  /** Cout global du jour (USD), informatif. */
+  globalCost(now?: number): MaybePromise<number>;
+}
+
+export class QuotaTracker implements QuotaStore {
   private day = "";
   /** Ordre d'insertion de Map = ordre d'activite (la plus ancienne en premier) : eviction LRU. */
   private readonly perUser = new Map<string, { calls: number; costUsd: number }>();

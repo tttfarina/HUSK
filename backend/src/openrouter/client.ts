@@ -33,7 +33,7 @@ export interface CallInput {
    * pour l'interdire (quota) : le client s'arrete alors sur l'echec en cours. La premiere requete est
    * reservee par l'appelant avant d'invoquer le client.
    */
-  beforeExtraRequest?: () => boolean;
+  beforeExtraRequest?: () => boolean | Promise<boolean>;
 }
 export type ModelCaller = (input: CallInput) => Promise<CallResult>;
 
@@ -198,7 +198,7 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
     let level = learned.get(input.model) ?? 0;
     let totalLatency = 0;
     for (let sent = 0; ; sent++) {
-      if (sent > 0 && input.beforeExtraRequest && !input.beforeExtraRequest()) {
+      if (sent > 0 && input.beforeExtraRequest && !(await input.beforeExtraRequest())) {
         return { ok: false, kind: "http", status: 429, latencyMs: totalLatency, usage: NO_USAGE };
       }
       const r = await once(input, LADDER[level]!);

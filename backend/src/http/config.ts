@@ -27,6 +27,11 @@ export interface AppConfig {
     responseCacheTtlMs: number;
   };
   acceptedPolicyVersions: string[];
+  /**
+   * Stockage des consentements et des quotas. `postgres` (production, obligatoire) : base Supabase par l'API REST ;
+   * `memory` : developpement et tests uniquement (l'etat disparait au redemarrage).
+   */
+  storage: { backend: "memory" | "postgres" };
 }
 
 export interface Secrets {
@@ -34,6 +39,9 @@ export interface Secrets {
   jwtSecret: string | undefined;
   jwks: JsonWebKey[] | undefined;
   jwtIssuer: string | undefined;
+  /** URL du projet Supabase et cle de service (secret serveur) : stockage Postgres. Jamais journalises. */
+  supabaseUrl: string | undefined;
+  serviceKey: string | undefined;
 }
 
 /** Valeurs par defaut BASSES (cout minimal par installation). A calibrer apres mesure reelle (npm run eval). */
@@ -108,7 +116,7 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
   }
 
   let jwks: JsonWebKey[] | undefined;
-  const rawJwks = str("SUPABASE_JWKS");
+  const rawJwks = str("SUPABASE_JWKS", "AUTH_JWKS");
   if (rawJwks) {
     try {
       const parsed = JSON.parse(rawJwks) as { keys?: JsonWebKey[] } | JsonWebKey[];
@@ -117,6 +125,29 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
     } catch {
       problems.push("SUPABASE_JWKS");
       jwks = undefined;
+    }
+  }
+
+  // Stockage : en production, Postgres est OBLIGATOIRE (pas de repli silencieux sur la memoire, qui perdrait les
+  // consentements et remettrait les quotas a zero a chaque demarrage d'instance).
+  const backendRaw = env.STORAGE_BACKEND?.trim();
+  if (backendRaw !== undefined && backendRaw !== "" && backendRaw !== "memory" && backendRaw !== "postgres") problems.push("STORAGE_BACKEND");
+  if (production && backendRaw === "memory") problems.push("STORAGE_BACKEND");
+  const backend: "memory" | "postgres" = production || backendRaw === "postgres" ? "postgres" : "memory";
+  const supabaseUrl = str("SUPABASE_URL");
+  const serviceKey = str("SUPABASE_SERVICE_ROLE_KEY");
+  if (backend === "postgres") {
+    if (!supabaseUrl) problems.push("SUPABASE_URL");
+    if (!serviceKey) problems.push("SUPABASE_SERVICE_ROLE_KEY");
+  }
+  if (supabaseUrl) {
+    try {
+      const u = new URL(supabaseUrl);
+      const local = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+      const okProto = u.protocol === "https:" || (u.protocol === "http:" && local && !production);
+      if (!okProto || u.username || u.password || u.search || u.hash || (u.pathname !== "/" && u.pathname !== "")) problems.push("SUPABASE_URL");
+    } catch {
+      problems.push("SUPABASE_URL");
     }
   }
 
@@ -151,6 +182,7 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
       responseCacheTtlMs: num("AI_CACHE_TTL_SECONDS", 3600, 0, 86_400) * 1000,
     },
     acceptedPolicyVersions: list("ACCEPTED_POLICY_VERSIONS"),
+    storage: { backend },
   };
   if (config.quota.assumedCostUsdPerCall > config.quota.maxCostUsdPerUserPerDay && config.quota.maxAiCallsPerUserPerDay > 0) {
     problems.push("ASSUMED_COST_USD_PER_CALL");
@@ -163,9 +195,11 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
     secrets: {
       // Une seule cle est lue, selon APP_ENV : jamais de repli de l'une sur l'autre.
       aiApiKey: production ? str("OPENROUTER_API_KEY_PROD") : str("OPENROUTER_API_KEY_DEV"),
-      jwtSecret: str("SUPABASE_JWT_SECRET"),
+      jwtSecret: str("SUPABASE_JWT_SECRET", "AUTH_JWT_SECRET"),
       jwks,
-      jwtIssuer: str("SUPABASE_JWT_ISSUER"),
+      jwtIssuer: str("SUPABASE_JWT_ISSUER", "AUTH_JWT_ISSUER"),
+      supabaseUrl: supabaseUrl?.replace(/\/+$/, ""),
+      serviceKey,
     },
   };
 }

@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { createHash, randomBytes } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
@@ -22,7 +23,7 @@ import type { CacheStore } from "../service/cache.ts";
 import { guardCalls, type GuardRefusal } from "../service/guard.ts";
 import type { RateLimiter } from "../service/ratelimit.ts";
 import type { Semaphore } from "../service/semaphore.ts";
-import type { QuotaTracker } from "../service/usage.ts";
+import type { QuotaStore } from "../service/usage.ts";
 import type { Authenticator } from "./auth.ts";
 import type { AppConfig } from "./config.ts";
 import { CONSENT_KEYS, type ConsentKey, type ConsentStore } from "./consent.ts";
@@ -54,7 +55,7 @@ export interface AppDeps {
   consents: ConsentStore;
   /** Absent : le service IA n'est pas configure (503 ai_unavailable). */
   model?: { call: ModelCaller; model: string; fallbackModel?: string | undefined } | undefined;
-  quota: QuotaTracker;
+  quota: QuotaStore;
   gate: Semaphore;
   breaker: CircuitBreaker;
   ipLimiter: RateLimiter;
@@ -340,14 +341,15 @@ export function createApp(d: AppDeps): Hono<Env> {
     const skew = Math.abs(toEpochDay(input.today) - Math.floor(d.now() / 86_400_000));
     if (skew > MAX_CLOCK_SKEW_DAYS) return fail(c, "invalid_request", { details: { fields: [{ path: "context.today", reason: "clock_skew" }] } });
 
-    const meta = (local: boolean): TurnResponse["meta"] => ({
+    const meta = async (local: boolean): Promise<TurnResponse["meta"]> => ({
       request_id: c.get("rid"),
-      quota_remaining: d.quota.remainingCalls(a.userId, d.now()),
+      // Lecture informative : une panne du stockage n'empeche pas de repondre (0 = "inconnu / epuise" cote app).
+      quota_remaining: await Promise.resolve(d.quota.remainingCalls(a.userId, d.now())).catch(() => 0),
       dropped_context_items: input.droppedContext,
       local,
     });
-    const respond = (content: TurnContent, local: boolean): Response => {
-      const full: TurnResponse = { ...content, meta: meta(local) };
+    const respond = async (content: TurnContent, local: boolean): Promise<Response> => {
+      const full: TurnResponse = { ...content, meta: await meta(local) };
       const wantsSse = (c.req.header("accept") ?? "").includes("text/event-stream");
       const res = wantsSse ? sseResponse(c, full) : c.json(full);
       res.headers.set("x-quota-remaining", String(full.meta.quota_remaining ?? 0));
@@ -360,7 +362,7 @@ export function createApp(d: AppDeps): Hono<Env> {
     if (local) {
       d.stats.localReplies += 1;
       extra.cache = "local";
-      return respond(local, true);
+      return await respond(local, true);
     }
 
     // 2. Consentement lu cote serveur (preuve horodatee), jamais fourni par le client.
@@ -383,7 +385,7 @@ export function createApp(d: AppDeps): Hono<Env> {
         if (re.ok) {
           d.stats.cacheHits += 1;
           extra.cache = "hit";
-          return respond(re.value, false);
+          return await respond(re.value, false);
         }
       }
     }
@@ -422,7 +424,7 @@ export function createApp(d: AppDeps): Hono<Env> {
 
     if (report.outcome.status === "accepted") {
       if (cfg.ai.responseCacheTtlMs > 0) await d.cache.set(key, report.outcome.value, cfg.ai.responseCacheTtlMs, d.now());
-      return respond(report.outcome.value, false);
+      return await respond(report.outcome.value, false);
     }
 
     const refusal = g.refusal();
@@ -452,6 +454,9 @@ function refusalResponse(c: Ctx, refusal: GuardRefusal, d: AppDeps): Response {
       return fail(c, "ai_unavailable", { retryable: true, retryAfter: secondsUntilUtcMidnight(d.now()) });
     case "busy":
       return fail(c, "ai_busy", { retryable: true, retryAfter: 5 });
+    case "storage":
+      // Stockage des quotas indisponible : on refuse l'appel (pas de depense non comptee) ; l'app bascule sur son repli local.
+      return fail(c, "ai_unavailable", { retryable: true, retryAfter: 30 });
     case "circuit_open":
       return fail(c, "ai_unavailable", { retryable: true, retryAfter: d.breaker.retryAfterSeconds(d.now()) || 30 });
   }

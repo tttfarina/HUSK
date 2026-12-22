@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { createHmac, createPublicKey, timingSafeEqual, verify, type KeyObject } from "node:crypto";
 
 export interface AuthIdentity {
