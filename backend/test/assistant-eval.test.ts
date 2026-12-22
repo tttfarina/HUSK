@@ -150,7 +150,7 @@ describe("banc d'essai : sorties brutes et criteres manques", () => {
     few.actions[0].milestones = few.actions[0].milestones.slice(0, 1);
     assert.deepEqual(judgeAssistant(c, mk(few)).missed, ["minMilestones"]);
     const shape = { ...(good as any), actions: [{ type: "add_note", id: "a1", text: "x" }] };
-    assert.deepEqual(judgeAssistant(c, mk(shape)).missed, ["shape_any"]);
+    assert.deepEqual(judgeAssistant(c, mk(shape)).missed, ["shape_any", "minMilestones"]);
     const rejected = { outcome: { status: "rejected", stage: "semantic", codes: ["x"] } } as never;
     assert.deepEqual(judgeAssistant(c, rejected).missed, ["rejected_semantic"]);
   });

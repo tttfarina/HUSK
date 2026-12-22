@@ -41,7 +41,8 @@ final class TurnRequestBuilderTests: XCTestCase {
         XCTAssertEqual(Set(context.keys), ["today", "local_time", "timezone", "language", "tone"])
         XCTAssertEqual(context["today"] as? String, "2024-03-15")
         XCTAssertEqual(context["local_time"] as? String, "10:00")
-        XCTAssertEqual(context["timezone"] as? String, "UTC")
+        // Apple platforms report the UTC time zone's identifier as "GMT".
+        XCTAssertTrue(["UTC", "GMT"].contains(context["timezone"] as? String ?? ""), "the time zone is sent by name")
         XCTAssertEqual(context["language"] as? String, "fr")
         XCTAssertEqual(context["tone"] as? String, "gentle")
         XCTAssertEqual(object["schema_version"] as? Int, 1)

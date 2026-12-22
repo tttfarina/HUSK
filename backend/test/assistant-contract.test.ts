@@ -174,8 +174,8 @@ import { validateTurnOutput } from "../src/assistant/validate.ts";
 
 describe("prompt version 2", () => {
   it("version, taille maitrisee (court et stable)", () => {
-    assert.equal(ASSISTANT_PROMPT_VERSION, "2");
-    // ~3,5 caracteres par jeton : le prompt reste sous ~1150 jetons (v1 : ~950).
+    assert.equal(ASSISTANT_PROMPT_VERSION, "3");
+    // ~3,5 caracteres par jeton : le prompt reste sous ~1200 jetons (v1 : ~950 ; v2 : 3839 car. ; v3 : ~4170 car.).
     assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 4200, `${ASSISTANT_SYSTEM_PROMPT.length}`);
   });
   it("regles explicites : parent_ref, clarification XOR actions, exemples fr et en", () => {

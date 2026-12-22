@@ -10,7 +10,10 @@ import type { TurnInput } from "../contract/assistant.ts";
  * Cas traites (parent_ref d'un create_subtasks, ref d'un schedule / reschedule) :
  *  1. meme reference a la casse et aux espaces pres ;
  *  2. titre exact (casse, espaces, accents ignores) d'un element du contexte ou d'une tache creee plus tot ;
- *  3. parent inconnu alors qu'exactement UNE tache est creee plus tot dans le tour : c'est son parent
+ *  3. `schedule` dont la ref designe une tache creee dans le meme tour (par son id, ou ref inconnue alors qu'exactement
+ *     UNE tache est creee plus tot, sans date ou avec la meme date) : l'heure du `schedule` est reportee sur cette
+ *     tache et l'action `schedule` est retiree (valeurs du modele, rien d'invente) ;
+ *  4. parent inconnu alors qu'exactement UNE tache est creee plus tot dans le tour : c'est son parent
  *     (typiquement « 1 » ou un id jamais declare).
  * Ne touche jamais a un element termine.
  */
@@ -57,6 +60,7 @@ export function repairModelOutput(raw: unknown, input: TurnInput): { value: unkn
     return id;
   };
 
+  const drop = new Set<number>();
   out.actions.forEach((a, i) => {
     if (!isObj(a)) return;
     if (a.type === "create_task") {
@@ -81,6 +85,19 @@ export function repairModelOutput(raw: unknown, input: TurnInput): { value: unkn
       }
       return;
     }
+    if (a.type === "schedule" && typeof a.ref === "string" && !open.some((x) => x.ref === a.ref) && matchItem(a.ref) === null) {
+      const byId = created.find((c) => c.id === a.ref);
+      const only = created.length === 1 ? created[0]! : null;
+      const t = byId ?? only;
+      const when = typeof a.date === "string" ? a.date : undefined;
+      if (t !== null && when !== undefined && (t.action.date === undefined || t.action.date === null || t.action.date === when)) {
+        t.action.date = when;
+        if (typeof a.start_time === "string") t.action.start_time = a.start_time;
+        drop.add(i);
+        repairs += 1;
+      }
+      return;
+    }
     if ((a.type === "schedule" || a.type === "reschedule") && typeof a.ref === "string") {
       if (open.some((x) => x.ref === a.ref)) return;
       const m = matchItem(a.ref);
@@ -90,5 +107,6 @@ export function repairModelOutput(raw: unknown, input: TurnInput): { value: unkn
       }
     }
   });
+  if (drop.size > 0) out.actions = out.actions.filter((_, i) => !drop.has(i));
   return { value: out, repairs };
 }
