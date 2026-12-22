@@ -60,7 +60,7 @@ public struct IntentResolver: Sendable {
         let container = findContainer(a, core, from: start)
         var candidates: [Candidate] = []
         for (order, intent) in bank.intents.enumerated() {
-            if let candidate = candidate(for: intent, order: order, a, core, start, container) {
+            if let candidate = makeCandidate(for: intent, order: order, a, core, start, container) {
                 candidates.append(candidate)
             }
         }
@@ -408,7 +408,7 @@ public struct IntentResolver: Sendable {
 
     // MARK: Candidates
 
-    private func candidate(
+    private func makeCandidate(
         for intent: BankIntent, order: Int, _ a: Analysis, _ core: [Int], _ start: Int, _ container: Container?
     ) -> Candidate? {
         var best: Candidate?
