@@ -136,7 +136,7 @@ describe("reconnaissance du type d'evenement", () => {
   });
 
   it("texte tres long : seuls les 200 derniers caracteres comptent", () => {
-    assert.equal(recognizer.recognize("blabla ".repeat(100) + "marathon").outcome.kind, "recognized");
+    assert.equal(recognizer.recognize("x".repeat(1000) + " marathon").outcome.kind, "recognized");
     assert.equal(recognizer.recognize("marathon " + "blabla ".repeat(100)).outcome.kind, "none");
   });
 
@@ -304,7 +304,8 @@ describe("generation du programme", () => {
     assert.ok(byId(p, "seller")!.caught_up);
     assert.ok(p.skipped.every((s) => s.reason === "past" || s.reason === "condition"));
     const old = gen("ev.late_parcel", "2026-10-01", "2027-03-03");
-    assert.deepEqual(old.tasks, [], "tout est passe : rien d'obligatoire a rattraper ?");
+    // Tout est passe : seule la derniere etape obligatoire reste, ramenee a aujourd'hui ; l'etape facultative finale est ignoree.
+    assert.deepEqual(old.tasks.map((t) => [t.milestone_id.split(".").pop(), t.date, t.caught_up]), [["refund", "2027-03-03", true]]);
   });
 
   it("annee bissextile", () => {
