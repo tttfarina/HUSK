@@ -13,9 +13,9 @@ enum TestFailure: Error { case unexpected(String) }
 
 /// A goal matcher that needs no bank: a few keywords, each leading to a plan family.
 struct StubGoalMatcher: GoalMatching {
-    func match(_ text: String) -> GoalMatch? {
+    func match(_ text: String) -> IntentCore.GoalMatch? {
         let folded = CompletionText.fold(text)
-        if folded.contains("marathon") { return GoalMatch(completionID: "c.marathon", planFamilyID: "sport_endurance") }
+        if folded.contains("marathon") { return IntentCore.GoalMatch(completionID: "c.marathon", planFamilyID: "sport_endurance") }
         return nil
     }
 }
@@ -77,6 +77,7 @@ final class Conversation {
 
 extension ConversationReply {
     /// The cards of the proposal in the reply, or a test failure.
+    @MainActor
     func cardKinds() -> [ActionCard.Kind] { proposal?.cards.map(\.kind) ?? [] }
 
     var hasQuickAction: Bool {
