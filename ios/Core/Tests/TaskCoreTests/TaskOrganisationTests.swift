@@ -115,16 +115,20 @@ final class TaskOrganisationTests: XCTestCase {
 
     // MARK: Changes
 
-    func testSetQuadrantDropsManualOrderOnlyWhenBoxChanges() throws {
+    func testSetQuadrantKeepsPositionInSameBoxAndGoesLastInNewBox() throws {
         let store = try makeStore()
         let task = try store.createOrganized(title: "x", domain: .work, quadrant: .now)
         try store.applyManualOrder([task])
         XCTAssertEqual(task.manualOrder, 0)
         try store.setQuadrant(task, .now)
         XCTAssertEqual(task.manualOrder, 0)
+        let other = try store.createOrganized(title: "y", domain: .work, quadrant: .later)
         try store.setQuadrant(task, .later)
-        XCTAssertNil(task.manualOrder)
+        XCTAssertEqual(other.manualOrder, 0)
+        XCTAssertEqual(task.manualOrder, 1)
         XCTAssertEqual(task.quadrant, .later)
+        try store.setQuadrant(task, .unclassified)
+        XCTAssertNil(task.manualOrder)
     }
 
     func testSetDomainAwayFromHouseworkClearsRoom() throws {

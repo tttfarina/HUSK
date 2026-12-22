@@ -37,12 +37,28 @@ extension TaskStore {
         return try context.fetch(descriptor).first
     }
 
-    /// Moves a task to another box. The manual position is dropped: the task goes
-    /// to the end of its new box (order of arrival).
+    /// Moves a task to another box, at the end of it. The target box is renumbered
+    /// (0, 1, 2...) in its current display order and the task gets the next number,
+    /// so the result does not depend on creation dates. "Not sorted" keeps no manual
+    /// position (order of arrival).
     public func setQuadrant(_ task: TaskItem, _ quadrant: PriorityQuadrant) throws {
         if task.quadrant != quadrant {
+            if quadrant == .unclassified {
+                task.manualOrder = nil
+            } else {
+                let box = try context.fetch(FetchDescriptor<TaskItem>())
+                    .filter { $0.id != task.id && $0.state != .done && $0.quadrant == quadrant }
+                    .sorted { a, b in
+                        let (oa, ob) = (a.manualOrder ?? Int.max, b.manualOrder ?? Int.max)
+                        if oa != ob { return oa < ob }
+                        if a.createdAt != b.createdAt { return a.createdAt < b.createdAt }
+                        if a.title != b.title { return a.title < b.title }
+                        return a.id.uuidString < b.id.uuidString
+                    }
+                for (index, other) in box.enumerated() { other.manualOrder = index }
+                task.manualOrder = box.count
+            }
             task.quadrant = quadrant
-            task.manualOrder = nil
         }
         task.modifiedAt = now()
         try context.save()
