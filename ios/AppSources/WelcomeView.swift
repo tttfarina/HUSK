@@ -42,6 +42,8 @@ struct WelcomeView: View {
                 switch flow.step {
                 case .introduction:
                     IntroductionStep(profile: flow.profile, onSubmit: { run { try flow.advance() } })
+                case .assistantName:
+                    AssistantNameStep(profile: flow.profile)
                 case .goal:
                     GoalStep(flow: flow, assistant: assistant)
                 case .firstAction:
@@ -104,6 +106,14 @@ struct WelcomeView: View {
         case .introduction:
             VStack(spacing: 8) { continueButton }
                 .padding()
+        case .assistantName:
+            VStack(spacing: 8) {
+                continueButton
+                Button { run { try flow.skipAssistantName() } } label: {
+                    Text("welcome.assistantName.skip").frame(minHeight: 44)
+                }
+            }
+            .padding()
         case .goal:
             VStack(spacing: 8) {
                 continueButton
@@ -226,6 +236,28 @@ private struct IntroductionStep: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
+            }
+            .padding()
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+// MARK: Assistant name
+
+private struct AssistantNameStep: View {
+    let profile: Profile
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("welcome.assistantName.title")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text("welcome.assistantName.hint")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                AssistantNameEditor(profile: profile)
             }
             .padding()
         }

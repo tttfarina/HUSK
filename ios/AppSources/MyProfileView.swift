@@ -17,6 +17,13 @@ struct MyProfileView: View {
                     Text("welcome.profile.hint")
                         .font(.callout)
                 }
+                Section {
+                    AssistantNameEditor(profile: session.profile)
+                } header: {
+                    Text("profile.assistantName.title")
+                } footer: {
+                    Text("profile.assistantName.footer")
+                }
                 if let goal = session.profile.welcomeGoalText {
                     Section {
                         Text("welcome.goal.profile.value \(goal)")
