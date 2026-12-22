@@ -5,8 +5,9 @@ import SwiftData
 /// Every method validates first, then mutates: a refused input leaves data unchanged.
 @MainActor
 public final class TaskStore {
-    private let context: ModelContext
-    private let now: () -> Date
+    // Internal (not private) so extensions in other files of this module can reuse them.
+    let context: ModelContext
+    let now: () -> Date
 
     public init(context: ModelContext, now: @escaping () -> Date = Date.init) {
         self.context = context

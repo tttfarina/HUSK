@@ -76,11 +76,50 @@ public final class NoteStore {
         return note
     }
 
-    /// Creates a task from the note, then removes the note (provisional decision:
-    /// no archive). If task creation fails, the note is kept.
+    /// Creates a task from the note, then archives the note (it is not deleted: it stays
+    /// in the archives and can be restored). If task creation fails, the note is kept as is.
     public func convertToTask(_ note: Note, using creator: TaskCreating) throws {
         try creator.createTask(title: note.text)
-        context.delete(note)
+        try archive(note)
+    }
+
+    // MARK: Archive
+
+    /// Finds a note by id (nil if it no longer exists).
+    public func note(id: UUID) throws -> Note? {
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate<Note> { $0.id == id })
+        return try context.fetch(descriptor).first
+    }
+
+    /// Takes the note out of the inbox without deleting it.
+    public func archive(_ note: Note) throws {
+        guard note.state != .archived else { return }
+        let date = now()
+        note.state = .archived
+        note.archivedAt = date
         try context.save()
+    }
+
+    /// Puts an archived note back in the inbox, with its original dates.
+    public func unarchive(_ note: Note) throws {
+        guard note.state == .archived else { return }
+        note.state = .toSort
+        note.archivedAt = nil
+        try context.save()
+    }
+
+    /// Archived notes, most recently archived first.
+    public func archivedNotes() throws -> [Note] {
+        let archived = NoteState.archived.rawValue
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate<Note> { $0.stateRaw == archived })
+        return try context.fetch(descriptor).sorted {
+            ($0.archivedAt ?? $0.modifiedAt) > ($1.archivedAt ?? $1.modifiedAt)
+        }
+    }
+
+    /// Number of notes waiting in the inbox.
+    public func inboxCount() throws -> Int {
+        let toSort = NoteState.toSort.rawValue
+        return try context.fetchCount(FetchDescriptor<Note>(predicate: #Predicate<Note> { $0.stateRaw == toSort }))
     }
 }

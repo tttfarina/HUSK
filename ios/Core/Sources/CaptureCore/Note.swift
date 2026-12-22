@@ -4,7 +4,10 @@ import SwiftData
 /// Lifecycle of a captured note.
 public enum NoteState: String, Codable, Sendable {
     case toSort
+    /// Legacy value, kept so old data still decodes. A sorted note is now `archived`.
     case convertedToTask
+    /// Sorted (turned into a task or shopping item): out of the inbox, restorable, never lost.
+    case archived
 }
 
 /// A raw thought captured quickly. Only the text matters.
@@ -16,6 +19,8 @@ public final class Note {
     public var modifiedAt: Date
     /// Stored as a raw string so fetch predicates stay simple.
     public var stateRaw: String
+    /// When the note was archived. Optional so existing stores migrate without any change.
+    public var archivedAt: Date?
 
     public var state: NoteState {
         get { NoteState(rawValue: stateRaw) ?? .toSort }
@@ -34,6 +39,7 @@ public final class Note {
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt ?? createdAt
         self.stateRaw = state.rawValue
+        self.archivedAt = nil
     }
 }
 

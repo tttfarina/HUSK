@@ -30,6 +30,15 @@ public final class TaskItem {
     public var blockColorRaw: String?
     /// "To replan": the person chose "not today". Nil is read as false.
     public var needsReplanningFlag: Bool?
+    // Organisation fields (domain, priority square). Optional for the same reason: nil = not set.
+    /// Raw value of `TaskDomain`. Nil is read as `.other`.
+    public var domainRaw: String?
+    /// Raw value of `PriorityQuadrant`. Nil is read as `.unclassified`.
+    public var quadrantRaw: String?
+    /// Raw value of `HouseRoom`, housework only. Nil = no room.
+    public var roomRaw: String?
+    /// Manual position inside the quadrant. Nil = not moved by hand (order of creation).
+    public var manualOrder: Int?
     /// Order is not guaranteed by SwiftData: use `orderedSteps`.
     @Relationship(deleteRule: .cascade, inverse: \TaskStep.task)
     public var steps: [TaskStep] = []
@@ -44,6 +53,21 @@ public final class TaskItem {
     }
 
     public var needsReplanning: Bool { needsReplanningFlag ?? false }
+
+    public var domain: TaskDomain {
+        get { domainRaw.flatMap(TaskDomain.init(rawValue:)) ?? .other }
+        set { domainRaw = newValue.rawValue }
+    }
+
+    public var quadrant: PriorityQuadrant {
+        get { quadrantRaw.flatMap(PriorityQuadrant.init(rawValue:)) ?? .unclassified }
+        set { quadrantRaw = newValue == .unclassified ? nil : newValue.rawValue }
+    }
+
+    public var room: HouseRoom? {
+        get { roomRaw.flatMap(HouseRoom.init(rawValue:)) }
+        set { roomRaw = newValue?.rawValue }
+    }
 
     public var completedStepCount: Int { steps.filter(\.isDone).count }
 
@@ -67,6 +91,10 @@ public final class TaskItem {
         self.blockIconRaw = nil
         self.blockColorRaw = nil
         self.needsReplanningFlag = nil
+        self.domainRaw = nil
+        self.quadrantRaw = nil
+        self.roomRaw = nil
+        self.manualOrder = nil
     }
 }
 
