@@ -11,6 +11,8 @@ struct ChatBubble: View {
     let accessibilityText: String
     var animated = false
     var endsGroup = true
+    /// The sentence came from the online assistant: a small cloud and "Online" under it (never colour alone).
+    var isOnline = false
 
     /// Room kept on the side opposite to the bubble, so long sentences never reach the other edge.
     private static let sideRoom: CGFloat = 48
@@ -33,7 +35,17 @@ struct ChatBubble: View {
     var body: some View {
         HStack(spacing: 0) {
             if role == .user { Spacer(minLength: Self.sideRoom) }
-            bubble
+            VStack(alignment: .leading, spacing: DSSpace.xs) {
+                bubble
+                if isOnline {
+                    // Spoken as part of the bubble (the screen adds "online answer" to its label).
+                    Label("chat.online.badge", systemImage: "cloud")
+                        .font(DSFont.caption)
+                        .foregroundStyle(DSColor.textSecondary)
+                        .padding(.leading, DSSpace.s)
+                        .accessibilityHidden(true)
+                }
+            }
             if role == .assistant { Spacer(minLength: Self.sideRoom) }
         }
     }

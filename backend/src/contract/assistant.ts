@@ -1,0 +1,310 @@
+import { z } from "zod";
+import { parseCivil } from "../events/dates.ts";
+import { containsEmail } from "./request.ts";
+import { containsPhoneNumber, forbiddenContent, hasUnsafeChars, singleLine, tidyText } from "./content-filter.ts";
+
+/** Version du contrat de l'assistant (requete et reponse). Incrementee a chaque changement incompatible. */
+export const ASSISTANT_SCHEMA_VERSION = 1;
+export const SUPPORTED_ASSISTANT_SCHEMA_VERSIONS = [1] as const;
+
+// ---------- Bornes ----------
+export const MAX_MESSAGE_CHARS = 1000;
+/** Elements de contexte acceptes en entree / reellement transmis au modele (minimisation et cout). */
+export const MAX_ITEMS_ACCEPTED = 10;
+export const MAX_ITEMS_SENT = 5;
+export const MAX_ITEM_TITLE_ACCEPTED = 200;
+export const MAX_ITEM_TITLE_SENT = 60;
+export const MAX_HISTORY_ACCEPTED = 8;
+export const MAX_HISTORY_SENT = 4;
+export const MAX_HISTORY_TEXT_ACCEPTED = 600;
+export const MAX_HISTORY_TEXT_SENT = 300;
+
+export const MAX_TITLE = 80;
+export const MAX_REPLY = 600;
+export const MAX_ACTIONS = 8;
+export const MAX_SUBTASKS = 12;
+export const MAX_MILESTONES = 12;
+export const MAX_SHOPPING_ITEMS = 20;
+export const MAX_SHOPPING_NAME = 60;
+export const MAX_NOTE = 300;
+export const MAX_REASON = 120;
+export const MAX_CHOICES = 4;
+export const MIN_CHOICES = 2;
+export const MAX_QUESTION = 200;
+export const MAX_CHOICE_LABEL = 40;
+export const MIN_MINUTES = 5;
+export const MAX_MINUTES = 480;
+/** Fenetre de dates : d'aujourd'hui a deux ans. */
+export const WINDOW_DAYS = 730;
+/** Un jalon peut tomber au plus ce nombre de jours apres la date de l'evenement (remerciements, bilan). */
+export const MAX_AFTER_EVENT_DAYS = 14;
+export const MAX_NEW_TASKS_TOTAL = 40;
+/** Charge maximale par jour (minutes), taches existantes comprises. */
+export const MAX_MINUTES_PER_DAY = 600;
+/** Ecart maximal (jours) entre `today` du client et la date du serveur (UTC). */
+export const MAX_CLOCK_SKEW_DAYS = 2;
+
+export const TONES = ["gentle", "neutral", "motivating"] as const;
+export const LANGUAGES = ["fr", "en"] as const;
+export const ACTION_TYPES = [
+  "create_task",
+  "create_subtasks",
+  "create_event_plan",
+  "schedule",
+  "reschedule",
+  "add_shopping",
+  "add_note",
+] as const;
+export type ActionType = (typeof ACTION_TYPES)[number];
+export const EVENT_KINDS = ["moving", "birthday", "trip", "race", "appointment", "party", "exam", "work", "other"] as const;
+
+// ---------- Briques communes ----------
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((s) => parseCivil(s) !== null, "bad_date");
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const refSchema = z.string().regex(/^[A-Za-z0-9_-]{1,24}$/);
+const actionId = z.string().regex(/^[a-z][a-z0-9_]{0,15}$/);
+
+// ---------- Requete ----------
+const itemSchema = z.strictObject({
+  ref: refSchema,
+  kind: z.enum(["task", "event"]),
+  title: z.string().min(1).max(MAX_ITEM_TITLE_ACCEPTED),
+  date: isoDate.optional(),
+  start_time: hhmm.optional(),
+  duration_minutes: z.number().int().min(1).max(1440).optional(),
+  done: z.boolean().optional(),
+});
+
+const contextSchema = z.strictObject({
+  /** Date locale de la personne (le client la fournit ; le serveur verifie l'ecart avec sa propre date). */
+  today: isoDate,
+  local_time: hhmm.optional(),
+  timezone: z.string().min(1).max(64),
+  language: z.enum(LANGUAGES),
+  tone: z.enum(TONES).optional(),
+  items: z.array(itemSchema).max(MAX_ITEMS_ACCEPTED).optional(),
+});
+
+const historySchema = z.strictObject({
+  role: z.enum(["user", "assistant"]),
+  text: z.string().min(1).max(MAX_HISTORY_TEXT_ACCEPTED),
+});
+
+export const turnRequestSchema = z
+  .strictObject({
+    schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
+    message: z.string().trim().min(1).max(MAX_MESSAGE_CHARS, { abort: true }),
+    context: contextSchema,
+    history: z.array(historySchema).max(MAX_HISTORY_ACCEPTED).optional(),
+  })
+  .superRefine((r, ctx) => {
+    if (hasUnsafeChars(r.message)) ctx.addIssue({ code: "custom", path: ["message"], message: "invalid_characters" });
+    else if (containsEmail(r.message) || containsPhoneNumber(r.message)) {
+      ctx.addIssue({ code: "custom", path: ["message"], message: "contains_personal_identifier" });
+    }
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: r.context.timezone });
+    } catch {
+      ctx.addIssue({ code: "custom", path: ["context", "timezone"], message: "bad_timezone" });
+    }
+    const refs = new Set<string>();
+    for (const it of r.context.items ?? []) {
+      if (refs.has(it.ref)) ctx.addIssue({ code: "custom", path: ["context", "items"], message: "duplicate_ref" });
+      refs.add(it.ref);
+    }
+  });
+export type TurnRequest = z.infer<typeof turnRequestSchema>;
+
+export interface TurnItem {
+  ref: string;
+  kind: "task" | "event";
+  title: string;
+  date?: string;
+  start_time?: string;
+  duration_minutes?: number;
+  done: boolean;
+}
+
+/** Requete minimisee : c'est cette forme, et seulement elle, qui est utilisee pour le prompt et la validation. */
+export interface TurnInput {
+  message: string;
+  today: string;
+  local_time?: string;
+  timezone: string;
+  language: "fr" | "en";
+  tone: "gentle" | "neutral" | "motivating";
+  items: TurnItem[];
+  history: { role: "user" | "assistant"; text: string }[];
+  /** Nombre d'elements de contexte ecartes (contenu interdit ou au-dela du plafond transmis). */
+  droppedContext: number;
+}
+
+const truncate = (s: string, n: number): string => {
+  const chars = [...s];
+  return chars.length <= n ? s : chars.slice(0, n).join("").trimEnd();
+};
+
+/**
+ * Minimisation : retire les elements et tours d'historique qui contiennent un lien, un e-mail ou un numero,
+ * garde les 5 elements les plus utiles (non termines d'abord) et les 4 derniers tours, tronque les textes.
+ */
+export function normalizeTurnRequest(r: TurnRequest): TurnInput {
+  const rawItems = r.context.items ?? [];
+  const clean = rawItems.filter((i) => forbiddenContent(i.title) === null);
+  const ordered = [...clean.filter((i) => i.done !== true), ...clean.filter((i) => i.done === true)];
+  const items: TurnItem[] = ordered.slice(0, MAX_ITEMS_SENT).map((i) => ({
+    ref: i.ref,
+    kind: i.kind,
+    title: truncate(singleLine(i.title), MAX_ITEM_TITLE_SENT),
+    ...(i.date !== undefined ? { date: i.date } : {}),
+    ...(i.start_time !== undefined ? { start_time: i.start_time } : {}),
+    ...(i.duration_minutes !== undefined ? { duration_minutes: i.duration_minutes } : {}),
+    done: i.done === true,
+  }));
+  const history = (r.history ?? [])
+    .filter((h) => forbiddenContent(h.text) === null)
+    .slice(-MAX_HISTORY_SENT)
+    .map((h) => ({ role: h.role, text: truncate(singleLine(h.text), MAX_HISTORY_TEXT_SENT) }));
+  return {
+    message: tidyText(r.message),
+    today: r.context.today,
+    ...(r.context.local_time !== undefined ? { local_time: r.context.local_time } : {}),
+    timezone: r.context.timezone,
+    language: r.context.language,
+    tone: r.context.tone ?? "neutral",
+    items,
+    history,
+    droppedContext: rawItems.length - items.length,
+  };
+}
+
+// ---------- Sortie du modele / reponse ----------
+function build(lenient: boolean) {
+  // Cote modele on tolere `null` pour un champ absent ; cote reponse, le champ est simplement absent.
+  const o = <T extends z.ZodType>(s: T) => (lenient ? s.nullish() : s.optional());
+  const title = z.string().trim().min(1).max(MAX_TITLE);
+  const minutes = z.number().int().min(MIN_MINUTES).max(MAX_MINUTES);
+  const sub = z.strictObject({ title, duration_minutes: minutes });
+  const milestone = z.strictObject({
+    title,
+    date: isoDate,
+    duration_minutes: minutes,
+    subtasks: o(z.array(sub).max(MAX_SUBTASKS)),
+  });
+  const action = z.discriminatedUnion("type", [
+    z.strictObject({
+      type: z.literal("create_task"),
+      id: o(actionId),
+      title,
+      date: o(isoDate),
+      start_time: o(hhmm),
+      duration_minutes: minutes,
+    }),
+    z.strictObject({
+      type: z.literal("create_subtasks"),
+      id: o(actionId),
+      parent_ref: refSchema,
+      subtasks: z.array(sub).min(1).max(MAX_SUBTASKS),
+    }),
+    z.strictObject({
+      type: z.literal("create_event_plan"),
+      id: o(actionId),
+      title,
+      event_kind: z.enum(EVENT_KINDS),
+      event_date: isoDate,
+      event_start_time: o(hhmm),
+      milestones: z.array(milestone).min(1).max(MAX_MILESTONES),
+    }),
+    z.strictObject({
+      type: z.literal("schedule"),
+      id: o(actionId),
+      ref: refSchema,
+      date: isoDate,
+      start_time: o(hhmm),
+      duration_minutes: o(minutes),
+    }),
+    z.strictObject({
+      type: z.literal("reschedule"),
+      id: o(actionId),
+      ref: refSchema,
+      new_date: isoDate,
+      new_start_time: o(hhmm),
+      reason: z.string().trim().min(1).max(MAX_REASON),
+    }),
+    z.strictObject({
+      type: z.literal("add_shopping"),
+      id: o(actionId),
+      items: z.array(z.strictObject({ name: z.string().trim().min(1).max(MAX_SHOPPING_NAME) })).min(1).max(MAX_SHOPPING_ITEMS),
+    }),
+    z.strictObject({
+      type: z.literal("add_note"),
+      id: o(actionId),
+      text: z.string().trim().min(1).max(MAX_NOTE),
+    }),
+  ]);
+  const clarification = z.strictObject({
+    question: z.string().trim().min(1).max(MAX_QUESTION),
+    choices: z
+      .array(
+        z.strictObject({
+          id: z.string().regex(/^[a-z0-9_]{1,16}$/),
+          label: z.string().trim().min(1).max(MAX_CHOICE_LABEL),
+        }),
+      )
+      .min(MIN_CHOICES)
+      .max(MAX_CHOICES),
+  });
+  const output = z.strictObject({
+    schema_version: z.literal(ASSISTANT_SCHEMA_VERSION),
+    reply: z.string().trim().min(1).max(MAX_REPLY),
+    actions: z.array(action).max(MAX_ACTIONS),
+    clarification: lenient ? clarification.nullish() : clarification.nullable(),
+  });
+  return { action, output };
+}
+
+/** Sortie attendue du modele (strict : champ inconnu = rejet). */
+export const modelOutputSchema = build(true).output;
+/** Forme de la partie « contenu » de la reponse HTTP (sans meta). */
+export const turnContentSchema = build(false).output;
+export type TurnContent = z.infer<typeof turnContentSchema>;
+export type TurnAction = TurnContent["actions"][number];
+export type Clarification = NonNullable<TurnContent["clarification"]>;
+
+export interface TurnMeta {
+  request_id: string;
+  /** Appels IA restants aujourd'hui pour cette installation (null si inconnu). */
+  quota_remaining: number | null;
+  dropped_context_items: number;
+  /** true : reponse de bienvenue/remerciement locale, aucun appel IA. */
+  local: boolean;
+}
+export type TurnResponse = TurnContent & { meta: TurnMeta };
+
+/** Schema JSON de la sortie, pour `response_format` (genere depuis le schema Zod : source unique). */
+export function modelOutputJsonSchema(): Record<string, unknown> {
+  const s = z.toJSONSchema(modelOutputSchema, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+  delete s.$schema;
+  return s;
+}
+
+// ---------- Erreurs ----------
+export const ASSISTANT_ERROR_CODES = [
+  "invalid_request",
+  "unauthorized",
+  "consent_required",
+  "not_found",
+  "payload_too_large",
+  "unsupported_schema_version",
+  "quota_exceeded",
+  "rate_limited",
+  "ai_unavailable",
+  "ai_busy",
+  "ai_timeout",
+  "ai_invalid_response",
+  "internal_error",
+] as const;
+export type AssistantErrorCode = (typeof ASSISTANT_ERROR_CODES)[number];

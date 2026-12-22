@@ -85,9 +85,12 @@ struct AppStorage {
         // A task that becomes done counts for the day (the growth counter). Nothing else is read from the task.
         let progress = ProgressServices(context: container.mainContext)
         taskStore.onTaskCompleted = { _ in progress.record(.taskCompleted) }
+        // The online assistant: configured from the build, asked only after the person's consent.
+        let online = OnlineServices()
         let assistant = AssistantSession(
             name: profileSession.profile.assistantName, look: profileSession.profile.assistantLook,
-            taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store, adaptation: adaptation)
+            taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store, adaptation: adaptation,
+            online: online)
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
             plannerModel: plannerModel, profileSession: profileSession, organizer: organizer,
@@ -160,6 +163,9 @@ struct RootView: View {
         }
         .onChange(of: profileSession.profile.assistantLook) { _, newValue in
             assistant?.updateLook(newValue)
+        }
+        .onChange(of: profileSession.profile.displayName) { _, newValue in
+            assistant?.personalNames = [newValue]
         }
         .onChange(of: plannerRange) { _, newValue in assistant?.timeline = newValue }
         .onChange(of: scenePhase) { _, phase in
@@ -271,6 +277,8 @@ struct RootView: View {
 
     private func connectAssistant() {
         assistant?.timeline = plannerRange
+        // The person's name never goes online: sentences that contain it stay on the phone.
+        assistant?.personalNames = [profileSession.profile.displayName]
         assistant?.onDataChanged = { reloadAll() }
         assistant?.onApproved = { progress.record(.planningDone) }
         assistant?.onRoute = { route in handle(route) }

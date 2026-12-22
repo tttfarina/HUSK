@@ -35,7 +35,16 @@ public final class LocalResponder: ConversationResponder {
         guard !trimmed.isEmpty else { return ConversationReply(parts: []) }
         if let parsed = FollowUpParser.parse(
             trimmed, resolver: engine.resolver, hasPending: context.pendingProposal != nil) {
-            return reply(forParse: parsed, context: context)
+            var result = reply(forParse: parsed, context: context)
+            // "Also add bread" is a new request; every other follow-up is about a card the local side knows.
+            if case .addMore = parsed {} else { result.isLocalShortcut = true }
+            return result
+        }
+        // A greeting or a thanks: a short sentence, no card, nothing to ask a server.
+        if engine.resolver.isCourtesyOnly(trimmed) {
+            var result = say(.courtesy, context)
+            result.isLocalShortcut = true
+            return result
         }
         return request(trimmed, context: context, preferShopping: false)
     }
@@ -186,10 +195,15 @@ public final class LocalResponder: ConversationResponder {
         case .proposal(let proposal):
             return proposalReply(proposal, context: context, isUncertain: false)
         case .route(let route):
+            // Opening a screen or starting a quick action is exact and free locally. A plan for a goal is the one route
+            // the online assistant can do better (dated steps), so it is not a shortcut.
+            var isPlan = false
+            if case .createPlan = route { isPlan = true }
             if case .quickAction(let kind, let minutes) = route {
-                return ConversationReply(parts: [.quickAction(kind, minutes: minutes)])
+                return ConversationReply(parts: [.quickAction(kind, minutes: minutes)], isLocalShortcut: true)
             }
-            return ConversationReply(parts: [.text(sentence(.routeOpen, context)), .route(route)])
+            return ConversationReply(
+                parts: [.text(sentence(.routeOpen, context)), .route(route)], isLocalShortcut: !isPlan)
         case .clarification(let question):
             let replies = question.options.enumerated().map { index, option in
                 QuickReply(id: "option\(index)", label: .catalogKey(option.labelKey), action: .choose(option))
@@ -205,7 +219,7 @@ public final class LocalResponder: ConversationResponder {
             return say(SentenceID.forInfoKey(key), context)
         case .aboutAssistant:
             // The honest answer is fixed and never varied by tone.
-            return ConversationReply(parts: [.text(AssistantHonesty.text(language: context.language))])
+            return ConversationReply(parts: [.text(AssistantHonesty.text(language: context.language))], isLocalShortcut: true)
         }
     }
 

@@ -51,8 +51,27 @@ targets:
         product: ProgressCore
       - package: Core
         product: ConversationCore
+    # Online assistant: the build settings below are copied into Info.plist and read by the app (OnlineConfiguration).
+    # Nothing secret is written here. The public key stays empty in the repository: the online assistant is then
+    # "not configured" and the app answers locally. Fill it for your own build only, on the command line
+    # (xcodebuild HUSK_SUPABASE_PUBLISHABLE_KEY=...) or in a local copy of this file that you do not commit.
+    info:
+      path: Generated/Info.plist
+      properties:
+        HUSKSupabaseURL: "$(HUSK_SUPABASE_URL)"
+        HUSKSupabasePublishableKey: "$(HUSK_SUPABASE_PUBLISHABLE_KEY)"
+        HUSKAPIBaseURL: "$(HUSK_API_BASE_URL)"
+        HUSKPolicyVersion: "$(HUSK_POLICY_VERSION)"
     settings:
       base:
+        # Supabase project (address only, not secret). Empty = online assistant switched off.
+        HUSK_SUPABASE_URL: "https://ckueytzhojbvjxmwnqjh.supabase.co"
+        # Publishable (public) key of the project: leave empty in the repository.
+        HUSK_SUPABASE_PUBLISHABLE_KEY: ""
+        # Optional: base of the API. Empty = <HUSK_SUPABASE_URL>/functions/v1/api
+        HUSK_API_BASE_URL: ""
+        # Version of the privacy text shown at consent time: must be accepted by the server.
+        HUSK_POLICY_VERSION: "2026-12-01"
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk
         PRODUCT_NAME: HUSK
         MARKETING_VERSION: "0.1.0"

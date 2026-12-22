@@ -102,8 +102,11 @@ let package = Package(
         .target(name: "ProgressCore", dependencies: ["ProfileCore", "OnboardingCore"]),
         .testTarget(name: "ProgressCoreTests", dependencies: ["ProgressCore", "ProfileCore", "OnboardingCore"]),
         // ConversationCore: the assistant as a conversation (messages, thread, replies, local responder, router,
-        // fixed sentence banks by tone). No UI API and NO network call: the router tries the local responder first and
-        // its online fallback is disabled (a future remote responder would sit behind consent, account and quotas).
+        // fixed sentence banks by tone). No UI API. The local side needs no network. The "Online" folder holds the
+        // online assistant: the contract of POST /v1/assistant/turn (strict decoding), the filter of personal data, the
+        // minimal context, the conversion of actions into cards to approve, the anonymous session (Keychain), the
+        // consent and the gate. Network access is a small `OnlineTransport` (URLSession, no third-party library), so
+        // every test uses a fake one. The router asks it only after consent and falls back to the local responder.
         // The sentences are the "Banks/conversation.json" resource (edited here for now, like the intent bank).
         .target(
             name: "ConversationCore",

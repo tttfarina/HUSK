@@ -38,6 +38,14 @@ public enum SentenceID: String, CaseIterable, Sendable {
     case followupCannot = "followup.cannot"
     case followupOutOfRange = "followup.outOfRange"
     case followupUseButton = "followup.useButton"
+    /// A greeting or a thanks, answered locally.
+    case courtesy = "courtesy"
+    /// The online assistant could not be reached or did not answer well: the local answer follows.
+    case onlineUnavailable = "online.unavailable"
+    /// The online allowance of the day (or minute) is used up: the local answer follows.
+    case onlineQuota = "online.quota"
+    /// The sentence stays on the phone because it holds something personal.
+    case onlinePrivate = "online.private"
 
     /// The sentence that goes with the intro key of a proposal ("assistant.proposal.addTask").
     public static func forProposalIntro(_ introKey: String) -> SentenceID {

@@ -95,6 +95,41 @@ extension TaskStore {
         try context.save()
     }
 
+    /// Plans a task on a day and sets or clears its start time (a block of the day planner when both are set).
+    /// Validates the start first: a refused input leaves the task unchanged. Clears "to replan". Used by the
+    /// assistant to move a task, and to put it back with the previous values.
+    public func setSchedule(_ task: TaskItem, plannedDate: Date?, startMinute: Int?, minutes: Int? = nil) throws {
+        if let startMinute, !(0..<1440).contains(startMinute) { throw TaskError.invalidStart }
+        let validMinutes = try minutes.map { try TaskValidation.validatedMinutes($0) }
+        task.plannedDate = plannedDate
+        task.startMinuteOfDay = plannedDate == nil ? nil : startMinute
+        if let validMinutes { task.estimatedMinutes = validMinutes }
+        task.needsReplanningFlag = nil
+        task.modifiedAt = now()
+        try context.save()
+    }
+
+    /// Adds steps at the end of a task and returns the new steps' ids (for an undo). Blank titles are dropped.
+    @discardableResult
+    public func appendSteps(_ task: TaskItem, titles: [String]) throws -> [UUID] {
+        let existing = task.orderedSteps.map { StepDraft(id: $0.id, title: $0.title, isDone: $0.isDone) }
+        let added = titles.map { StepDraft(title: $0) }
+        let valid = try TaskValidation.validatedSteps(existing + added)
+        let before = Set(task.steps.map(\.id))
+        try update(
+            task, title: task.title, estimatedMinutes: task.estimatedMinutes, plannedDate: task.plannedDate, steps: valid)
+        return task.steps.map(\.id).filter { !before.contains($0) }
+    }
+
+    /// Removes steps by id (used to undo `appendSteps`). Unknown ids are ignored.
+    public func removeSteps(_ task: TaskItem, ids: [UUID]) throws {
+        let remove = Set(ids)
+        let kept = task.orderedSteps.filter { !remove.contains($0.id) }
+            .map { StepDraft(id: $0.id, title: $0.title, isDone: $0.isDone) }
+        try update(
+            task, title: task.title, estimatedMinutes: task.estimatedMinutes, plannedDate: task.plannedDate, steps: kept)
+    }
+
     /// Sets or clears the planned day (keeps its other fields). Used to put a task back where it was.
     public func setPlannedDate(_ task: TaskItem, _ date: Date?) throws {
         task.plannedDate = date

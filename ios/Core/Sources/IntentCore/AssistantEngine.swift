@@ -37,6 +37,8 @@ public final class AssistantEngine {
         case removeShoppingItems(added: [UUID], revived: [UUID])
         case deleteNote(UUID)
         case restorePlannedDate(taskID: UUID, previous: Date?)
+        case restoreSchedule(taskID: UUID, date: Date?, startMinute: Int?, minutes: Int)
+        case removeSteps(taskID: UUID, ids: [UUID])
     }
 
     private struct Batch {
@@ -192,6 +194,15 @@ public final class AssistantEngine {
         ActionCard(id: makeID(), kind: kind, title: title, quantity: quantity, minutes: minutes, day: day, taskID: taskID)
     }
 
+    /// A proposal built by another responder (the online assistant) from cards it made: same states, same approval,
+    /// same undo as every other proposal.
+    public func makeProposal(introKey: String, cards: [ActionCard]) -> Proposal {
+        proposal(introKey, cards)
+    }
+
+    /// A new identifier for a card built outside the engine.
+    public func newCardID() -> UUID { makeID() }
+
     private func proposal(_ introKey: String, _ cards: [ActionCard]) -> Proposal {
         Proposal(id: makeID(), introKey: introKey, cards: cards)
     }
@@ -242,10 +253,20 @@ public final class AssistantEngine {
     private func apply(_ card: ActionCard) throws -> UndoStep? {
         switch card.kind {
         case .createTask:
-            let planned = card.day.map { $0.date(from: now(), calendar: calendar) }
+            var planned = card.exactDay ?? card.day.map { $0.date(from: now(), calendar: calendar) }
+            // A start time needs a day: without one, the block is for today.
+            if planned == nil, card.startMinute != nil { planned = calendar.startOfDay(for: now()) }
             let task = try taskStore.createOrganized(
                 title: card.title, domain: .other,
                 estimatedMinutes: card.minutes ?? TaskLimits.defaultMinutes, plannedDate: planned)
+            do {
+                if !card.steps.isEmpty { try taskStore.appendSteps(task, titles: card.steps) }
+                if let start = card.startMinute { try taskStore.setSchedule(task, plannedDate: planned, startMinute: start) }
+            } catch {
+                // A task half built is never left behind.
+                try? taskStore.delete(task)
+                throw error
+            }
             return .deleteTask(task.id)
         case .addShoppingItem:
             let result = try shoppingStore.add(text: TaskValidation.collapsingWhitespace(card.title))
@@ -260,12 +281,31 @@ public final class AssistantEngine {
             guard let note = try noteStore.add(card.title) else { throw TaskError.emptyTitle }
             return .deleteNote(note.id)
         case .planTask:
-            guard let id = card.taskID, let day = card.day, let task = try taskStore.task(id: id) else {
+            guard let id = card.taskID, let task = try taskStore.task(id: id) else { throw TaskError.emptyTitle }
+            let target: Date
+            if let exact = card.exactDay {
+                target = exact
+            } else if let day = card.day {
+                target = day.date(from: now(), calendar: calendar)
+            } else {
                 throw TaskError.emptyTitle
             }
             let previous = task.plannedDate
-            try taskStore.plan(task, on: day.date(from: now(), calendar: calendar))
-            return .restorePlannedDate(taskID: id, previous: previous)
+            // Day only: the task keeps its other fields (a block keeps its time), as before.
+            guard card.startMinute != nil || card.minutes != nil else {
+                try taskStore.plan(task, on: target)
+                return .restorePlannedDate(taskID: id, previous: previous)
+            }
+            let before = UndoStep.restoreSchedule(
+                taskID: id, date: previous, startMinute: task.startMinuteOfDay, minutes: task.estimatedMinutes)
+            try taskStore.setSchedule(
+                task, plannedDate: target, startMinute: card.startMinute ?? task.startMinuteOfDay, minutes: card.minutes)
+            return before
+        case .addSteps:
+            guard let id = card.taskID, let task = try taskStore.task(id: id) else { throw TaskError.emptyTitle }
+            let added = try taskStore.appendSteps(task, titles: card.steps)
+            guard !added.isEmpty else { return nil }
+            return .removeSteps(taskID: id, ids: added)
         }
     }
 
@@ -299,6 +339,12 @@ public final class AssistantEngine {
             if let note = try noteStore.note(id: id) { _ = try noteStore.delete(note) }
         case .restorePlannedDate(let id, let previous):
             if let task = try taskStore.task(id: id) { try taskStore.setPlannedDate(task, previous) }
+        case .restoreSchedule(let id, let date, let startMinute, let minutes):
+            if let task = try taskStore.task(id: id) {
+                try taskStore.setSchedule(task, plannedDate: date, startMinute: startMinute, minutes: minutes)
+            }
+        case .removeSteps(let id, let ids):
+            if let task = try taskStore.task(id: id) { try taskStore.removeSteps(task, ids: ids) }
         }
     }
 }

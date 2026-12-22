@@ -109,7 +109,7 @@ public struct ConversationReply {
 
     public enum Source: Equatable, Sendable {
         case local
-        /// Answered by an online service (not available in this version: the router never calls one).
+        /// Answered by the online assistant (after consent, through our server). Shown with a discreet indicator.
         case online
     }
 
@@ -119,12 +119,19 @@ public struct ConversationReply {
     public var isUncertain: Bool
     /// The reply asks a closed question (counts for the limit of questions in a row).
     public var asksPrecision: Bool
+    /// The local answer is obviously enough and cheap (a greeting, a thanks, a follow-up on a card, a screen to open):
+    /// the router keeps it and never asks the online assistant, which saves a call.
+    public var isLocalShortcut: Bool
 
-    public init(parts: [Part], source: Source = .local, isUncertain: Bool = false, asksPrecision: Bool = false) {
+    public init(
+        parts: [Part], source: Source = .local, isUncertain: Bool = false, asksPrecision: Bool = false,
+        isLocalShortcut: Bool = false
+    ) {
         self.parts = parts
         self.source = source
         self.isUncertain = isUncertain
         self.asksPrecision = asksPrecision
+        self.isLocalShortcut = isLocalShortcut
     }
 
     /// The proposal of the reply, if it carries one.

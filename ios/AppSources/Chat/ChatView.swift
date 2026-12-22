@@ -11,6 +11,7 @@ struct ChatView: View {
 
     @State private var text = ""
     @State private var editing: CardEditTarget?
+    @State private var showsConsent = false
     @SwiftUI.AppStorage("assistant.returnSends") private var returnSends = false
     @SwiftUI.AppStorage("assistant.instantReplies") private var instantReplies = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,6 +22,7 @@ struct ChatView: View {
         VStack(spacing: 0) {
             conversation
             if assistant.pendingProposalCount >= 2 { approveAllBar }
+            if let online = assistant.online { OnlineStatusLine(online: online) }
             if showsSuggestions {
                 SuggestionStrip(suggestions: suggestions) { send($0.sentence) }
             }
@@ -35,7 +37,14 @@ struct ChatView: View {
         .sheet(item: $editing) { target in
             CardEditSheet(proposal: target.proposal, card: target.card) { assistant.touch() }
         }
-        .onAppear(perform: syncAnimation)
+        .sheet(isPresented: $showsConsent) {
+            if let online = assistant.online { OnlineConsentView(online: online) }
+        }
+        .onAppear {
+            syncAnimation()
+            // Asked once, before the first sentence could be sent: never in the middle of a conversation.
+            if assistant.online?.shouldAskConsent == true { showsConsent = true }
+        }
         .onChange(of: reduceMotion) { syncAnimation() }
         .onChange(of: instantReplies) { syncAnimation() }
         .sensoryFeedback(.impact(weight: .light), trigger: assistant.sentCount)
@@ -110,9 +119,10 @@ struct ChatView: View {
                 assistantLine(layout: layout) {
                     ChatBubble(
                         role: .assistant, text: value,
-                        accessibilityText: spoken(author: assistant.displayName, value),
+                        accessibilityText: spoken(
+                            author: assistant.displayName, value, online: assistant.onlineIDs.contains(message.id)),
                         animated: assistant.animatedIDs.contains(message.id),
-                        endsGroup: layout.endsGroup)
+                        endsGroup: layout.endsGroup, isOnline: assistant.onlineIDs.contains(message.id))
                 }
                 .onAppear { announce(value, id: message.id) }
             case .system(let value):
@@ -154,8 +164,9 @@ struct ChatView: View {
         }
     }
 
-    private func spoken(author: String, _ sentence: String) -> String {
-        String(format: L10n.string("chat.a11y.message"), author, sentence)
+    private func spoken(author: String, _ sentence: String, online: Bool = false) -> String {
+        let text = String(format: L10n.string("chat.a11y.message"), author, sentence)
+        return online ? String(format: L10n.string("chat.a11y.onlineSuffix"), text) : text
     }
 
     /// VoiceOver hears a new sentence of the assistant without searching for it (only the ones that just appeared).

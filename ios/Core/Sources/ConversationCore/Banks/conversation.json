@@ -662,6 +662,134 @@
           "en": "Tap “Approve”."
         }
       ]
+    },
+    "courtesy": {
+      "warm": [
+        {
+          "fr": "Je suis là. Dis-moi ce qu'on organise.",
+          "en": "I'm here. Tell me what we're organising."
+        },
+        {
+          "fr": "Quand tu veux : dis-moi ce qu'on organise.",
+          "en": "Whenever you like: tell me what to organise."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Je t'écoute. Que veux-tu organiser ?",
+          "en": "I'm listening. What would you like to organise?"
+        },
+        {
+          "fr": "Prêt. Que veux-tu organiser ?",
+          "en": "Ready. What would you like to organise?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Je t'écoute.",
+          "en": "Listening."
+        },
+        {
+          "fr": "Dis-moi.",
+          "en": "Go ahead."
+        }
+      ]
+    },
+    "online.unavailable": {
+      "warm": [
+        {
+          "fr": "Je n'arrive pas à joindre le service en ligne, je continue ici.",
+          "en": "I can't reach the online service right now, so I'll carry on here."
+        },
+        {
+          "fr": "Le service en ligne est occupé, je m'en occupe ici.",
+          "en": "The online service is busy, so I'll handle this here."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Service en ligne indisponible : réponse locale.",
+          "en": "Online service unavailable: local answer."
+        },
+        {
+          "fr": "Service en ligne occupé : réponse locale.",
+          "en": "Online service busy: local answer."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "En ligne indisponible. Réponse locale.",
+          "en": "Online unavailable. Local answer."
+        },
+        {
+          "fr": "Service occupé. Réponse locale.",
+          "en": "Service busy. Local answer."
+        }
+      ]
+    },
+    "online.quota": {
+      "warm": [
+        {
+          "fr": "Le quota en ligne du moment est atteint. Je continue ici, ça marche toujours.",
+          "en": "The online allowance is used up for now. I'll carry on here, it still works."
+        },
+        {
+          "fr": "Plus d'appels en ligne pour l'instant : je continue ici.",
+          "en": "No more online calls for now: I'll carry on here."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Quota en ligne atteint : réponse locale.",
+          "en": "Online allowance reached: local answer."
+        },
+        {
+          "fr": "Limite en ligne atteinte pour l'instant : réponse locale.",
+          "en": "Online limit reached for now: local answer."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Quota atteint. Réponse locale.",
+          "en": "Allowance reached. Local answer."
+        },
+        {
+          "fr": "Limite atteinte. Local.",
+          "en": "Limit reached. Local."
+        }
+      ]
+    },
+    "online.private": {
+      "warm": [
+        {
+          "fr": "Cette phrase reste sur ton téléphone : je m'en occupe ici.",
+          "en": "This sentence stays on your phone, so I'll handle it here."
+        },
+        {
+          "fr": "Je garde ça sur ton téléphone, sans l'envoyer en ligne.",
+          "en": "I'm keeping this on your phone, without sending it online."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Phrase gardée sur le téléphone : réponse locale.",
+          "en": "Sentence kept on the phone: local answer."
+        },
+        {
+          "fr": "Rien n'est envoyé en ligne pour cette phrase.",
+          "en": "Nothing is sent online for this sentence."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Gardé sur le téléphone.",
+          "en": "Kept on the phone."
+        },
+        {
+          "fr": "Non envoyé en ligne.",
+          "en": "Not sent online."
+        }
+      ]
     }
   },
   "words": {

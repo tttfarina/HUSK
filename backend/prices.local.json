@@ -1,0 +1,8 @@
+{
+  "_comment": "Prix de repli du banc d'essai (USD par million de jetons), a remplir A LA MAIN depuis la liste publique des modeles OpenRouter (https://openrouter.ai/models). Ne pas deviner : une valeur null laisse le modele ignore par le garde-fou de cout. Versionne volontairement : aucune cle, aucune donnee personnelle.",
+  "mistralai/mistral-nemo": { "input_per_mtok_usd": null, "output_per_mtok_usd": null },
+  "meta-llama/llama-3.1-8b-instruct": { "input_per_mtok_usd": null, "output_per_mtok_usd": null },
+  "openai/gpt-oss-20b": { "input_per_mtok_usd": null, "output_per_mtok_usd": null },
+  "google/gemma-3-12b-it": { "input_per_mtok_usd": null, "output_per_mtok_usd": null },
+  "mistralai/ministral-3b-2512": { "input_per_mtok_usd": null, "output_per_mtok_usd": null }
+}

@@ -24,6 +24,10 @@ export interface CallInput {
   model: string;
   messages: ChatMessage[];
   jsonSchema: Record<string, unknown>;
+  /** Nom du schema (etiquette du response_format). */
+  schemaName?: string;
+  /** Plafond de jetons de sortie pour cet appel (defaut : celui du client). */
+  maxTokens?: number;
   /**
    * Appele AVANT chaque requete HTTP supplementaire (repli json_schema -> json_object -> plain). Retourne `false`
    * pour l'interdire (quota) : le client s'arrete alors sur l'echec en cours. La premiere requete est
@@ -34,7 +38,8 @@ export interface CallInput {
 export type ModelCaller = (input: CallInput) => Promise<CallResult>;
 
 export interface ClientOptions {
-  apiKey: string;
+  /** Absente ou vide : aucune en-tete d'autorisation (serveur auto-heberge local, ex. Ollama). */
+  apiKey?: string;
   baseUrl?: string;
   timeoutMs?: number;
   maxTokens?: number;
@@ -43,6 +48,11 @@ export interface ClientOptions {
   maxResponseBytes?: number;
   /** Hotes pour lesquels http est tolere (tests locaux uniquement). Vide par defaut : https obligatoire. */
   allowInsecureHosts?: string[];
+  /**
+   * Champs propres a OpenRouter (usage.include, provider.require_parameters). Par defaut : actifs seulement si
+   * l'hote est openrouter.ai ; un serveur compatible OpenAI (Ollama, vLLM, llama.cpp) ne les recoit pas.
+   */
+  openRouterExtensions?: boolean;
 }
 
 export const MAX_RESPONSE_BYTES = 64 * 1024;
@@ -112,6 +122,9 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const maxTokens = opts.maxTokens ?? 700;
   const doFetch = opts.fetchImpl ?? fetch;
+  const extensions = opts.openRouterExtensions ?? new URL(baseUrl).hostname.endsWith("openrouter.ai");
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (opts.apiKey) headers.authorization = `Bearer ${opts.apiKey}`;
   // Mode retenu par modele apres un premier repli (evite de refaire l'echec a chaque appel).
   const learned = new Map<string, number>();
 
@@ -122,15 +135,15 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
       model: input.model,
       messages: input.messages,
       temperature: 0,
-      max_tokens: maxTokens,
-      usage: { include: true },
+      max_tokens: input.maxTokens ?? maxTokens,
     };
+    if (extensions) body.usage = { include: true };
     if (mode === "json_schema") {
       body.response_format = {
         type: "json_schema",
-        json_schema: { name: "goal_selection", strict: false, schema: input.jsonSchema },
+        json_schema: { name: input.schemaName ?? "goal_selection", strict: false, schema: input.jsonSchema },
       };
-      body.provider = { require_parameters: true };
+      if (extensions) body.provider = { require_parameters: true };
     } else if (mode === "json_object") {
       body.response_format = { type: "json_object" };
     }
@@ -140,7 +153,7 @@ export function createOpenRouterClient(opts: ClientOptions): ModelCaller {
     try {
       res = await doFetch(`${baseUrl}/chat/completions`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
+        headers,
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(timeoutMs),
         redirect: "error",

@@ -50,6 +50,12 @@ struct CardEditSheet: View {
                 }
                 if card.canEditDay {
                     Section {
+                        if let exact = card.exactDay {
+                            // The day chosen by the plan: shown as it is until another day is picked below.
+                            Text(exact, format: .dateTime.weekday(.wide).day().month(.wide))
+                                .font(DSFont.callout)
+                                .foregroundStyle(DSColor.textSecondary)
+                        }
                         dayChips
                             .listRowInsets(EdgeInsets(top: DSSpace.s, leading: DSSpace.m, bottom: DSSpace.s, trailing: DSSpace.m))
                     } header: {
@@ -109,7 +115,8 @@ struct CardEditSheet: View {
             if value.canEditTitle { value.title = newTitle }
             if value.canEditQuantity { value.quantity = newQuantity.isEmpty ? nil : newQuantity }
             if value.canEditMinutes { value.minutes = minutes }
-            if value.canEditDay { value.day = day }
+            // A day picked here replaces the exact day of a plan; no pick keeps it.
+            if value.canEditDay, day != nil || value.exactDay == nil { value.day = day }
         }
         onChanged()
         dismiss()

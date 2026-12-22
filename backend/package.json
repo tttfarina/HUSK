@@ -2,7 +2,7 @@
   "name": "app-backend-bench",
   "version": "0.1.0",
   "private": true,
-  "description": "Banc d'essai local : modeles OpenRouter tres legers pour la selection dans des banques fermees",
+  "description": "Backend : proxy IA (assistant), couche HTTP Hono et banc d'essai des modeles",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,9 +12,13 @@
     "eval": "node --env-file-if-exists=.env src/eval/run.ts",
     "eval:mock": "node src/eval/run.ts --mock",
     "fixtures:completion": "node test/fixtures/build-completion-cases.ts",
-    "fixtures:events": "node test/fixtures/build-events-cases.ts"
+    "fixtures:events": "node test/fixtures/build-events-cases.ts",
+    "eval:assistant": "node --env-file-if-exists=.env src/eval/run.ts --suite assistant",
+    "eval:assistant:mock": "node src/eval/run.ts --mock --suite assistant",
+    "dev": "node --env-file-if-exists=.env src/http/node-server.ts"
   },
   "dependencies": {
+    "hono": "^5.0.5",
     "zod": "^4.6.7"
   }
 }

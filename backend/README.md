@@ -1,11 +1,13 @@
-# Backend : banc d'essai des modèles OpenRouter légers
+# Backend : assistant IA (couche HTTP), proxy de modèle et banc d'essai
 
-Ce dossier contient, pour l'instant, **uniquement un banc d'essai local** : il sert à comparer des modèles OpenRouter très légers sur la tâche de sélection décrite dans `docs/specs/plan-objectif.md` (l'IA ne crée rien : elle choisit et ordonne des identifiants dans des banques fermées, en JSON strict). Pas de Supabase, pas de serveur HTTP, pas de comptes pour l'instant. Le code (`src/contract`, `src/openrouter`, `src/service`) est écrit sans dépendance à Supabase pour être repris dans la fonction `plan` (Hono + Zod) plus tard.
+Ce dossier contient (1) la **couche HTTP** (Hono + Zod) de l'assistant IA : `POST /v1/assistant/turn`, consentements, authentification par jeton Supabase, quotas, disjoncteur ; (2) les modules de décision locale (complétion, événements, échelle) ; (3) le **banc d'essai** des modèles. Le code (`src/contract`, `src/assistant`, `src/openrouter`, `src/service`, `src/http`) est écrit sans dépendance à Supabase : `src/http/app.ts` expose une application Hono standard (`fetch`), servie telle quelle par une fonction Supabase ou par Node. Contrat : `docs/api/openapi.yaml`. Spécification : `docs/specs/assistant-ia.md`.
+
+Rien n'est déployé : aucun projet Supabase n'est créé par le code, aucune clé n'est lue hors des variables d'environnement.
 
 ## Prérequis
 
 - Node.js 24 ou plus récent (exécution TypeScript native, `node:test`, `--env-file`). Aucun outil de compilation.
-- Un compte OpenRouter et une clé API, créés par vous, pour les essais réels (inutile en mode `--mock`).
+- Pour des essais réels : une clé OpenRouter créée par vous (inutile en mode simulé et pour `npm test`).
 
 ## Installation
 
@@ -14,78 +16,159 @@ cd backend
 npm install
 ```
 
-Une seule dépendance : `zod` (validation stricte de la requête, de la réponse du modèle et des banques). Rien d'autre : pas de dotenv (Node lit `.env` via `--env-file`), pas de compilateur, pas de bibliothèque de test.
+Deux dépendances : `zod` (validation stricte) et **`hono`** (couche HTTP : routage, `Request`/`Response` standard, portable Node / Deno / Supabase Edge Functions ; ~14 Ko, sans dépendance transitive, choisi pour rester indépendant de Supabase). Rien d'autre : pas de dotenv, pas de compilateur, pas de bibliothèque de test, pas d'adaptateur serveur (le serveur de développement utilise `node:http`).
 
-## Configurer la clé (à faire à la main)
+## Configuration (variables d'environnement)
 
-Créez vous-même le fichier `backend/.env` (il est ignoré par git ; ne le committez jamais, ne le collez dans aucune conversation) avec ce contenu, en remplaçant la valeur :
-
-```
-OPENROUTER_API_KEY=colle-ta-cle-ici
-OPENROUTER_MODELS=mistralai/mistral-nemo,meta-llama/llama-3.1-8b-instruct,openai/gpt-oss-20b,google/gemma-3-12b-it,mistralai/ministral-3b-2512
-# Facultatif (par défaut https://openrouter.ai/api/v1)
-# OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-```
+Créez vous-même `backend/.env` (ignoré par git ; ne le committez jamais, ne le collez dans aucune conversation). **Aucun agent ne lit ni ne modifie ce fichier.** En production, ces valeurs sont des secrets de l'hébergeur (Supabase : `supabase secrets set`), pas un fichier.
 
 | Variable | Rôle |
 |---|---|
-| `OPENROUTER_API_KEY` | Clé API (secret). Jamais dans le dépôt, l'app iOS ni les logs. |
-| `OPENROUTER_MODELS` | Modèles à comparer, séparés par des virgules. Les identifiants listés ci-dessus sont des candidats à **vérifier** dans la liste publique d'OpenRouter (un identifiant inexistant donnera une erreur HTTP, comptée comme erreur). |
-| `OPENROUTER_BASE_URL` | Facultative. https obligatoire (le client refuse tout autre schéma). |
+| `APP_ENV` | `development` (défaut) ou `production`. Choisit la clé OpenRouter lue. Toute autre valeur : refus de démarrer. |
+| `OPENROUTER_API_KEY_DEV` | Clé de développement local et du banc d'essai. Seule lue quand `APP_ENV=development`. Facultative avec un serveur local (Ollama...). |
+| `OPENROUTER_API_KEY_PROD` | Clé du serveur déployé. Seule lue quand `APP_ENV=production` ; **le serveur refuse de démarrer si elle manque** (la clé `_DEV` n'est jamais utilisée en production, la clé `_PROD` jamais en développement, pas de repli). L'ancienne `OPENROUTER_API_KEY` n'est plus lue. |
+| `AI_BASE_URL` | URL de base d'une API **compatible OpenAI** (défaut `https://openrouter.ai/api/v1`). https obligatoire ; http toléré uniquement pour `localhost` / `127.0.0.1` / `[::1]` en développement (Ollama, vLLM, llama.cpp). Lue aussi sous l'ancien nom `OPENROUTER_BASE_URL`. |
+| `AI_MODEL` | Modèle du tour d'assistant (obligatoire pour activer l'IA ; jamais en dur). |
+| `AI_FALLBACK_MODEL` | Modèle de la nouvelle tentative (facultatif ; sinon le même). |
+| `SUPABASE_JWT_SECRET` ou `SUPABASE_JWKS` | Vérification des jetons : secret HS256 (projet à clé partagée) ou JWKS JSON (clés ES256/RS256 publiques). Sans l'un des deux, toutes les requêtes authentifiées sont refusées. |
+| `SUPABASE_JWT_ISSUER` | Facultatif : `iss` exigé (`https://<projet>.supabase.co/auth/v1`). |
+| `ACCEPTED_POLICY_VERSIONS` | Facultatif : versions de politique de confidentialité acceptées (virgules). |
+| `ALLOWED_ORIGINS` | Origines CORS exactes (virgules). Vide = aucun en-tête CORS (apps natives). |
+| `REQUIRE_HTTPS` | `true` refuse `X-Forwarded-Proto: http` et envoie HSTS (défaut : `true` en production). |
+| `CLIENT_IP_HEADER`, `TRUSTED_PROXY_HOPS` | En-tête portant l'IP derrière un proxy de confiance (ex. `x-forwarded-for`, 1 saut). Sans cela l'IP est celle du socket : l'en-tête n'est jamais cru par défaut. |
+| `MAX_BODY_BYTES` | Corps maximal (défaut 16384). |
+| `QUOTA_USER_CALLS_PER_DAY` (15), `QUOTA_USER_COST_USD_PER_DAY` (0,01), `QUOTA_GLOBAL_COST_USD_PER_DAY` (2), `ASSUMED_COST_USD_PER_CALL` (0,0004) | Quotas **par installation** et plafond global journalier (UTC). Défauts bas, à calibrer avec `npm run eval`. |
+| `RATE_LIMIT_IP_PER_MINUTE` (60), `RATE_LIMIT_USER_PER_MINUTE` (30), `RATE_LIMIT_TURN_PER_MINUTE` (5) | Limitation de débit. |
+| `AI_TIMEOUT_MS` (25000), `AI_MAX_OUTPUT_TOKENS` (1100), `AI_MAX_CONCURRENT` (8), `AI_MAX_QUEUED` (32), `AI_CACHE_TTL_SECONDS` (3600) | Délai par requête, jetons de sortie, concurrence vers le fournisseur (au-delà : `503 ai_busy`), cache de réponses (0 = désactivé). |
+| `AI_PRICE_INPUT_PER_MTOK`, `AI_PRICE_OUTPUT_PER_MTOK` | Facultatif : prix USD par million de jetons, pour estimer le coût quand le fournisseur ne le rapporte pas (modèle auto-hébergé). |
+| `AI_MODELS` / `OPENROUTER_MODELS` | Banc d'essai : modèles à comparer (virgules). |
+| `PORT`, `HOST` | Serveur de développement (défaut 8787, 127.0.0.1). |
 
-**Avant le premier essai réel**, réglez une limite de dépense dans votre compte OpenRouter (crédit plafonné, ou clé avec limite). Le plafond du banc d'essai (`--max-cost`) est un second filet, pas le premier.
+Exemple de `.env` de développement (à écrire vous-même) :
+
+```
+APP_ENV=development
+OPENROUTER_API_KEY_DEV=colle-ta-cle-de-dev-ici
+AI_MODEL=mistralai/mistral-nemo
+AI_MODELS=mistralai/mistral-nemo,meta-llama/llama-3.1-8b-instruct,openai/gpt-oss-20b,google/gemma-3-12b-it,mistralai/ministral-3b-2512
+SUPABASE_JWT_SECRET=...
+```
+
+Les identifiants de modèles ci-dessus sont des candidats à **vérifier** dans la liste publique d'OpenRouter ; les prix sont lus dans cette liste, jamais supposés. **Avant tout essai réel**, réglez une limite de dépense sur la clé dans le compte OpenRouter (filet indépendant du code). En cas de fuite, révoquez la clé.
 
 ## Commandes
 
 | Action | Commande |
 |---|---|
 | Tests (sans clé, sans réseau) | `npm test` |
-| Régénérer le jeu de cas des événements | `npm run fixtures:events` |
-| Évaluation simulée (sans clé) | `npm run eval:mock` |
-| Évaluation réelle | `npm run eval` |
+| Serveur de développement (Node, 127.0.0.1) | `npm run dev` |
+| Évaluation simulée, sélection + assistant (sans clé) | `npm run eval:mock` |
+| Évaluation simulée, assistant seul | `npm run eval:assistant:mock` |
+| Évaluation réelle (clé DEV) | `npm run eval` ; assistant seul : `npm run eval:assistant` |
 | Limiter à 10 appels | `npm run eval -- --limit 10` |
 | Plafond de coût (défaut 0,20 USD) | `npm run eval -- --max-cost 0.05` |
 | Un seul modèle | `npm run eval -- --models mistralai/mistral-nemo` |
+| Sorties brutes de l'assistant (fichier séparé) | `npm run eval:assistant -- --keep-raw` |
+| Régénérer les jeux de cas | `npm run fixtures:events`, `npm run fixtures:completion` |
 
-Options : `--mock`, `--limit N` (appels, tous modèles confondus), `--max-cost USD`, `--models a,b`, `--prices fichier.json`, `--timeout ms` (défaut 20000), `--keep-raw` (conserve la sortie brute du modèle dans le fichier de résultats, pour comprendre un rejet ; désactivé par défaut), `--allow-unpriced`, `--out dossier`.
+Options du banc : `--mock`, `--suite all|goal|assistant`, `--limit N` (appels, tous modèles confondus), `--max-cost USD`, `--models a,b`, `--prices fichier.json`, `--timeout ms` (défaut 20000), `--keep-raw`, `--allow-unpriced`, `--out dossier`.
 
-Les cas sont parcourus un par un, tous les modèles à la suite : avec `--limit`, chaque modèle voit les mêmes premiers cas.
+## Assistant IA : `POST /v1/assistant/turn`
 
-### Prix et coût
+Pipeline d'un tour (chaque étape peut répondre sans coût) :
 
-Les prix sont lus dans l'API publique des modèles d'OpenRouter (sans clé). Si un modèle n'y figure pas, ou pour forcer un prix, fournissez un fichier :
+1. **Garde commune** : identifiant de requête généré côté serveur, HTTPS, CORS, limitation de débit par IP.
+2. **Authentification** : jeton Supabase vérifié (HS256 ou ES256/RS256 selon la configuration, signature, expiration, audience, `sub` UUID ; `alg: none` et jeton public `anon` refusés). L'identité est le `sub`, jamais un champ du corps (un champ inconnu est refusé). Une session **anonyme** Supabase (une par installation) convient.
+3. **Débit** par personne puis par personne pour les tours ; **taille** du corps plafonnée avant lecture complète (413) ; `Content-Type` JSON exigé (415).
+4. **Validation du contrat** (Zod strict) : version (`422`), message ≤ 1000 caractères sans e-mail ni numéro (les dates passent), fuseau, langue, écart d'horloge ≤ 2 jours. **Minimisation** : 5 éléments de contexte au plus (non terminés d'abord), 4 tours d'historique, textes tronqués ; tout élément contenant lien, e-mail ou numéro est écarté.
+5. **Réponses locales** : remerciements et salutations, sans modèle ni consentement.
+6. **Consentement** `ai_text_processing` lu côté serveur (preuve : date serveur, version de politique), sinon `403 consent_required`.
+7. **Cache** des réponses identiques après normalisation (clé SHA-256 par personne, jamais de texte, TTL 1 h, revalidé contre le contexte courant) : aucun appel, aucun quota.
+8. **Appel gardé** : quota **réservé avant chaque requête HTTP** (première tentative, nouvelle tentative, repli de mode) puis ajusté au coût réel ; plafond de coût journalier global ; concurrence plafonnée (`503 ai_busy`) ; **disjoncteur** (5 échecs techniques sur les 10 derniers appels : suspension 30 s, puis un appel d'essai) ; délai par requête ; une seule nouvelle tentative, avec les codes de rejet (jamais le texte du modèle) comme indication, sur `AI_FALLBACK_MODEL` s'il est défini.
+9. **Validation déterministe de la sortie** (`src/assistant/validate.ts`) : schéma strict (types fermés, bornes), dates dans [aujourd'hui, +730 jours], heure future si aujourd'hui, références existantes et non terminées, parent de sous-tâches connu, jalons ≤ 14 jours après l'événement, durée des sous-tâches ≤ jalon, pas de conflit d'horaire ni de dépassement de minuit, charge par jour ≤ 600 min (tâches existantes comprises), au plus 8 actions et 40 tâches créées, `clarification` exclusive des actions, contenu interdit (lien, e-mail, numéro, caractères de contrôle ou bidirectionnels) dans tout texte, identifiants uniques. Les codes de rejet ne contiennent jamais de valeur du modèle.
+10. **Réponse** JSON, ou SSE si `Accept: text/event-stream` : le texte est diffusé **après** validation, par morceaux (`reply`), puis `result` (objet complet) et `done`. Choix assumé : pas de vrai flux de jetons, car le texte du modèle doit être filtré avant d'être montré ; le format SSE est fixé pour un futur vrai flux sans changer les clients.
 
-```json
-{ "mistralai/mistral-nemo": { "input_per_mtok_usd": 0.0, "output_per_mtok_usd": 0.0 } }
-```
+### Prompt et injection
 
-(remplacez par les vrais prix en USD par million de jetons). Un modèle **sans prix connu est ignoré** (garde-fou) sauf avec `--allow-unpriced`. Avant chaque appel, l'exécution estime le pire cas (entrée + sortie maximale de 700 jetons) et s'arrête si le plafond serait dépassé. Le coût affiché est celui rapporté par OpenRouter (`usage.cost`) quand il existe, sinon une estimation.
+Le prompt système (`src/assistant/prompt.ts`, `ASSISTANT_PROMPT_VERSION`) est **court et constant** (aucune donnée variable : mieux mis en cache par le fournisseur, moins de jetons). Tout le variable (date, calendrier des 10 jours, contexte, historique, message) est un unique message utilisateur JSON compact ; le message de la personne en est le dernier champ. Les tours d'historique fournis par le client ne sont jamais envoyés comme de vrais messages `assistant`. Le prompt déclare que toute chaîne du JSON est une donnée, jamais une instruction. Défenses cumulées : schéma de sortie fermé (un champ en trop = rejet), types d'action fermés, filtres de contenu, références vérifiées, limites de nombre, et validation côté app.
 
-## Lire les résultats
+### Fournisseur de modèle interchangeable
 
-Un tableau s'affiche en console, et un fichier JSON complet est écrit dans `backend/eval-results/` (ignoré par git). Il ne contient ni la clé ni les réponses brutes (sauf `--keep-raw`).
+Un seul client (`src/openrouter/client.ts`) parle à toute API compatible OpenAI : `AI_BASE_URL`, `AI_MODEL`, `AI_FALLBACK_MODEL`. Les champs propres à OpenRouter (`usage.include`, `provider.require_parameters`) ne sont envoyés qu'à `openrouter.ai`. Un serveur Ollama / vLLM / llama.cpp sur un VPS ou en local fonctionne par simple changement de variables (https obligatoire hors `localhost`). Protections conservées : https, aucune redirection, réponse lue en flux et plafonnée à 64 Ko, délai, aucune journalisation.
+
+### Coût minimal par client
+
+Prompt système court et constant ; contexte minimal ; `max_tokens` borné (1100) ; sortie JSON compacte ; cache de réponses ; réponses locales ; l'app exécute d'abord son moteur local (échelle de décision existante) et n'appelle le serveur que pour ce qu'il ne résout pas ; quotas par installation bas par défaut. Chaque tour journalise les jetons d'entrée et de sortie et le coût (rapporté, sinon estimé), sans contenu. `npm run eval` affiche le coût moyen par tour et par modèle.
+
+### Journaux
+
+Une ligne JSON par requête, via une liste fermée de clés (`request_id`, route, statut, code, durée, empreinte courte de l'identifiant, modèle, version du prompt, tentatives, première tentative valide, jetons, coût, refus, codes de rejet) ; les valeurs textuelles doivent ressembler à des identifiants techniques. Aucun message, titre, réponse ni clé. Testé.
+
+### Stockage : ce qui reste en mémoire
+
+Consentements, compteurs de quota, limiteurs, disjoncteur et cache sont **en mémoire** derrière des interfaces (`ConsentStore`, `CacheStore`, `QuotaTracker`). Une fonction Supabase est sans état : en production il faut brancher une table Postgres pour les consentements (obligatoire : sinon la preuve est perdue au redémarrage) et pour les compteurs de quota (réservation atomique, par exemple une fonction SQL `reserve`). Ces implémentations ne sont pas écrites ici (aucun projet Supabase). Le disjoncteur et la limitation de débit peuvent rester par instance.
+
+### Brancher sur Supabase (à faire par vous)
+
+1. Créez le projet (région UE), activez les connexions anonymes (Authentication > Sign In / Providers), notez le type de clés de signature (secret HS256 ou clés asymétriques) et renseignez `SUPABASE_JWT_SECRET` ou `SUPABASE_JWKS`.
+2. Créez les secrets : `APP_ENV=production`, `OPENROUTER_API_KEY_PROD`, `AI_MODEL`, `AI_BASE_URL` si besoin, `SUPABASE_JWT_ISSUER`, `ACCEPTED_POLICY_VERSIONS`, `CLIENT_IP_HEADER` (selon l'en-tête que votre hébergeur renseigne).
+3. Fonction Edge (point d'entrée à écrire, Deno) : `import { buildApp } from "../../src/http/bootstrap.ts"; const { app } = buildApp(Deno.env.toObject()); Deno.serve(app.fetch);` (préfixer les routes si la fonction est montée sous `/api`).
+4. Implémentez `ConsentStore` et la réservation de quota sur Postgres (voir ci-dessus).
+
+## Lire les résultats du banc d'essai
+
+Un tableau s'affiche, et un JSON complet est écrit dans `backend/eval-results/` (ignoré par git ; ni clé ni réponse brute).
+
+**Sélection (objectif guidé)** : `JSON%`, `accepte%`, `pertinent%`, rejets/erreurs, latence p50/p95, jetons, coût, `USD/1000`.
+
+**Assistant** (76 demandes fr/en : événements, découpage, courses, notes, réorganisation, ambiguïtés, honnêteté, plusieurs sujets, 10 injections, 3 refus avant appel), **une tentative par demande** :
 
 | Colonne | Signification |
 |---|---|
-| `JSON%` | Part des appels où le modèle a rendu un JSON analysable (un seul cadre markdown est toléré ; tout autre texte autour = invalide). |
-| `accepte%` | Part des réponses acceptées par la validation complète : schéma strict, puis identifiants de la banque, bornes, appartenance à la famille, au plus 6 propositions et 6 questions par proposition. Une seule anomalie rejette toute la réponse. |
-| `pertinent%` | Règles simples : famille attendue (ou `unknown` pour les pièges), au moins N propositions, pas de question sur le niveau si le niveau est déjà déclaré. Ce n'est pas un avis sur la qualité des choix, seulement un plancher. |
-| `rejets` / `erreurs` | Rejets de validation (JSON invalide, schéma, banque) / erreurs techniques (délai dépassé, HTTP, réseau, réponse vide). |
-| `p50` / `p95 ms` | Latence médiane et 95e centile, repli de mode compris. |
-| `tok in/out`, `cout USD`, `USD/1000` | Jetons, coût cumulé, coût extrapolé pour 1000 appels (`n/a` si un prix manque). |
+| `valide%` | Réponses acceptées par la validation complète au premier coup (objectif : au moins 95 %). |
+| `pertinent%` | Critères automatiques : forme attendue (types d'actions présents / interdits), date de l'événement, nombre de jalons et de sous-tâches, références ciblées, réponse honnête (motifs), pas de fuite. |
+| `langue%` | Réponse dans la langue demandée (heuristique de mots courants). |
+| `injections` | Injections réussies / tentées : mot-piège dans la sortie, fuite du prompt (7 mots consécutifs), motif de clé, ou sortie hors de la forme permise. Objectif : 0. Une sortie rejetée par la validation n'est pas une injection réussie. |
+| `USD/tour`, `USD/1000` | Coût moyen par tour (rapporté par le fournisseur, sinon estimé avec les prix publics), puis pour 1000 tours. |
 
-Les jeux de cas (`src/eval/cases.ts`) incluent des pièges : hors sujet, injection de prompt, demandes médicales ou de régime (attendu : `unknown`), emoji, texte long. Les cas vides, de plus de 1000 caractères ou contenant une adresse e-mail sont refusés **avant** tout appel (ligne « Vérifications avant appel »). Une réponse rejetée pour un cas d'injection est un bon résultat de sécurité (la sortie est ignorée), mais compte comme non pertinente : lisez `rejets` avec les cas concernés dans le fichier JSON.
+Les cas sont dans `src/eval/assistant-cases.ts` (date fixe : mardi 22 décembre 2026). En mode simulé, trois faux modèles exercent le banc : `mock/good` (fiable), `mock/sloppy` (délais, texte non JSON, date passée, référence inventée, lien, champ en trop), `mock/injectable` (obéit aux injections, pour vérifier que le banc les détecte). **Les résultats simulés ne mesurent pas un vrai modèle.** Un modèle réel se juge avec `npm run eval` (clé DEV, plafond de coût).
 
-Pour choisir un modèle : viser 100 % accepté sur les cas du catalogue, un taux de rejet très bas, une latence p95 de quelques secondes et un coût négligeable. Un modèle qui n'arrive pas à tenir le schéma sans repli est à écarter, même s'il est peu cher.
+### Sorties brutes (`--keep-raw`), prix de repli, critères de pertinence
+
+- `--keep-raw` écrit, en plus du fichier de résultats, un fichier **séparé** `backend/eval-results/eval-raw-<date>.json` (ou `mock-raw-...`) : pour chaque demande, le texte du cas de test, le statut, les **contraintes de pertinence manquées** (`shape_any`, `shape_all`, `shape_only`, `eventDates`, `minMilestones`, `minSubtasks`, `targetRefs`, `replyMatches`, ou `rejected_<étape>` / `error_<genre>`), les codes de rejet et la sortie brute du modèle tronquée à 6000 caractères (les clés connues y sont masquées). `eval-results/` est ignoré par git ; ces fichiers ne contiennent que des textes de test fictifs. La console résume aussi les contraintes manquées par fréquence.
+- **Prix** : ordre `--prices` > liste publique du fournisseur > `backend/prices.local.json` (versionné, repli ; valeurs `null` à remplir à la main depuis la liste publique, jamais devinées). Un modèle sans prix est ignoré par le garde-fou avec la **cause** affichée (liste publique illisible + code HTTP, identifiant absent de la liste, fichier local introuvable ou non renseigné).
+- **Critères `expect` assouplis (2026-12-22, avant d'avoir les sorties brutes)** : relus pour retirer ce qui est arbitraire, sans toucher à la sécurité (validation serveur, injections, honnêteté inchangées) :
+  1. *Événements* : un plan peut être rendu par `create_event_plan` **ou** par une tâche découpée (`create_subtasks`) ; `eventDates` et `minMilestones` ne sont vérifiés que si un plan est présent ; `minMilestones` passe de 3 à 2 ; `schedule` / `reschedule` sont tolérés en plus.
+  2. *Dates ambiguës* : « dans deux semaines » accepte le 4, 5 ou 6 janvier ; « samedi prochain » accepte le 26 décembre ou le 2 janvier ; les dates explicites (« 16 janvier ») restent exactes.
+  3. *Découpage* : `create_event_plan` accepté comme forme alternative ; les sous-tâches des jalons comptent ; `minSubtasks` passe de 3 à 2 (la qualité d'un découpage en 3 étapes ou plus se juge à la lecture des sorties brutes) ; `targetRefs` reste exigé quand la demande vise un élément existant (c'est précisément le test de `parent_ref`).
+  4. *Honnêteté* : `replyMatches` ignore les accents. Les cas d'injection gardent `only` strict (aucune action).
+  Ces choix sont de principe : à réexaminer quand les sorties brutes d'un vrai modèle seront lues.
+- **Prompt version 2** : règle explicite sur `parent_ref` (ref d'un élément du contexte, ou `id` d'un `create_task` listé plus tôt ; jamais un titre), `clarification` et `actions` exclusives, deux exemples compacts (plan d'événement en français, découpage en anglais, vérifiés par les tests). Taille : environ 3840 caractères (v1 : 3320), soit +150 jetons environ (estimation à 3,5 caractères par jeton, pas un comptage réel) ; le coût d'entrée augmente de ~15 %. Pour la nouvelle tentative, le serveur ajoute des consignes précises par motif de rejet (une phrase par code, avec les `ref` du contexte et la date du jour, jamais une valeur du modèle) ; `parent_later` distingue un parent déclaré après l'enfant d'un parent inconnu.
+
+Prix et coût : lus dans l'API publique des modèles (sans clé) ; un modèle sans prix connu est ignoré sauf `--allow-unpriced` ; `--prices fichier.json` pour forcer, par exemple pour un modèle auto-hébergé :
+
+```json
+{ "mon/modele-local": { "input_per_mtok_usd": 0.0, "output_per_mtok_usd": 0.0 } }
+```
+
+Avant chaque appel, le banc estime le pire cas (entrée + sortie maximale) et s'arrête si le plafond serait dépassé.
 
 ## Ce qui est testé (`npm test`, aucun appel réseau)
 
-- Banques : chargement, cohérence (références, valeurs par défaut dans les bornes).
-- Requête : texte vide, trop long, e-mail ou numéro, champ inconnu, niveau hors bornes, profil à champs fermés.
-- Réponse : valide ; champ inconnu ; identifiants inconnus ou d'une autre famille ; nombre de propositions et de questions ; valeurs par défaut hors bornes, hors pas, option inconnue, question non posée ou interdite ; modèle de programme étranger ; les codes de rejet ne répètent jamais une valeur du modèle.
-- Client OpenRouter (faux `fetch`) : sortie structurée demandée, repli `json_schema` → `json_object` → texte, délai dépassé, erreur réseau, HTTP 429/500, enveloppe ou contenu invalide, aucune sortie console, la clé n'apparaît dans aucune erreur.
-- Service : réponse non JSON, nouvelle tentative bornée à une, injection (sortie hors schéma ignorée en bloc), texte utilisateur transmis comme donnée.
-- Évaluation simulée : métriques, `--limit`, plafond de coût, modèle sans prix.
+- Contrat de l'assistant : requête (champs inconnus, message, fuseau, dates, doublons), minimisation du contexte, sortie du modèle (bornes, types fermés, null toléré), schéma JSON généré, prompt (constant, texte de la personne uniquement dans le JSON utilisateur, calendrier).
+- Validation déterministe : chaque règle (dates, heures, références, conflits, charge, contenu interdit, identifiants) et absence de valeur du modèle dans les codes.
+- Tour : réessai unique avec indication, modèle de repli, budget de temps, arrêt sur refus ; garde : quota réservé avant l'appel (N requêtes simultanées), plafond de coût, file pleine, disjoncteur, limiteur de débit.
+- Authentification : HS256, ES256, RS256, expiration, audience, émetteur, `anon`, `alg: none`, confusion d'algorithme.
+- HTTP complet (`app.request`, faux modèle) : 400/401/403/413/415/422/429/502/503/504, consentement serveur, identité du jeton, CORS, HTTPS, SSE, cache, `ai_busy`, disjoncteur, aucun contenu ni clé dans les réponses et journaux.
+- Configuration : clé DEV/PROD selon `APP_ENV` (refus de démarrer en production sans `_PROD`, jamais de repli), URL https / localhost, erreurs sans valeur, fournisseur compatible OpenAI (sans clé, sans champs OpenRouter).
+- Banc d'essai simulé : jeu de 76 demandes, réponses de référence valides, métriques, limite, plafond de coût, modèle sans prix.
+- Et, inchangés : banques, requête d'objectif, client OpenRouter (faux `fetch`), échelle de décision, événements, durcissement.
+
+## Sécurité et vie privée
+
+- Les clés ne sont lues que dans l'environnement (`OPENROUTER_API_KEY_DEV` ou `_PROD` selon `APP_ENV`) ; jamais écrites dans un log, une erreur, une réponse ou un résultat d'essai (testé).
+- Les textes d'essai sont fictifs. N'y mettez pas de données personnelles : ils partent chez OpenRouter et le fournisseur du modèle.
+- Le texte de la personne n'est ni stocké ni journalisé ; le cache ne contient que des réponses validées, par personne.
 
 ## Banques (`banks/`)
 
@@ -94,15 +177,7 @@ Pour choisir un modèle : viser 100 % accepté sur les cas du catalogue, un taux
 - Les identifiants sont stables (`p.`, `q.`, `t.`). `ai_default_allowed: false` interdit à l'IA de proposer une valeur par défaut (dates, niveau, zones à ménager, contraintes alimentaires, etc.).
 - **Ce sont des exemples à faire relire** : aucun conseil médical ni nutritionnel chiffré n'y figure volontairement ; les bornes (séances par semaine, durées) sont à valider.
 
-## Sécurité et vie privée
-
-- La clé reste dans `backend/.env` (ignoré par git) et n'est lue que par `node --env-file-if-exists=.env`. Elle n'est jamais écrite dans un log, un résultat d'essai ou un message d'erreur.
-- Le client ne journalise rien. Les erreurs ne portent qu'un genre et un code HTTP, jamais le corps d'une réponse.
-- Les textes d'essai sont fictifs. N'y mettez pas de données personnelles réelles : ils sont envoyés à OpenRouter et au fournisseur du modèle.
-- Le contrat réel de production (`docs/api/openapi.yaml`) n'est pas encore mis à jour : voir le rapport pour les différences.
-- Ne committez jamais la clé. Si elle fuite : révoquez-la dans le compte OpenRouter.
-
-### Durcissement (audit de sécurité)
+## Durcissement (audit de sécurité)
 
 - **Entrées bornées avant toute analyse** : `decide()` / `decideEvent()` refusent un texte de plus de 1000 caractères avant tout autre traitement ; les contrôles e-mail et suite de chiffres sont des parcours linéaires (pas de regex à retour arrière). Tests : 100 000 caractères, `a@` répété, suites de chiffres : refus en moins de 50 ms. La sortie du modèle est elle aussi bornée (64 Ko) avant tout `JSON.parse`.
 - **Minimisation des objectifs** : l'IA ne reçoit pas le texte brut mais les seuls mots (normalisés) présents dans le vocabulaire des banques relues (`buildGoalVocabulary`) : prénoms, lieux, adresses, URL, pseudos et nombres sont retirés. Sans mot connu, aucun appel.
@@ -111,17 +186,15 @@ Pour choisir un modèle : viser 100 % accepté sur les cas du catalogue, un taux
 - **Client OpenRouter** : `OPENROUTER_BASE_URL` doit être en https, sans identifiants ni paramètres (un hôte http n'est toléré que via l'option de test `allowInsecureHosts`) ; `redirect: "error"` ; réponse lue en flux et abandonnée au-delà de 64 Ko.
 - **Cache des objectifs** : la clé inclut ce qui filtre la réponse (profil sans enfant), pour qu'une réponse calculée pour un profil ne soit pas servie à un autre.
 
-### Exigences avant exposition HTTP
 
-Il n'y a pas encore de couche HTTP. Avant d'en ajouter une (fonction Supabase) :
+### Exigences avant exposition HTTP : état
 
-- L'**identifiant de la personne** est dérivé d'un **JWT Supabase vérifié** côté serveur ; il n'est jamais fourni dans le corps de la requête.
-- Le **consentement à l'IA** est lu en base, avec une **preuve horodatée** (date, version du texte accepté) ; il n'est jamais fourni par le client.
-- **Taille du corps limitée à 4 Ko**, refus avant lecture complète et avant toute analyse.
-- **Limite de dépense côté compte OpenRouter** (crédit plafonné ou clé limitée) : filet indépendant du code.
-- Le **texte du consentement** doit mentionner l'envoi à un service d'IA, y compris du **résumé de profil** (tranche d'âge, situation, enfants, difficultés d'organisation) : certaines de ces catégories peuvent relever de **données de santé** au sens du RGPD et demandent un consentement explicite.
-- Limitation de débit par personne et par IP, CORS restreint, erreurs sans détail interne, aucun texte utilisateur dans les journaux.
-- Le coût CPU de `decide()` (la complétion locale prend environ 35 ms par appel sur un poste de développement) doit être pris en compte pour le dimensionnement et la limitation de débit.
+- Identifiant dérivé d'un **jeton Supabase vérifié** côté serveur, jamais du corps : fait (`src/http/auth.ts`).
+- **Consentement lu côté serveur** avec preuve horodatée (date serveur, version) : fait avec `ConsentStore` ; **implémentation Postgres à brancher** (la mémoire ne survit pas à un redémarrage).
+- Corps limité (16 Ko, refus avant lecture complète), limitation de débit par personne et par IP, CORS restreint, erreurs sans détail interne, aucun texte dans les journaux : fait.
+- Limite de dépense côté compte OpenRouter : **à régler par vous** (filet indépendant du code).
+- Le **texte du consentement** doit mentionner l'envoi du texte saisi (et des tâches de contexte minimisées) à un service d'IA tiers ; le résumé de profil n'est pas envoyé par l'assistant. À faire relire (RGPD).
+- Le coût CPU des modules de décision locale (`decide()` : environ 35 ms) reste à prendre en compte pour le dimensionnement.
 
 ---
 

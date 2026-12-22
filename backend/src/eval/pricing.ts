@@ -49,3 +49,70 @@ export function costOf(usage: Usage, price: Price | undefined): number | null {
   if (!price) return null;
   return usage.inputTokens * price.input + usage.outputTokens * price.output;
 }
+
+/** Fichier de prix local versionne (repli) : par defaut backend/prices.local.json. */
+export const LOCAL_PRICE_FILE = new URL("../../prices.local.json", import.meta.url);
+
+/**
+ * Lit un fichier de prix et signale les modeles dont le prix n'est pas renseigne (valeur `null` ou absente).
+ * Un fichier absent n'est pas une erreur.
+ */
+export function readLocalPrices(file: URL | string = LOCAL_PRICE_FILE): { prices: Map<string, Price>; unfilled: Set<string>; found: boolean } {
+  let raw: string;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch {
+    return { prices: new Map(), unfilled: new Set(), found: false };
+  }
+  const json = JSON.parse(raw) as Record<string, { input_per_mtok_usd?: number | null; output_per_mtok_usd?: number | null } | string>;
+  const prices = new Map<string, Price>();
+  const unfilled = new Set<string>();
+  for (const [model, p] of Object.entries(json)) {
+    if (model.startsWith("_") || typeof p !== "object" || p === null) continue;
+    if (typeof p.input_per_mtok_usd === "number" && typeof p.output_per_mtok_usd === "number" && p.input_per_mtok_usd >= 0 && p.output_per_mtok_usd >= 0) {
+      prices.set(model, { input: p.input_per_mtok_usd / 1e6, output: p.output_per_mtok_usd / 1e6 });
+    } else unfilled.add(model);
+  }
+  return { prices, unfilled, found: true };
+}
+
+/**
+ * Prix des modeles, dans l'ordre : fichier explicite (`--prices`) > liste publique du fournisseur > fichier local versionne.
+ * `notes` explique, pour chaque modele resté sans prix, POURQUOI (panne de lecture, absent de la liste, non renseigne).
+ */
+export async function resolvePrices(
+  models: readonly string[],
+  o: { baseUrl?: string; fetchImpl?: typeof fetch; localFile?: URL | string; overrideFile?: string },
+): Promise<{ prices: Map<string, Price>; notes: Map<string, string>; publicError: string | null }> {
+  const prices = new Map<string, Price>();
+  const notes = new Map<string, string>();
+  let publicError: string | null = null;
+  let publicOk = false;
+  try {
+    const pub = await fetchPublicPrices(models, {
+      ...(o.baseUrl ? { baseUrl: o.baseUrl } : {}),
+      ...(o.fetchImpl ? { fetchImpl: o.fetchImpl } : {}),
+    });
+    publicOk = true;
+    for (const [k, v] of pub) prices.set(k, v);
+  } catch (e) {
+    publicError = (e as Error).message;
+  }
+  const local = readLocalPrices(o.localFile);
+  for (const m of models) {
+    if (prices.has(m)) continue;
+    const l = local.prices.get(m);
+    if (l) {
+      prices.set(m, l);
+      continue;
+    }
+    const why: string[] = [];
+    why.push(publicOk ? "absent de la liste publique des modeles (identifiant a verifier)" : `liste publique des prix illisible (${publicError})`);
+    if (!local.found) why.push("fichier prices.local.json introuvable");
+    else if (local.unfilled.has(m)) why.push("prix non renseigne dans prices.local.json");
+    else why.push("modele absent de prices.local.json");
+    notes.set(m, why.join(" ; "));
+  }
+  if (o.overrideFile) for (const [k, v] of loadPriceFile(o.overrideFile)) (prices.set(k, v), notes.delete(k));
+  return { prices, notes, publicError };
+}

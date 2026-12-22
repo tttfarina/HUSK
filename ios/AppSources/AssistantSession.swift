@@ -12,7 +12,9 @@ import AdaptationCore
 import PlannerCore
 
 /// The assistant as the app sees it: the conversation (messages, memory of the last proposal), the local responder
-/// behind a router, the light history. Everything is local: no network, no AI. Built once in `AppStorage`.
+/// behind a router, the light history. The local side needs no network. The online assistant (`OnlineServices`) is
+/// only asked after the person's consent, when the network and the allowance allow it, and never writes anything:
+/// its proposals are cards to approve like the local ones. Built once in `AppStorage`.
 ///
 /// What the person sees is `thread`: their sentences on the right, the assistant's sentences and cards on the left.
 /// An answer shows a short "typing" moment, then its words one after the other (at most about 0.6 s in all); with
@@ -31,6 +33,10 @@ final class AssistantSession {
     private(set) var isTyping = false
     /// Messages whose words are appearing right now.
     private(set) var animatedIDs: Set<UUID> = []
+    /// Sentences that came from the online assistant (a discreet "online" mark is shown on them).
+    private(set) var onlineIDs: Set<UUID> = []
+    /// The online assistant: consent, switch, status. Nil only in previews and tests.
+    let online: OnlineServices?
     /// What was kept from earlier visits (light, erasable).
     private(set) var previous: [ConversationLog.Entry]
     private(set) var changeCount = 0
@@ -48,7 +54,7 @@ final class AssistantSession {
 
     @ObservationIgnored private let engine: AssistantEngine
     @ObservationIgnored private let local: LocalResponder
-    @ObservationIgnored private let router: ResponderRouter
+    @ObservationIgnored private var router: ResponderRouter
     @ObservationIgnored private var context: ConversationContext
     @ObservationIgnored private let taskStore: TaskStore
     @ObservationIgnored private let adaptation: AdaptationServices?
@@ -58,6 +64,8 @@ final class AssistantSession {
     @ObservationIgnored private var reorganizations: [UUID: ReorganizationProposal] = [:]
     /// The hours of the profile, used to know how much time is left in the day. Set by the root view.
     @ObservationIgnored var timeline: TimelineRange = .default
+    /// Names that must never be sent (the person's own name). Set by the root view.
+    @ObservationIgnored var personalNames: [String] = []
     @ObservationIgnored private let goalMatcher: (any GoalMatching)?
     @ObservationIgnored private var suggester: CommandSuggester
     @ObservationIgnored private var log: ConversationLog
@@ -68,7 +76,7 @@ final class AssistantSession {
     /// Nil when a bank cannot be read: the app then keeps working without the assistant commands.
     init?(
         name: String?, look: AssistantLook = .default, taskStore: TaskStore, shoppingStore: ShoppingStore, noteStore: NoteStore,
-        adaptation: AdaptationServices? = nil, defaults: UserDefaults = .standard
+        adaptation: AdaptationServices? = nil, online: OnlineServices? = nil, defaults: UserDefaults = .standard
     ) {
         guard let bank = try? IntentBank.loadBundled(), let sentences = try? ConversationBank.loadBundled() else {
             return nil
@@ -93,8 +101,45 @@ final class AssistantSession {
         self.suggester = Self.makeSuggester(bank: bank)
         self.taskStore = taskStore
         self.adaptation = adaptation
+        self.online = online
         // The planner never uses more than 80 % of the time available in a day.
         self.engine.planDayBudget = { [weak self] day in self?.planningBudget(for: day) }
+        configureOnline()
+    }
+
+    /// Puts the online assistant behind the router (local shortcuts first, then online, then local). Without an
+    /// API (not configured) the router stays local only.
+    private func configureOnline() {
+        guard let online, let api = online.api else { return }
+        let remote = RemoteResponder(
+            api: api, consent: online.consent, gate: online.gate, engine: engine,
+            items: { [weak self] in self?.onlineItems() ?? [] },
+            history: { [weak self] in self?.onlineHistory() ?? [] },
+            protectedNames: { [weak self] in self?.personalNames ?? [] })
+        router = ResponderRouter(
+            local: local, assistant: remote, gate: online.gate,
+            notice: { [local] id, context in local.text(id, context: context) })
+    }
+
+    /// The tasks the request may carry (the builder keeps the five most useful and drops anything personal).
+    private func onlineItems() -> [OnlineItemSource] {
+        guard let tasks = try? taskStore.allTasks() else { return [] }
+        return tasks.map {
+            OnlineItemSource(
+                id: $0.id, title: $0.title, plannedDate: $0.plannedDate, startMinute: $0.startMinuteOfDay,
+                minutes: $0.estimatedMinutes, isDone: $0.state == .done)
+        }
+    }
+
+    /// The earlier sentences of the conversation (the person's and the assistant's, not the discreet lines).
+    private func onlineHistory() -> [OnlineHistoryTurn] {
+        thread.messages.compactMap { message in
+            switch message.content {
+            case .user(let text): return OnlineHistoryTurn(role: .user, text: text)
+            case .assistantText(let text): return OnlineHistoryTurn(role: .assistant, text: text)
+            case .proposal, .quickReplies, .system: return nil
+            }
+        }
     }
 
     private static func makeGoalMatcher() -> (any GoalMatching)? {
@@ -164,7 +209,14 @@ final class AssistantSession {
         changeCount += 1
         answer { [self] in
             refreshContext()
+            // The online answer takes a moment: the typing indicator is shown while waiting for it.
+            let waitsOnline = online?.gate.canUseOnline ?? false
+            if waitsOnline {
+                isTyping = true
+                changeCount += 1
+            }
             let reply = await router.respond(to: shown, context: context)
+            if waitsOnline { isTyping = false }
             await show(reply)
         }
     }
@@ -264,7 +316,8 @@ final class AssistantSession {
             index += 1
             switch part {
             case .text(let text):
-                await showText(text, animated: isFirstText && animatesReplies)
+                let id = await showText(text, animated: isFirstText && animatesReplies, skipsTyping: reply.source == .online)
+                if reply.source == .online, let id { onlineIDs.insert(id) }
                 isFirstText = false
             case .proposal(let proposal):
                 thread.append(.proposal(proposal), date: Date())
@@ -282,14 +335,16 @@ final class AssistantSession {
     }
 
     /// The typing indicator, then the words one by one. The whole thing never lasts more than `TextReveal.maxTotalSeconds`.
-    private func showText(_ text: String, animated: Bool) async {
+    /// Returns the id of the message, or nil when the answer was cancelled meanwhile.
+    @discardableResult
+    private func showText(_ text: String, animated: Bool, skipsTyping: Bool = false) async -> UUID? {
         let plan = TextReveal.plan(for: text, animated: animated)
-        if plan.typingDelay > 0 {
+        if plan.typingDelay > 0, !skipsTyping {
             isTyping = true
             changeCount += 1
             try? await Task.sleep(for: .seconds(plan.typingDelay))
             isTyping = false
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return nil }
         }
         let id = thread.append(.assistantText(text), date: Date())
         changeCount += 1
@@ -298,6 +353,7 @@ final class AssistantSession {
             try? await Task.sleep(for: .seconds(plan.revealDuration))
             animatedIDs.remove(id)
         }
+        return id
     }
 
     // MARK: Quick actions (tired, short on time, something came up) and the gauge
@@ -440,6 +496,7 @@ final class AssistantSession {
         presentation = nil
         isTyping = false
         animatedIDs = []
+        onlineIDs = []
         thread.clear()
         context.reset()
         quickFlow = nil

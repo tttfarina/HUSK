@@ -3,7 +3,7 @@ import ProfileCore
 import ProgressCore
 
 /// The gear of the Progress tab (opens as a sheet): profile, plans, events (coming), archives, growth settings,
-/// other settings, mood (coming).
+/// the online assistant (state, consent), other settings, mood (coming).
 struct MeView: View {
     let profileSession: ProfileSession
     let services: OrganizerServices
@@ -46,6 +46,7 @@ struct MeView: View {
                     row("me.mood", subtitle: "me.soon", image: "face.smiling")
                 }
                 growthSection
+                if let online = assistant?.online { OnlineSettingsSection(online: online) }
                 if assistant != nil || adaptation != nil {
                     Section {
                         if assistant != nil {

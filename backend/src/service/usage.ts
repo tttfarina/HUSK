@@ -115,6 +115,12 @@ export class QuotaTracker {
     this.globalCostUsd = Math.max(0, this.globalCostUsd - r.reservedCostUsd);
   }
 
+  /** Appels restants aujourd'hui pour cette personne (informatif). */
+  remainingCalls(userId: string, now: number): number {
+    this.roll(now);
+    return Math.max(0, this.config.maxAiCallsPerUserPerDay - (this.perUser.get(userId)?.calls ?? 0));
+  }
+
   globalCost(): number {
     return this.globalCostUsd;
   }

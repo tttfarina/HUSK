@@ -16,6 +16,7 @@ extension ActionCard.Kind {
         case .addShoppingItem: return "cart"
         case .createNote: return "note.text"
         case .planTask: return "calendar"
+        case .addSteps: return "list.bullet.indent"
         }
     }
 
@@ -26,6 +27,7 @@ extension ActionCard.Kind {
         case .addShoppingItem: return DSColor.shopping
         case .createNote: return DSColor.anytime
         case .planTask: return DSColor.afternoon
+        case .addSteps: return DSColor.anytime
         }
     }
 }
@@ -50,7 +52,7 @@ struct ProposalCardInline: View {
                         ProposalCardRow(
                             proposal: proposal, card: card,
                             title: L10n.string(card.titleKey, card.titleArgument),
-                            details: Self.details(of: card),
+                            details: Self.details(of: card), note: card.note,
                             onEdit: { onEdit(CardEditTarget(proposal: proposal, card: $0)) })
                     }
                     ProposalFooter(assistant: assistant, proposal: proposal)
@@ -75,6 +77,16 @@ struct ProposalCardInline: View {
             parts.append(String(format: L10n.string("task.row.minutes %lld"), minutes))
         }
         if let key = card.dayKey { parts.append(L10n.string(key)) }
+        // A precise day (a dated milestone of a plan) and a start time, when the card has them.
+        if let day = card.exactDay {
+            parts.append(day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+        }
+        if let start = card.startMinute {
+            parts.append(String(format: "%02d:%02d", start / 60, start % 60))
+        }
+        if !card.steps.isEmpty {
+            parts.append(String(format: L10n.string("assistant.card.steps %lld"), card.steps.count))
+        }
         return parts
     }
 }
