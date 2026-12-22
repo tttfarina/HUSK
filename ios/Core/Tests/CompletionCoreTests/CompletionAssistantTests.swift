@@ -184,7 +184,7 @@ final class CompletionAssistantTests: XCTestCase {
     }
 
     func testDefaultBranchUsesTheProfileAndTheHour() throws {
-        let student = makeAssistant(profile: CompletionProfile(situation: ["studies"]))
+        let student = makeAssistant(profile: CompletionProfile(situation: ["studies"]), hour: nil)
         student.textChanged("je veux être mieux")
         XCTAssertEqual(student.refinementPanel?.provisional.first?.familyID, "studies")
         let evening = makeAssistant(hour: 20)
