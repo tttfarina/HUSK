@@ -1,5 +1,6 @@
 import SwiftUI
 import TaskCore
+import PrioritizationCore
 
 // The only place where domain, quadrant and room get an icon, a colour or a label key.
 // System colours and SF Symbols only (no art direction yet). Never red: nothing here
@@ -91,6 +92,24 @@ extension HouseRoom {
         case .laundry: return "washer"
         case .entrance: return "door.left.hand.open"
         case .outdoors: return "tree"
+        }
+    }
+}
+
+extension PriorityLevel {
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .high: return "priority.high"
+        case .medium: return "priority.medium"
+        case .low: return "priority.low"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .high: return "bolt.fill"
+        case .medium: return "calendar"
+        case .low: return "leaf"
         }
     }
 }

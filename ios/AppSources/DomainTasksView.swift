@@ -7,6 +7,8 @@ import PrioritizationCore
 struct DomainTasksView: View {
     @Bindable var model: DomainListViewModel
     let todayModel: TodayViewModel
+    /// Entry points shown above the list (empty head, to sort, notes, shopping, archives).
+    var shortcuts: [TaskShortcut] = []
     @State private var showsSquare = false
     @State private var isCreating = false
     @State private var isQuickSorting = false
@@ -23,14 +25,21 @@ struct DomainTasksView: View {
         VStack(spacing: 0) {
             filterPicker
             if model.visible.isEmpty {
-                emptyState
+                if shortcuts.isEmpty {
+                    emptyState
+                } else {
+                    List {
+                        shortcutSection
+                        Section { emptyState.listRowBackground(Color.clear) }
+                    }
+                }
             } else if showsSquare && squareIsAvailable {
                 QuadrantGridView(model: model, onOpen: { openedQuadrant = $0 })
             } else {
                 list
             }
         }
-        .navigationTitle(Text("organize.tasks"))
+        .navigationTitle(Text("tab.tasks"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { isCreating = true } label: { Image(systemName: "plus") }
@@ -115,13 +124,69 @@ struct DomainTasksView: View {
                         .font(.callout)
                 }
             }
+            shortcutSection
             suggestionSection
-            ForEach(PriorityQuadrant.classified) { quadrant in
-                boxSection(quadrant)
+            ForEach(PriorityLevel.displayOrder) { level in
+                levelSection(level)
             }
             boxSection(.unclassified)
         }
         .animation(reduceMotion ? nil : .default, value: model.visible.map(\.id))
+    }
+
+    @ViewBuilder
+    private var shortcutSection: some View {
+        if !shortcuts.isEmpty {
+            Section {
+                ForEach(shortcuts) { shortcut in
+                    NavigationLink {
+                        shortcut.destination
+                    } label: {
+                        HStack {
+                            Label(shortcut.titleKey, systemImage: shortcut.systemImage)
+                            Spacer(minLength: 8)
+                            if shortcut.count > 0 {
+                                Text("\(shortcut.count)")
+                                    .font(.callout.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
+    }
+
+    /// One section per priority level (high, medium, low). The tasks keep their own box underneath.
+    @ViewBuilder
+    private func levelSection(_ level: PriorityLevel) -> some View {
+        let tasks = level.quadrants.flatMap { model.tasks(in: $0) }
+        if !tasks.isEmpty {
+            Section {
+                ForEach(tasks) { task in
+                    OrganizedTaskRow(
+                        task: task, model: model, showsDomain: model.filter == nil,
+                        onEdit: { taskBeingEdited = task }, onDelete: { taskToDelete = task })
+                }
+                .onMove { source, destination in
+                    var reordered = tasks
+                    reordered.move(fromOffsets: source, toOffset: destination)
+                    model.applyOrder(reordered)
+                }
+            } header: {
+                HStack {
+                    Label(level.titleKey, systemImage: level.systemImage)
+                    Spacer()
+                    Text("\(tasks.count)")
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
+        }
     }
 
     @ViewBuilder
