@@ -18,7 +18,7 @@ struct ProgressionView: View {
     /// A stage was reached since the last visit (message of encouragement, happy face).
     @State private var justAdvanced = false
     /// The last stage the person has seen on this screen (-1 = never opened).
-    @AppStorage("progress.lastSeenStage") private var lastSeenStage = -1
+    @SwiftUI.AppStorage("progress.lastSeenStage") private var lastSeenStage = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
