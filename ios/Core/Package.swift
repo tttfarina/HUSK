@@ -8,12 +8,16 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "CaptureCore", targets: ["CaptureCore"]),
-        .library(name: "ProfileCore", targets: ["ProfileCore"])
+        .library(name: "ProfileCore", targets: ["ProfileCore"]),
+        .library(name: "TaskCore", targets: ["TaskCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
         .testTarget(name: "CaptureCoreTests", dependencies: ["CaptureCore"]),
         .target(name: "ProfileCore"),
-        .testTarget(name: "ProfileCoreTests", dependencies: ["ProfileCore"])
+        .testTarget(name: "ProfileCoreTests", dependencies: ["ProfileCore"]),
+        // TaskCore depends on CaptureCore only for the TaskCreating protocol.
+        .target(name: "TaskCore", dependencies: ["CaptureCore"]),
+        .testTarget(name: "TaskCoreTests", dependencies: ["TaskCore", "CaptureCore"])
     ]
 )
