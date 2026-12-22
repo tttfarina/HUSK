@@ -27,6 +27,8 @@ targets:
         product: CaptureCore
       - package: Core
         product: ProfileCore
+      - package: Core
+        product: TaskCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

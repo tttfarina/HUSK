@@ -2,6 +2,7 @@ import SwiftUI
 import SwiftData
 import CaptureCore
 import ProfileCore
+import TaskCore
 
 @main
 struct QuickCaptureApp: App {
@@ -15,7 +16,7 @@ struct QuickCaptureApp: App {
         WindowGroup {
             switch storage {
             case .success(let opened):
-                RootView(model: opened.model, profileSession: opened.profileSession)
+                RootView(model: opened.model, todayModel: opened.todayModel, profileSession: opened.profileSession)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -32,29 +33,39 @@ struct QuickCaptureApp: App {
 struct AppStorage {
     let container: ModelContainer
     let model: NoteListViewModel
+    let todayModel: TodayViewModel
     let profileSession: ProfileSession
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
-        let container = try ModelContainer(for: Note.self, Profile.self)
+        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self)
         let store = NoteStore(context: container.mainContext)
-        let model = NoteListViewModel(store: store, taskCreator: PlaceholderTaskCreator())
+        let taskStore = TaskStore(context: container.mainContext)
+        let todayModel = TodayViewModel(store: taskStore)
+        // A note turned into a task becomes a real task planned for today.
+        let model = NoteListViewModel(store: store, taskCreator: TaskCreatorAdapter(store: taskStore))
         let profileStore = ProfileStore(context: container.mainContext)
         let profileSession = try ProfileSession(store: profileStore)
-        return AppStorage(container: container, model: model, profileSession: profileSession)
+        return AppStorage(container: container, model: model, todayModel: todayModel, profileSession: profileSession)
     }
 }
 
-/// The welcome questionnaire until it is completed, then the notes.
+/// The welcome questionnaire until it is completed, then the two tabs.
 struct RootView: View {
     let model: NoteListViewModel
+    let todayModel: TodayViewModel
     let profileSession: ProfileSession
 
     var body: some View {
         if profileSession.needsOnboarding {
             QuestionnaireView(questionnaire: profileSession.questionnaire)
         } else {
-            NoteListView(model: model, profileSession: profileSession)
+            TabView {
+                TodayView(model: todayModel)
+                    .tabItem { Label("tab.today", systemImage: "sun.max") }
+                NoteListView(model: model, profileSession: profileSession)
+                    .tabItem { Label("tab.toSort", systemImage: "tray") }
+            }
         }
     }
 }
@@ -81,9 +92,4 @@ struct StorageErrorView: View {
         }
         .padding(32)
     }
-}
-
-/// Stand-in until the "daily planning" feature exists. Does nothing for now.
-struct PlaceholderTaskCreator: TaskCreating {
-    func createTask(title: String) throws {}
 }

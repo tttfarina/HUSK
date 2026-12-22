@@ -103,7 +103,11 @@ struct TaskEditSheet: View {
     }
 
     private var stepsSection: some View {
-        Section(header: Text("task.form.steps")) {
+        Section(header: HStack {
+            Text("task.form.steps")
+            Spacer()
+            if steps.count > 1 { EditButton().textCase(nil) }
+        }) {
             ForEach($steps) { $step in
                 HStack {
                     Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")

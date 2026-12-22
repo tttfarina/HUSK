@@ -26,7 +26,7 @@ struct TimerView: View {
                 }
             }
         }
-        .alert(Text("error.save.title"), isPresented: $session.saveFailed) {
+        .alert(Text("error.save.title"), isPresented: Binding(get: { session.saveFailed }, set: { session.saveFailed = $0 })) {
             Button("error.ok", role: .cancel) {}
         } message: {
             Text("error.save.message")
