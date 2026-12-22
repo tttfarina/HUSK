@@ -47,18 +47,23 @@ public final class Proposal: Identifiable {
     public let id: UUID
     /// Key of the String Catalog for the sentence that introduces the cards.
     public let introKey: String
-    public internal(set) var cards: [ActionCard]
+    public private(set) var cards: [ActionCard]
     /// Cards the person left out.
-    public internal(set) var excluded: Set<UUID> = []
-    public internal(set) var state: State = .pending
+    public private(set) var excluded: Set<UUID> = []
+    public private(set) var state: State = .pending
     /// Set once approved: what the approval did.
-    public internal(set) var result: ApprovalResult?
+    public private(set) var result: ApprovalResult?
 
     public init(id: UUID, introKey: String, cards: [ActionCard]) {
         self.id = id
         self.introKey = introKey
         self.cards = cards
     }
+
+    // Only the engine closes a proposal (approve, cancel, undo).
+    func markApproved(_ result: ApprovalResult) { self.result = result; state = .approved }
+    func markCancelled() { state = .cancelled }
+    func markUndone() { state = .undone }
 
     public func isIncluded(_ cardID: UUID) -> Bool { !excluded.contains(cardID) }
 

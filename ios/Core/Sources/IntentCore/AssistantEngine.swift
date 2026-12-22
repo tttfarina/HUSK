@@ -165,7 +165,7 @@ public final class AssistantEngine {
     /// "Cancel" before approval: the proposal is closed and nothing was ever written.
     public func cancel(_ proposal: Proposal) {
         guard proposal.state == .pending else { return }
-        proposal.state = .cancelled
+        proposal.markCancelled()
     }
 
     /// "Approve (n)": applies the kept, complete cards through the stores. Calling it twice never applies twice.
@@ -194,8 +194,7 @@ public final class AssistantEngine {
             }
         }
         let result = ApprovalResult(applied: applied, alreadyThere: alreadyThere, failed: failed)
-        proposal.result = result
-        proposal.state = .approved
+        proposal.markApproved(result)
         if !steps.isEmpty {
             journal.append(Batch(token: makeID(), proposal: proposal, steps: steps))
             if journal.count > Self.journalCapacity { journal.removeFirst(journal.count - Self.journalCapacity) }
@@ -249,7 +248,7 @@ public final class AssistantEngine {
         for step in batch.steps.reversed() {
             do { try undo(step) } catch { allUndone = false }
         }
-        batch.proposal.state = .undone
+        batch.proposal.markUndone()
         return allUndone
     }
 
