@@ -10,7 +10,9 @@ public final class BrainDumpViewModel {
     /// Ideas dumped since this screen opened. A discreet counter, never a goal.
     public private(set) var dumpedCount = 0
     /// Lines refused in the last entry because they are over `NoteText.maxLength`.
-    public private(set) var lastSkippedTooLong = 0
+    /// The view puts them back in the field so no text is lost.
+    public private(set) var lastRejected: [String] = []
+    public var lastSkippedTooLong: Int { lastRejected.count }
     /// Set when a disk operation failed; the view shows a calm message.
     public var saveFailed = false
 
@@ -24,13 +26,13 @@ public final class BrainDumpViewModel {
     /// Returns how many notes were saved. Over-long lines are not saved and not cut.
     @discardableResult
     public func submit(_ text: String) -> Int {
-        lastSkippedTooLong = 0
+        lastRejected = []
         var saved = 0
         for raw in text.split(whereSeparator: { $0.isNewline }) {
             let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard NoteText.isValid(line) else { continue }
             if NoteText.isTooLong(line) {
-                lastSkippedTooLong += 1
+                lastRejected.append(line)
                 continue
             }
             do {

@@ -46,6 +46,7 @@ final class BrainDumpTests: XCTestCase {
         let long = String(repeating: "a", count: NoteText.maxLength + 1)
         XCTAssertEqual(model.submit("ok\n\(long)"), 1)
         XCTAssertEqual(model.lastSkippedTooLong, 1)
+        XCTAssertEqual(model.lastRejected, [long])
         XCTAssertFalse(model.saveFailed)
         XCTAssertEqual(try store.notesToSort().map(\.text), ["ok"])
         model.submit("encore")
