@@ -13,7 +13,9 @@ import type { TurnInput } from "../contract/assistant.ts";
  *  3. `schedule` dont la ref designe une tache creee dans le meme tour (par son id, ou ref inconnue alors qu'exactement
  *     UNE tache est creee plus tot, sans date ou avec la meme date) : l'heure du `schedule` est reportee sur cette
  *     tache et l'action `schedule` est retiree (valeurs du modele, rien d'invente) ;
- *  4. parent inconnu alors qu'exactement UNE tache est creee plus tot dans le tour : c'est son parent
+ *  4. `create_task` qui recree sous le meme titre exact un element ouvert du contexte, dont les sous-taches visent cette
+ *     tache : les sous-taches visent l'element existant et la tache en double est retiree ;
+ *  5. parent inconnu alors qu'exactement UNE tache est creee plus tot dans le tour : c'est son parent
  *     (typiquement « 1 » ou un id jamais declare).
  * Ne touche jamais a un element termine.
  */
@@ -106,6 +108,20 @@ export function repairModelOutput(raw: unknown, input: TurnInput): { value: unkn
         repairs += 1;
       }
     }
+  });
+  // Doublon d'un element existant decoupe en sous-taches : on decoupe l'element lui-meme.
+  out.actions.forEach((a, i) => {
+    if (!isObj(a) || a.type !== "create_task" || typeof a.id !== "string" || typeof a.title !== "string" || drop.has(i)) return;
+    const id = a.id;
+    const nt = norm(a.title);
+    const twin = open.filter((x) => norm(x.title) === nt);
+    if (twin.length !== 1) return;
+    const subs = out.actions.filter((b): b is Record<string, unknown> => isObj(b) && b.type === "create_subtasks" && b.parent_ref === id);
+    const otherUse = out.actions.some((b, j) => j !== i && !drop.has(j) && isObj(b) && b.ref === id);
+    if (subs.length === 0 || otherUse) return;
+    for (const b of subs) b.parent_ref = twin[0]!.ref;
+    drop.add(i);
+    repairs += 1;
   });
   if (drop.size > 0) out.actions = out.actions.filter((_, i) => !drop.has(i));
   return { value: out, repairs };

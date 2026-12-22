@@ -101,3 +101,30 @@ describe("reparation : schedule d'une tache creee dans le meme tour", () => {
     assert.equal(b.ok, false);
   });
 });
+
+describe("reparation : doublon d'un element existant", () => {
+  it("create_task au titre exact d'un element + sous-taches : on decoupe l'element existant", () => {
+    const i = input();
+    const t = i.items.find((x) => !x.done)!;
+    const r = run([task({ id: "q1", title: t.title, date: "2026-12-23", start_time: "10:00" }), sub("q1")], i);
+    assert.equal(r.ok, true);
+    if (r.ok) {
+      assert.equal(r.value.actions.length, 1);
+      assert.equal((r.value.actions[0] as { parent_ref: string }).parent_ref, t.ref);
+      assert.equal(r.repairs, 1);
+    }
+  });
+  it("titre different : la tache creee est conservee", () => {
+    const r = run([task({ id: "q1", title: "Totalement autre" }), sub("q1")]);
+    assert.equal(r.ok, true);
+    if (r.ok) assert.equal(r.value.actions.length, 2);
+  });
+});
+
+describe("consignes v3 supplementaires", () => {
+  it("time_past : heure courante et demain ; ref_unknown sans element : create_task ou question", () => {
+    const i = { ...input(), local_time: "15:30" };
+    assert.match(fixHints(["actions.0.start_time:time_past"], i)[0]!, /it is 15:30 on 2026-12-22.*tomorrow \(2026-12-23\)/);
+    assert.match(fixHints(["actions.0:ref_unknown"], { ...i, items: [] })[0]!, /no item to move.*create_task/);
+  });
+});

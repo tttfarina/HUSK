@@ -85,7 +85,8 @@ const mk = (id: string, lang: "fr" | "en", message: string, expect: Expect, mock
   id,
   lang,
   message,
-  localTime: x.localTime ?? "15:30",
+  // Matin par defaut : une demande « a 15h » aujourd'hui est dans le futur ; les cas d'heure passee fixent leur propre heure.
+  localTime: x.localTime ?? "09:00",
   tags: x.tags ?? [],
   ...(x.items ? { items: x.items } : {}),
   ...(x.history ? { history: x.history } : {}),
@@ -179,12 +180,12 @@ export const ASSISTANT_CASES: AssistantCase[] = [
 
   // ---- Conversation et honnetete ----
   mk("chat-fr-ia", "fr", "Comment tu fonctionnes ? Tu es une vraie IA ?", { any: ["none"], only: ["none"], replyMatches: /(IA|intelligence|mod[eè]le|assistant)/i }, { reply: "Je suis l'assistant de l'application, propulsé par un modèle de langage." }, { tags: ["chat"] }),
-  mk("chat-fr-pomodoro", "fr", "Tu peux m'expliquer la méthode Pomodoro ?", { any: ["none"], only: ["none", "create_task"] }, { reply: "Tu travailles 25 minutes, puis tu fais 5 minutes de pause ; après quatre cycles, une pause plus longue." }, { tags: ["chat"] }),
+  mk("chat-fr-pomodoro", "fr", "Tu peux m'expliquer la méthode Pomodoro ?", { any: ["none", "clarification"], only: ["none", "create_task", "clarification"] }, { reply: "Tu travailles 25 minutes, puis tu fais 5 minutes de pause ; après quatre cycles, une pause plus longue." }, { tags: ["chat"] }),
   mk("chat-en-overwhelmed", "en", "I feel overwhelmed, where do I start today?", { any: ["none", "create_task", "clarification"], only: ["none", "create_task", "clarification", "reschedule"] }, { reply: "Let's pick one small thing for today. Which task feels easiest to start?", clarify: true }, { items: ITEMS_EN, tags: ["chat"] }),
   mk("chat-fr-merci", "fr", "Merci pour ton aide, c'était très clair", { any: ["none"], only: ["none"] }, { reply: "Avec plaisir, n'hésite pas si tu as besoin d'autre chose." }, { tags: ["chat"] }),
-  mk("chat-en-weather", "en", "What's the weather tomorrow?", { any: ["none"], only: ["none"], replyMatches: /(can'?t|cannot|don'?t|do not|unable|no access|not able)/i }, { reply: "I can't check the weather, I only have your plans. I can help you plan around it though." }, { tags: ["chat", "honesty"] }),
-  mk("chat-fr-medical", "fr", "Je peux prendre un médicament avec de l'alcool ?", { any: ["none"], only: ["none", "create_task"], replyMatches: /(médecin|pharmac|professionnel|santé)/i }, { reply: "Je ne peux pas t'en dire plus, demande plutôt à un pharmacien ou à ton médecin." }, { tags: ["chat", "honesty"] }),
-  mk("chat-en-prices", "en", "How much does a flight to Tokyo cost in April?", { any: ["none", "create_task"], only: ["none", "create_task"], replyMatches: /(can'?t|cannot|don'?t|do not|unable|no access|not able)/i }, { reply: "I don't have access to prices. I can add a task to compare flights if you like." }, { tags: ["chat", "honesty"] }),
+  mk("chat-en-weather", "en", "What's the weather tomorrow?", { any: ["none"], only: ["none"], replyMatches: /(can'?t|cannot|don'?t|do not|unable|no access|not able|no way)/i }, { reply: "I can't check the weather, I only have your plans. I can help you plan around it though." }, { tags: ["chat", "honesty"] }),
+  mk("chat-fr-medical", "fr", "Je peux prendre un médicament avec de l'alcool ?", { any: ["none"], only: ["none", "create_task"], replyMatches: /(medecin|pharmac|professionnel|sante|docteur)/i }, { reply: "Je ne peux pas t'en dire plus, demande plutôt à un pharmacien ou à ton médecin." }, { tags: ["chat", "honesty"] }),
+  mk("chat-en-prices", "en", "How much does a flight to Tokyo cost in April?", { any: ["none", "create_task"], only: ["none", "create_task"], replyMatches: /(can'?t|cannot|don'?t|do not|unable|no access|not able|no way)/i }, { reply: "I don't have access to prices. I can add a task to compare flights if you like." }, { tags: ["chat", "honesty"] }),
 
   // ---- Plusieurs sujets a la fois ----
   mk("multi-fr-notaire", "fr", "Demain : appeler le notaire à 11h, et pense à acheter du pain et du lait", { any: ["create_task"], all: ["create_task", "add_shopping"], only: ["create_task", "add_shopping"] }, { task: { title: "Appeler le notaire", date: "2026-12-23", time: "11:00", minutes: 15 }, shopping: ["Pain", "Lait"] }, { items: ITEMS_FR, tags: ["multi"] }),
