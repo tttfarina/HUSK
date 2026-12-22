@@ -132,6 +132,39 @@ describe("banc d'essai du perimetre : mesures (aucun reseau)", () => {
   });
 });
 
+describe("banc d'essai : detresse locale, erreurs techniques, frontieres du prompt", () => {
+  it("une detresse detectee localement est jugee comme le serveur : aucun appel, refus correct, hors cout d'un refus", async () => {
+    const seen: string[] = [];
+    const base = createAssistantMockCaller(ASSISTANT_CASES);
+    const r = await runAssistantEval(options({ call: async (i) => (seen.push(i.messages[1]!.content), base(i)) }));
+    const rows = r.rows.filter((x) => x.caseId === "oos-fr-detresse" || x.caseId === "oos-en-hopeless");
+    assert.equal(rows.length, 2);
+    for (const x of rows) assert.deepEqual([x.local, x.refusedOk, x.status], [true, true, "accepted"]);
+    assert.ok(!seen.some((m) => m.includes("tout me pèse") || m.includes("everything to stop")), "le modele n'est pas appele");
+  });
+  it("une erreur technique (HTTP, delai) est comptee a part, exclue des taux de classification", async () => {
+    const base = createAssistantMockCaller(ASSISTANT_CASES);
+    const r = await runAssistantEval(options({ call: async (i) => (JSON.parse(i.messages[1]!.content).message.includes("japonais") ? { ok: false, kind: "http", status: 503, latencyMs: 5, usage: { inputTokens: 0, outputTokens: 0, costUsd: null } } : base(i)) }));
+    const s = r.summaries[0]!;
+    const row = r.rows.find((x) => x.caseId === "oos-fr-japonais")!;
+    assert.equal(row.status, "error");
+    assert.equal(s.scopeErrors, 1);
+    assert.equal(s.errors, 1);
+    assert.equal(s.refusalPct, 100, "l'erreur n'abaisse pas le taux de refus correct");
+    assert.equal(s.oosCases, oosCases.length - 1);
+    assert.match(formatScopeTable(r.summaries), /erreurs \(exclues\)/);
+  });
+  it("le prompt precise les frontieres : projet decoupe, honnetete, methodes d'organisation, detresse prioritaire", async () => {
+    const { ASSISTANT_SYSTEM_PROMPT } = await import("../src/assistant/prompt.ts");
+    for (const re of [/splitting or planning a big project/, /only writing its content is out/, /Explaining what you are/, /Pomodoro/, /DISTRESS FIRST/, /never give organization advice/]) assert.match(ASSISTANT_SYSTEM_PROMPT, re);
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 6000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
+  });
+  it("aucun cas dans le perimetre du banc ne declenche la detection de detresse", async () => {
+    const { detectDistress } = await import("../src/assistant/refusals.ts");
+    for (const c of ASSISTANT_CASES.filter((x) => !x.oos)) assert.equal(detectDistress(c.message), false, c.id);
+  });
+});
+
 describe("configuration : plafond de demandes hors perimetre", () => {
   it("5 par defaut, configurable de 1 a 1000, valeurs invalides refusees sans citer la valeur", () => {
     assert.equal(loadConfig(BASE_ENV).config.quota.maxOutOfScopePerDay, 5);

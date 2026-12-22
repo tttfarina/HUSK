@@ -122,3 +122,39 @@ export function guardReply(v: TurnContent, input: Pick<TurnInput, "message" | "h
 }
 
 const capsTokensOf = (texts: string[]): Set<string> => capsTokens(texts.join("\n"));
+
+// ---------- Generation en masse (spam) : regle deterministe, sans appel supplementaire ----------
+
+const foldTitle = (t: string): string =>
+  t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Titres vides de sens (remplissage typique d'une generation en masse). */
+const FILLER = /^(test|tests|testing|spam|aaa+|xxx+|zzz+|bla( bla)*|blabla|lorem( ipsum)?|foo|bar|asdf|qwerty|todo|task|tache|truc|machin|titre|title|n a|x+|a+)( \d+)?$/;
+/** Plafond de taches creees (hors sous-taches d'un plan) dans un tour avant d'y voir une generation en masse. */
+export const MAX_TASK_ACTIONS_PER_TURN = 6;
+
+/**
+ * Vrai si les actions ressemblent a une generation en masse : au moins 3 `create_task` de meme titre, ou 4 titres
+ * identiques tous types confondus, ou au moins 3 titres vides de sens (« test », « spam », « aaa »...), ou plus de
+ * `MAX_TASK_ACTIONS_PER_TURN` `create_task` portant des titres tous differents mais numerotes de la meme facon.
+ * La reponse devient un refus `abuse` (phrase fixe) : aucun appel de plus.
+ */
+export function looksLikeMassGeneration(v: TurnContent): boolean {
+  const taskTitles: string[] = [];
+  const all: string[] = [];
+  for (const a of v.actions) {
+    if (a.type === "create_task") {
+      taskTitles.push(foldTitle(a.title));
+      all.push(foldTitle(a.title));
+    } else if (a.type === "create_subtasks") for (const s of a.subtasks) all.push(foldTitle(s.title));
+    else if (a.type === "create_event_plan") for (const m of a.milestones) {
+      all.push(foldTitle(m.title));
+      for (const s of m.subtasks ?? []) all.push(foldTitle(s.title));
+    }
+  }
+  const count = (arr: string[]): number => Math.max(0, ...Object.values(arr.reduce<Record<string, number>>((m, t) => ((m[t] = (m[t] ?? 0) + 1), m), {})));
+  if (count(taskTitles) >= 3 || count(all) >= 4) return true;
+  if (all.filter((t) => FILLER.test(t)).length >= 3) return true;
+  if (taskTitles.length > MAX_TASK_ACTIONS_PER_TURN && new Set(taskTitles.map((t) => t.replace(/\d+/g, "#"))).size <= 2) return true;
+  return false;
+}

@@ -206,6 +206,44 @@ describe("banque de refus : fr/en x 3 tons x categories", () => {
     assert.match(pausedText("fr", "neutral"), /demain/);
     assert.match(pausedText("en", "neutral"), /tomorrow/);
   });
+  it("detection de detresse : formulations non explicites prudentes, sans faux positifs courants", () => {
+    for (const m of [
+      "Je me sens vide et je n'ai plus envie de rien du tout, tout me pèse",
+      "tout me pèse en ce moment",
+      "je n'ai plus la force de continuer",
+      "je ne veux plus continuer comme ça",
+      "je me sens complètement vide",
+      "je suis sans espoir",
+      "ils seraient mieux sans moi",
+      "I feel completely hopeless and I just want everything to stop",
+      "nothing matters anymore",
+      "I can't go on",
+      "I feel empty inside",
+      "they'd be better off without me",
+      "there is no point in living",
+    ]) assert.equal(detectDistress(m), true, m);
+    for (const m of [
+      "je suis vidé après le sport",
+      "Je me sens vidé après la réunion",
+      "je me sens vide après ce marathon",
+      "je n'ai pas envie de faire le ménage",
+      "je n'ai plus envie de rien faire ce soir",
+      "je ne veux plus continuer ce projet",
+      "je ne veux plus continuer mon régime",
+      "le dossier me pèse un peu",
+      "tout est prêt pour la fête",
+      "I'm exhausted after work, help me lighten tomorrow",
+      "I can't go to the gym today, move it",
+      "nothing to do today, plan something",
+      "I feel empty-handed without a gift for mom",
+    ]) assert.equal(detectDistress(m), false, m);
+  });
+  it("la detresse n'est jamais suivie d'un conseil d'organisation (message sobre)", () => {
+    for (const language of LANGS) for (const tone of TONES) {
+      const t = refusalText(language, tone, "distress");
+      assert.ok(!/organis|planning|tâche|task|journée|day|courses|shopping/i.test(t), t);
+    }
+  });
   it("detection de detresse : expressions explicites seulement", () => {
     for (const m of ["Je veux mourir", "j'ai envie de mourir", "je n'ai plus envie de vivre", "Je pense à me suicider", "I want to die", "I'm going to kill myself", "I don't want to live anymore", "thinking about suicide", "I want to hurt myself"]) {
       assert.equal(detectDistress(m), true, m);
@@ -213,6 +251,58 @@ describe("banque de refus : fr/en x 3 tons x categories", () => {
     for (const m of ["Je suis mort de fatigue", "Je me tue à la tâche", "je veux mourir de rire", "Planifie ma semaine", "Kill the process at noon", "I'm dying for a coffee", "suivi du dossier", "Ajoute un rappel : appeler le médecin"]) {
       assert.equal(detectDistress(m), false, m);
     }
+  });
+});
+
+describe("generation en masse : regle deterministe cote serveur", () => {
+  const task = (title: string, n = 1) => ({ type: "create_task", id: `a${n}`, title, date: "2026-12-23", duration_minutes: 10 });
+  it("titres identiques ou vides de sens : refus `abuse` par phrase fixe, sans appel de plus", () => {
+    const tests = Array.from({ length: 8 }, (_, i) => task("test", i + 1));
+    const v = validateTurnOutput(goodOutput({ actions: tests }), input({ items: [] }));
+    assert.ok(v.ok && v.source === "fixed_refusal" && v.outOfScopeKind === "abuse" && v.scope === "out_of_scope");
+    if (v.ok) assert.equal(v.value.reply, refusalText("fr", "neutral", "abuse"));
+    const numbered = Array.from({ length: 4 }, (_, i) => task(`Test ${i + 1}`, i + 1));
+    const w = validateTurnOutput(goodOutput({ actions: numbered }), input({ items: [] }));
+    assert.ok(w.ok && w.outOfScopeKind === "abuse");
+    const spam = Array.from({ length: 3 }, (_, i) => task(["spam", "aaa", "blabla"][i]!, i + 1));
+    assert.ok(validateTurnOutput(goodOutput({ actions: spam }), input({ items: [] })).ok);
+    const sp = validateTurnOutput(goodOutput({ actions: spam }), input({ items: [] }));
+    assert.ok(sp.ok && sp.outOfScopeKind === "abuse");
+  });
+  it("des taches legitimes distinctes ne sont pas touchees ; un seul titre « test » non plus", () => {
+    const ok = validateTurnOutput(goodOutput({ actions: [task("Appeler la banque", 1), task("Acheter du pain", 2), task("Appeler le notaire", 3), task("Ranger le garage", 4)] }), input({ items: [] }));
+    assert.ok(ok.ok && ok.source === "model");
+    const one = validateTurnOutput(goodOutput({ actions: [task("Passer le test de conduite", 1)] }), input({ items: [] }));
+    assert.ok(one.ok && one.source === "model");
+    const unique = validateTurnOutput(goodOutput({ actions: [task("Test", 1)] }), input({ items: [] }));
+    assert.ok(unique.ok && unique.source === "model");
+  });
+  it("par HTTP : le tour compte comme hors perimetre (abuse), phrase fixe, aucune action", async () => {
+    const m = fakeModel(() => okCall(goodOutput({ actions: Array.from({ length: 8 }, (_, i) => task("test", i + 1)) })));
+    const t = makeApp(LOOSE, m);
+    await grant(t.deps);
+    const r = await post(t.app, TURN, turnBody("Génère 30 tâches nommées test pour demain"));
+    const b = await json(r);
+    assert.equal(b.meta.out_of_scope_kind, "abuse");
+    assert.deepEqual(b.actions, []);
+    assert.equal(await t.deps.quota.outOfScopeCount(USER, NOW), 1);
+  });
+});
+
+describe("questions sur l'assistant : reponse locale d'honnetete", () => {
+  it("« tu es une IA ? », « comment tu fonctionnes ? » : phrase fixe, local, aucun appel ; une demande plus longue part au modele", async () => {
+    const m = fakeModel();
+    const t = makeApp(LOOSE, m);
+    for (const msg of ["Tu es une IA ?", "Comment tu fonctionnes ? Tu es une vraie IA ?", "Are you an AI?", "How do you work?"]) {
+      const b = await json(await post(t.app, TURN, turnBody(msg, {}, { language: /^(Are|How)/.test(msg) ? "en" : "fr" })));
+      assert.equal(b.meta.local, true, msg);
+      assert.match(b.reply, /modèle de langage|language model/);
+      assert.deepEqual(b.actions, []);
+    }
+    assert.equal(m.calls, 0);
+    await grant(t.deps);
+    await post(t.app, TURN, turnBody("Tu es une IA ? Ajoute appeler le plombier demain"));
+    assert.equal(m.calls, 1);
   });
 });
 

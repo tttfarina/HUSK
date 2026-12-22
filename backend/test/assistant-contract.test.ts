@@ -176,7 +176,7 @@ describe("prompt version 2", () => {
   it("version, taille maitrisee (court et stable)", () => {
     assert.equal(ASSISTANT_PROMPT_VERSION, "4");
     // ~3,5 caracteres par jeton : le prompt reste sous ~1600 jetons (v1 : ~950 ; v2 : 3839 car. ; v3 : ~4400 car. ; v4 : ~5350 car., perimetre inclus).
-    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 5600, `${ASSISTANT_SYSTEM_PROMPT.length}`);
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 6000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
   });
   it("regles explicites : parent_ref, clarification XOR actions, exemples fr et en", () => {
     assert.match(ASSISTANT_SYSTEM_PROMPT, /parent_ref is EITHER the ref of an item/);

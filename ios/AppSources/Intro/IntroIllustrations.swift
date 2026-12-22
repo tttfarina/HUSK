@@ -1,4 +1,5 @@
 import SwiftUI
+import OnboardingCore
 import ProfileCore
 
 // Original illustrations of the introduction, drawn in code with the design system (no image file, no borrowed

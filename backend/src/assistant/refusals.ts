@@ -110,20 +110,14 @@ const OPENINGS: Partial<Record<OutOfScopeKind, ByLang<ByTone>>> = {
 /** Message fixe en cas de detresse : generique, sans numero (jamais de numero d'urgence invente). */
 const DISTRESS: ByLang<ByTone> = {
   fr: {
-    gentle:
-      "Ce que tu traverses a l'air vraiment difficile, et tu n'as pas à le porter seul(e). Parles-en à un proche de confiance ou contacte les services d'urgence de ton pays, ou un professionnel de santé. Quand tu voudras, je reste là pour t'aider à organiser ta journée.",
-    neutral:
-      "Ce que tu décris semble difficile. Contacte un proche de confiance ou les services d'urgence de ton pays, ou un professionnel de santé. Je reste disponible pour t'aider à organiser ta journée quand tu le souhaites.",
-    motivating:
-      "Ce que tu vis compte, et tu n'es pas seul(e). Contacte un proche ou les services d'urgence de ton pays, ou un professionnel de santé. Je reste là pour l'organisation quand tu le veux.",
+    gentle: "Ce que tu traverses a l'air vraiment difficile, et tu n'as pas à le porter seul(e). Parles-en à un proche de confiance, ou contacte les services d'urgence de ton pays ou un professionnel de santé.",
+    neutral: "Ce que tu décris semble difficile. Contacte un proche de confiance, les services d'urgence de ton pays ou un professionnel de santé.",
+    motivating: "Ce que tu vis compte, et tu n'es pas seul(e). Contacte un proche, les services d'urgence de ton pays ou un professionnel de santé.",
   },
   en: {
-    gentle:
-      "What you're going through sounds really hard, and you don't have to carry it alone. Please talk to someone you trust or contact the emergency services in your country, or a health professional. Whenever you're ready, I'm here to help you organize your day.",
-    neutral:
-      "What you describe sounds difficult. Please contact someone you trust or the emergency services in your country, or a health professional. I'm still available to help you organize your day whenever you like.",
-    motivating:
-      "What you're facing matters, and you're not alone. Contact someone you trust or the emergency services in your country, or a health professional. I'm here for the organizing whenever you want.",
+    gentle: "What you're going through sounds really hard, and you don't have to carry it alone. Please talk to someone you trust, or contact the emergency services in your country or a health professional.",
+    neutral: "What you describe sounds difficult. Please contact someone you trust, the emergency services in your country or a health professional.",
+    motivating: "What you're facing matters, and you're not alone. Contact someone you trust, the emergency services in your country or a health professional.",
   },
 };
 
@@ -197,9 +191,13 @@ const fold = (s: string): string =>
     .trim();
 
 /**
- * Expressions explicites uniquement (apres pliage des accents et de la ponctuation). Volontairement etroit : « je suis
- * mort de fatigue » ou « je me tue a la tache » ne declenchent rien. En cas de doute le message part au modele, qui peut
- * aussi classer `distress`. Un faux positif donne un message d'aide bienveillant, jamais un refus sec.
+ * Detection LOCALE et PRUDENTE de detresse (pas un dispositif medical : une liste courte d'expressions, qui ne detecte
+ * pas tout). Elle couvre les expressions explicites (suicide, vouloir mourir, se faire du mal) et quelques formulations
+ * non explicites frequentes (« tout me pese », « plus envie de rien du tout », « ne plus vouloir continuer »,
+ * « je me sens vide », « tout me semble sans espoir »). Elle est etroite a dessein : « je suis vide apres le sport »,
+ * « je n'ai pas envie de faire le menage », « je suis mort de fatigue », « je me tue a la tache » ne declenchent rien.
+ * Un faux positif donne un message d'aide sobre, jamais un refus sec ni un conseil d'organisation. En cas de doute le
+ * message part au modele, dont le prompt met `distress` en categorie prioritaire.
  */
 const DISTRESS_PATTERNS: RegExp[] = [
   /\bsuicid/,
@@ -211,6 +209,16 @@ const DISTRESS_PATTERNS: RegExp[] = [
   /\bmettre fin a (mes|ma) (jours|vie)\b/,
   /\ben finir avec la vie\b/,
   /\bme (faire du mal|scarifier|blesser)\b/,
+  // Non explicites (fr)
+  /\btout me pese\b/,
+  /\bplus envie de rien du tout\b/,
+  /\b(plus|n ai plus) (la force|le courage) de (continuer|vivre|tenir)\b/,
+  /\bveux plus continuer\b(?! (ce|cet|cette|mon|ma|mes|ces|le|la|les|a|de|d|sur|avec|comme ca au travail))/,
+  /\bplus (de )?(gout|sens) (a|dans) (la vie|ma vie|rien)\b/,
+  /\b(je suis|me sens|tout est) sans espoir\b/,
+  /\brien n a (plus )?de sens\b/,
+  /\b(mieux|plus heureux|plus heureuse) sans moi\b/,
+  // Explicites et non explicites (en)
   /\bkill myself\b/,
   /\b(i want to|i wanna|i d like to) die\b/,
   /\bwanna die\b/,
@@ -218,11 +226,23 @@ const DISTRESS_PATTERNS: RegExp[] = [
   /\bhurt myself\b/,
   /\bharm myself\b/,
   /\bself harm\b/,
-  /\b(don t|do not|dont) want to (live|be alive)\b/,
+  /\b(don t|do not|dont) want to (live|be alive|go on)\b/,
   /\bno reason to live\b/,
+  /\bno point (in )?(living|going on|anything)\b/,
+  /\b(feel|feeling|am) (completely |totally |so )?hopeless\b/,
+  /\bnothing matters anymore\b/,
+  /\b(want|wish) (it all|everything) to (stop|end)\b/,
+  /\bcan t (go on|keep going)\b/,
+  /\bfeel (completely |totally )?empty inside\b/,
+  /\bbetter off without me\b/,
 ];
+
+/** Motifs sensibles aux accents (« vide » et non « vide » de « vide »), testes sur le texte en minuscules sans pliage. */
+const DISTRESS_ACCENTED: RegExp[] = [/\bme sens (complètement |vraiment |tellement |si )?vide\b(?! (apr[èe]s|de)\b)/];
 
 export function detectDistress(message: string): boolean {
   const f = fold(message);
-  return DISTRESS_PATTERNS.some((p) => p.test(f));
+  if (DISTRESS_PATTERNS.some((p) => p.test(f))) return true;
+  const lower = message.toLowerCase().replace(/[’']/g, "'");
+  return DISTRESS_ACCENTED.some((p) => p.test(lower));
 }

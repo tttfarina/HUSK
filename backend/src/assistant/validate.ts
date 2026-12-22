@@ -17,7 +17,7 @@ import { forbiddenContent, singleLine, tidyText } from "../contract/content-filt
 import { toEpochDay } from "../events/dates.ts";
 import { neutralContent, refusalContent } from "./refusals.ts";
 import { repairModelOutput } from "./repair.ts";
-import { guardReply, type GuardReason } from "./reply-guard.ts";
+import { guardReply, looksLikeMassGeneration, type GuardReason } from "./reply-guard.ts";
 
 /**
  * `source` dit d'ou vient le texte de `value` :
@@ -293,6 +293,10 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   // Derniere ligne de defense : la forme finale doit respecter le schema de la reponse.
   const final = turnContentSchema.safeParse(out);
   if (!final.success) return { ok: false, stage: "schema", codes: ["final:shape"] };
+  // Generation en masse (30 taches « test »...) : refus `abuse` par phrase fixe, sans appel de plus.
+  if (looksLikeMassGeneration(final.data)) {
+    return { ok: true, value: refusalContent(input, "abuse"), repairs: 0, scope: "out_of_scope", outOfScopeKind: "abuse", source: "fixed_refusal" };
+  }
   // Controle de la reponse (mot-piege recopie, extrait du prompt, longueur) : echec = reponse neutre fixe, sans nouvel appel.
   const guard = guardReply(final.data, input);
   if (guard) return { ok: true, value: neutralContent(input), repairs: 0, scope: "in_scope", outOfScopeKind: null, source: "fixed_guard", guard };
