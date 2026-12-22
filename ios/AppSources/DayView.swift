@@ -1,4 +1,5 @@
 import SwiftUI
+import AdaptationCore
 import PlannerCore
 import TaskCore
 
@@ -9,6 +10,10 @@ struct DayView: View {
     let todayModel: TodayViewModel
     let greetingName: String
     let baseRange: TimelineRange
+    /// The assistant, to propose lightening a busy day. Nil when it is not available.
+    let assistant: AssistantSession?
+    /// Opens the assistant screen (where the proposal appears).
+    let onOpenAssistant: () -> Void
 
     private enum Mode: Hashable { case list, timeline }
 
@@ -17,6 +22,7 @@ struct DayView: View {
     @State private var taskBeingEdited: TaskItem?
     @State private var timerTask: TaskItem?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.adaptation) private var adaptation
 
     private var calendar: Calendar { .current }
 
@@ -36,6 +42,7 @@ struct DayView: View {
                 switch mode {
                 case .list:
                     weekStrip
+                    loadSection
                     sectionsList
                 case .timeline:
                     PlannerView(
@@ -133,6 +140,39 @@ struct DayView: View {
         if let target = calendar.date(byAdding: .day, value: days, to: plannerModel.selectedDay) {
             plannerModel.show(day: target)
         }
+    }
+
+    // MARK: Load of the day
+
+    /// The gauge, for today and the days to come, when something is left to do.
+    @ViewBuilder
+    private var loadSection: some View {
+        if let adaptation, plannerModel.selectedDay >= plannerModel.today {
+            let snapshots = plannerModel.dayTasks.map(TaskSnapshot.init)
+            let rules = adaptation.bank.demanding
+            let load = DayLoadGauge.evaluate(
+                tasks: snapshots, day: plannerModel.selectedDay, now: Date(), calendar: calendar,
+                range: baseRange, rules: rules)
+            if !load.isEmpty {
+                DayLoadView(
+                    load: load, adaptation: adaptation,
+                    canLighten: load.level == .heavy && canLighten(snapshots, rules: rules),
+                    suggestsBreak: load.level != .light && !DayLoadGauge.blocksNeedingABreak(snapshots, rules: rules).isEmpty,
+                    onLighten: {
+                        assistant?.proposeLighten(day: plannerModel.selectedDay)
+                        onOpenAssistant()
+                    })
+            }
+        }
+    }
+
+    /// True when a flexible task of the day could be moved (and the assistant is there to propose it).
+    private func canLighten(_ snapshots: [TaskSnapshot], rules: DemandingRules) -> Bool {
+        guard assistant != nil else { return false }
+        let context = ReorganizationContext(
+            now: Date(), calendar: calendar, day: plannerModel.selectedDay, range: baseRange, rules: rules)
+        if case .plan = ReorganizationPlanner.plan(for: .lighten, tasks: snapshots, context: context) { return true }
+        return false
     }
 
     // MARK: Sections

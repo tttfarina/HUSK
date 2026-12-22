@@ -43,7 +43,8 @@ struct AssistantRouteSheet: View {
                         }
                     }
             }
-        case .timer:
+        case .timer, .quickAction:
+            // Handled by the assistant itself (timer: the Focus tab; quick actions: cards in the assistant screen).
             EmptyView()
         }
     }

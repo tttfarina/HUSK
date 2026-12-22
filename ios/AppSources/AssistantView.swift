@@ -1,4 +1,5 @@
 import SwiftUI
+import AdaptationCore
 import IntentCore
 import OnboardingCore
 import ProfileCore
@@ -29,7 +30,7 @@ struct AssistantView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 14) {
                             header
-                            if assistant.items.isEmpty { chips }
+                            if assistant.items.isEmpty { chips; quickPills }
                             previousEntries
                             ForEach(assistant.items) { item in
                                 row(for: item, isLast: item.id == assistant.items.last?.id)
@@ -96,6 +97,26 @@ struct AssistantView: View {
         }
     }
 
+    /// "Tired", "Short on time", "Something came up": the sentence they send is the one of the intent bank.
+    private var quickPills: some View {
+        let language = AppLanguage.current
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("assistant.quick.title")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(assistant.quickChips, id: \.id) { chip in
+                Button { assistant.submit(chip.text[language]) } label: {
+                    Text(L10n.string("quick.\(chip.id)"))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .background(.quaternary, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     @ViewBuilder
     private var previousEntries: some View {
         if !assistant.previous.isEmpty && assistant.items.isEmpty {
@@ -139,7 +160,48 @@ struct AssistantView: View {
             ProposalView(
                 assistant: assistant, proposal: proposal,
                 onEdit: { editing = CardEdit(proposal: proposal, card: $0) })
+        case .adaptationLine(let id):
+            Text(assistant.adaptationText(id))
+        case .quickQuestion(let flow):
+            VStack(alignment: .leading, spacing: 8) {
+                if let id = flow.questionMessageID { Text(assistant.adaptationText(id)) }
+                if isLast { quickQuestionButtons(flow) }
+            }
+        case .reorganization(let item):
+            ReorganizationCardView(
+                assistant: assistant, item: item,
+                onEdit: { editing = CardEdit(proposal: item.proposal, card: $0) })
         }
+    }
+
+    /// The closed answers of a quick action: never free text.
+    @ViewBuilder
+    private func quickQuestionButtons(_ flow: QuickActionFlow) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            switch flow.step {
+            case .askTimeLeft:
+                ForEach(QuickActionFlow.timeLeftChoices, id: \.self) { choice in
+                    answerButton(QuickActionFlow.durationLabelKey(choice)) { assistant.chooseTimeLeft(choice) }
+                }
+            case .askDuration:
+                ForEach(QuickActionFlow.unexpectedDurations, id: \.self) { minutes in
+                    answerButton(QuickActionFlow.durationLabelKey(minutes)) { assistant.chooseDuration(minutes) }
+                }
+            case .askStart:
+                ForEach(UnexpectedStart.allCases, id: \.self) { start in
+                    answerButton(QuickActionFlow.startLabelKey(start)) { assistant.chooseStart(start) }
+                }
+            case .ready:
+                EmptyView()
+            }
+        }
+    }
+
+    private func answerButton(_ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(L10n.string(key)).frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
     }
 
     private func optionButtons(_ options: [ClarificationOption]) -> some View {
@@ -216,7 +278,7 @@ private struct ProposalView: View {
             ForEach(proposal.cards) { card in
                 cardRow(card)
             }
-            footer
+            ProposalFooter(assistant: assistant, proposal: proposal)
         }
     }
 
@@ -272,8 +334,15 @@ private struct ProposalView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    @ViewBuilder
-    private var footer: some View {
+}
+
+/// "Approve (n)" and "Cancel" while pending, then what happened, with "Undo" for the last approved action.
+/// Shared by every proposal of the assistant (cards of requests and reorganisations).
+struct ProposalFooter: View {
+    let assistant: AssistantSession
+    let proposal: Proposal
+
+    var body: some View {
         switch proposal.state {
         case .pending:
             HStack(spacing: 12) {
@@ -310,7 +379,7 @@ private struct ProposalView: View {
 }
 
 /// Changing a card before approving it: title, quantity, duration, day.
-private struct CardEditSheet: View {
+struct CardEditSheet: View {
     let proposal: Proposal
     let card: ActionCard
     let onChanged: () -> Void

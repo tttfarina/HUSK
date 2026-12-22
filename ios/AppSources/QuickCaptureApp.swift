@@ -8,6 +8,7 @@ import ShoppingCore
 import PrioritizationCore
 import PlanCore
 import IntentCore
+import AdaptationCore
 
 @main
 struct QuickCaptureApp: App {
@@ -24,7 +25,7 @@ struct QuickCaptureApp: App {
                 RootView(
                     model: opened.model, todayModel: opened.todayModel,
                     plannerModel: opened.plannerModel, profileSession: opened.profileSession,
-                    organizer: opened.organizer, assistant: opened.assistant)
+                    organizer: opened.organizer, assistant: opened.assistant, adaptation: opened.adaptation)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -47,10 +48,14 @@ struct AppStorage {
     let organizer: OrganizerServices
     /// Nil when the assistant bank cannot be read: the app then works without the command bar.
     let assistant: AssistantSession?
+    /// Nil when the adaptation bank cannot be read: the app then works without the adaptation features.
+    let adaptation: AdaptationServices?
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
-        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self, PlanRecord.self)
+        let container = try ModelContainer(
+            for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self, PlanRecord.self,
+            DurationRecord.self)
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
@@ -72,13 +77,14 @@ struct AppStorage {
             domainModel: DomainListViewModel(store: taskStore),
             shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore),
             plan: planServices)
+        let adaptation = AdaptationServices(taskStore: taskStore, context: container.mainContext)
         let assistant = AssistantSession(
             name: profileSession.profile.assistantName,
-            taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store)
+            taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store, adaptation: adaptation)
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
             plannerModel: plannerModel, profileSession: profileSession, organizer: organizer,
-            assistant: assistant)
+            assistant: assistant, adaptation: adaptation)
     }
 }
 
@@ -90,6 +96,7 @@ struct RootView: View {
     let profileSession: ProfileSession
     let organizer: OrganizerServices
     let assistant: AssistantSession?
+    let adaptation: AdaptationServices?
 
     private enum AppTab: Hashable { case tasks, day, focus, me }
 
@@ -101,6 +108,8 @@ struct RootView: View {
     /// A route asked from inside the assistant sheet: shown once the sheet is closed.
     @State private var pendingRoute: AssistantRoute?
     @State private var focusMinutes: Int?
+    @State private var showsDayEnd = false
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
     private var plannerRange: TimelineRange {
@@ -133,10 +142,18 @@ struct RootView: View {
         .fullScreenCover(item: $timerTask, onDismiss: { todayModel.reload() }) { task in
             TimerView(task: task, store: organizer.taskStore)
         }
-        .onAppear { connectAssistant() }
+        .onAppear {
+            connectAssistant()
+            checkDayEnd()
+        }
         .onChange(of: profileSession.profile.assistantName) { _, newValue in
             assistant?.updateName(newValue)
         }
+        .onChange(of: plannerRange) { _, newValue in assistant?.timeline = newValue }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { checkDayEnd() }
+        }
+        .environment(\.adaptation, adaptation)
     }
 
     // MARK: Tabs
@@ -148,7 +165,8 @@ struct RootView: View {
                 .tag(AppTab.tasks)
             withBar(DayView(
                 plannerModel: plannerModel, todayModel: todayModel,
-                greetingName: profileSession.profile.displayName, baseRange: plannerRange))
+                greetingName: profileSession.profile.displayName, baseRange: plannerRange,
+                assistant: assistant, onOpenAssistant: { showsAssistant = true }))
                 .tabItem { Label("tab.day", systemImage: "calendar") }
                 .tag(AppTab.day)
             withBar(FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes))
@@ -166,6 +184,13 @@ struct RootView: View {
                     assistant: assistant,
                     unclassifiedTasks: organizer.domainModel.toClassify.count,
                     inboxNotes: organizer.noteModel.notes.count)
+            }
+        }
+        .sheet(isPresented: $showsDayEnd, onDismiss: reloadAll) {
+            if let adaptation {
+                DayEndSheet(
+                    review: adaptation.dayEnd, adaptation: adaptation, todayModel: todayModel,
+                    bedtimeMinute: bedtimeMinute, onChanged: reloadAll)
             }
         }
         .sheet(item: $activeRoute, onDismiss: reloadAll) { item in
@@ -194,7 +219,25 @@ struct RootView: View {
 
     // MARK: Assistant wiring
 
+    /// Bedtime from the profile (minutes since midnight), if any: it sets the end of the day.
+    private var bedtimeMinute: Int? {
+        profileSession.profile.sleep.map { $0.hour * 60 + $0.minute }
+    }
+
+    /// At the end of the day, or when the app is opened later: the tasks still planned and not done are offered one
+    /// calm choice each. Asked at most once in the morning and once from the end of the day, and never while
+    /// another screen is open.
+    private func checkDayEnd() {
+        guard let adaptation, !profileSession.needsOnboarding else { return }
+        adaptation.dayEnd.refresh(bedtimeMinute: bedtimeMinute)
+        guard adaptation.dayEnd.layout != .none, !showsAssistant, activeRoute == nil, timerTask == nil,
+              adaptation.shouldPromptDayEnd(now: Date(), bedtimeMinute: bedtimeMinute) else { return }
+        adaptation.markDayEndPrompted(now: Date(), bedtimeMinute: bedtimeMinute)
+        showsDayEnd = true
+    }
+
     private func connectAssistant() {
+        assistant?.timeline = plannerRange
         assistant?.onDataChanged = { reloadAll() }
         assistant?.onRoute = { route in handle(route) }
     }

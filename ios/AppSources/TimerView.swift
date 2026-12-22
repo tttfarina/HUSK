@@ -1,13 +1,28 @@
 import SwiftUI
+import SwiftData
+import AdaptationCore
 import TaskCore
 
 /// Visual timer: a disc that empties, calm colours, no alarm.
+/// After a finished task, an optional question ("Easier / As planned / Harder") feeds the learned durations; before
+/// the start, a learned duration can be proposed (never applied without a tap).
 struct TimerView: View {
     @State private var session: TimerSession
+    private let store: TaskStore
+    @State private var feeling: FeelingPrompt?
+    @State private var learned: LearnedDuration?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.adaptation) private var adaptation
+
+    /// The measured run waiting for its (optional) answer.
+    private struct FeelingPrompt: Identifiable {
+        let id = UUID()
+        let recordID: UUID
+    }
 
     init(task: TaskItem, store: TaskStore, minutes: Int? = nil) {
+        self.store = store
         _session = State(initialValue: TimerSession(task: task, store: store, minutes: minutes))
     }
 
@@ -31,6 +46,74 @@ struct TimerView: View {
         } message: {
             Text("error.save.message")
         }
+        .onAppear(perform: configureAdaptation)
+        // Answered or not, the timer closes once the question is over.
+        .sheet(item: $feeling, onDismiss: { dismiss() }) { prompt in
+            if let adaptation {
+                FeelingQuestionView(question: adaptation.text(AdaptationMessage.feltQuestion)) { answer in
+                    keep(answer, for: prompt.recordID)
+                }
+            }
+        }
+    }
+
+    // MARK: Learned durations
+
+    /// Measures finished tasks and looks for a learned duration. Only for real tasks: a free timer saves nothing.
+    private func configureAdaptation() {
+        guard let adaptation, session.task.modelContext != nil else { return }
+        session.onCompleted = { run in
+            let record = try? adaptation.history.record(
+                taskID: session.task.id, category: session.task.domain,
+                estimatedMinutes: run.plannedMinutes, actualMinutes: run.actualMinutes)
+            if let record { feeling = FeelingPrompt(recordID: record.id) }
+        }
+        let minutes = Int(session.timer.duration / 60)
+        learned = adaptation.history.proposal(for: session.task.domain, estimatedMinutes: minutes)
+    }
+
+    private func keep(_ answer: TaskFeeling?, for recordID: UUID) {
+        guard let adaptation, let answer, let record = try? adaptation.history.record(id: recordID) else { return }
+        try? adaptation.history.setFeeling(record, answer)
+    }
+
+    private func accept(_ proposal: LearnedDuration) {
+        do {
+            try store.setEstimatedMinutes(session.task, proposal.minutes)
+            session.adoptMinutes(proposal.minutes)
+        } catch {
+            session.saveFailed = true
+        }
+        learned = nil
+    }
+
+    @ViewBuilder
+    private func learnedCard(_ proposal: LearnedDuration) -> some View {
+        if let adaptation {
+            VStack(spacing: 10) {
+                Text(adaptation.text(AdaptationMessage.learnedProposal, ["minutes": "\(proposal.minutes)"]))
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 12) {
+                    Button { accept(proposal) } label: {
+                        Text("adaptation.yes").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button { learned = nil } label: {
+                        Text("adaptation.no").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding()
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// Marks the task done. When the timer measured something, the optional question comes next, then the timer closes.
+    private func finish() {
+        session.complete()
+        if feeling == nil { dismiss() }
     }
 
     @ViewBuilder
@@ -40,6 +123,7 @@ struct TimerView: View {
             Spacer(minLength: 0)
             disc(at: date, phase: phase)
             statusText(phase: phase)
+            if phase == .idle, let learned { learnedCard(learned) }
             if let step = session.nextStep, phase != .finished {
                 nextStepCard(step)
             }
@@ -127,14 +211,13 @@ struct TimerView: View {
                 big("timer.start", "play.fill") { session.start() }
             case .running:
                 big("timer.pause", "pause.fill") { session.pause() }
+                small("timer.done", "checkmark") { finish() }
             case .paused:
                 big("timer.resume", "play.fill") { session.start() }
+                small("timer.done", "checkmark") { finish() }
                 small("timer.reset", "arrow.counterclockwise") { session.reset() }
             case .finished:
-                big("timer.done", "checkmark") {
-                    session.complete()
-                    dismiss()
-                }
+                big("timer.done", "checkmark") { finish() }
                 small("timer.addFive", "plus") { session.addFiveMinutes() }
                 small("timer.reset", "arrow.counterclockwise") { session.reset() }
             }
@@ -155,5 +238,54 @@ struct TimerView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.large)
+    }
+}
+
+/// "How was it?": three closed answers and "Skip". Optional, and only kept on the device.
+private struct FeelingQuestionView: View {
+    let question: String
+    let onAnswer: (TaskFeeling?) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(question)
+                .font(.title3.weight(.medium))
+                .accessibilityAddTraits(.isHeader)
+            ForEach(TaskFeeling.allCases, id: \.self) { feeling in
+                Button {
+                    onAnswer(feeling)
+                    dismiss()
+                } label: {
+                    Label(Self.labelKey(feeling), systemImage: Self.icon(feeling))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+            }
+            Button {
+                onAnswer(nil)
+                dismiss()
+            } label: {
+                Text("feeling.skip").frame(minHeight: 44)
+            }
+        }
+        .padding()
+        .presentationDetents([.medium])
+    }
+
+    private static func labelKey(_ feeling: TaskFeeling) -> LocalizedStringKey {
+        switch feeling {
+        case .easier: return "feeling.easier"
+        case .asPlanned: return "feeling.asPlanned"
+        case .harder: return "feeling.harder"
+        }
+    }
+
+    private static func icon(_ feeling: TaskFeeling) -> String {
+        switch feeling {
+        case .easier: return "arrow.down.circle"
+        case .asPlanned: return "equal.circle"
+        case .harder: return "arrow.up.circle"
+        }
     }
 }

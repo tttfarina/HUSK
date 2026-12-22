@@ -1,4 +1,6 @@
 import SwiftUI
+import IntentCore
+import OnboardingCore
 
 /// The bar kept above the tabs: type a request, see local suggestions, send. The avatar opens the assistant.
 /// No dictation yet (planned for a later step).
@@ -17,6 +19,7 @@ struct CommandBar: View {
 
     var body: some View {
         VStack(spacing: 4) {
+            if !focused && text.isEmpty { quickPills }
             ForEach(suggestions, id: \.self) { suggestion in
                 Button { text = suggestion } label: {
                     HStack {
@@ -63,6 +66,28 @@ struct CommandBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.bar)
+    }
+
+    /// "Tired", "Short on time", "Something came up": one tap sends the matching sentence, like a typed request.
+    private var quickPills: some View {
+        let language = AppLanguage.current
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(assistant.quickChips, id: \.id) { chip in
+                    Button {
+                        assistant.submit(chip.text[language])
+                        onSubmitted()
+                    } label: {
+                        Text(L10n.string("quick.\(chip.id)"))
+                            .font(.callout)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background(.quaternary, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     private func send() {
