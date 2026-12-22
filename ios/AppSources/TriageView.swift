@@ -13,7 +13,7 @@ struct TriageView: View {
             shoppingStore: services.shoppingStore))
     }
 
-    private struct Option: Identifiable {
+    fileprivate struct Option: Identifiable {
         let choice: TriageChoice
         let title: LocalizedStringKey
         let image: String
@@ -70,8 +70,7 @@ struct TriageView: View {
             .accessibilityElement(children: .combine)
             .modifier(TriageActions(options: options, apply: model.apply))
             if let issue = model.lastIssue {
-                Label(issue == .tooLongForTask ? "triage.issue.tooLong" : "triage.issue.nothingToBuy",
-                      systemImage: "info.circle")
+                Label(issueKey(issue), systemImage: "info.circle")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -89,16 +88,26 @@ struct TriageView: View {
         .padding()
     }
 
+    private func issueKey(_ issue: TriageIssue) -> LocalizedStringKey {
+        switch issue {
+        case .tooLongForTask: return "triage.issue.tooLong"
+        case .nothingToBuy: return "triage.issue.nothingToBuy"
+        }
+    }
+
     private var finished: some View {
-        VStack(spacing: 12) {
-            Image(systemName: model.total == 0 ? "tray" : "checkmark.circle")
+        let isEmpty = model.total == 0
+        let title: LocalizedStringKey = isEmpty ? "triage.empty.title" : "triage.done.title"
+        let hint: LocalizedStringKey = isEmpty ? "triage.empty.hint" : "triage.done.hint"
+        return VStack(spacing: 12) {
+            Image(systemName: isEmpty ? "tray" : "checkmark.circle")
                 .font(.system(size: 48))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text(model.total == 0 ? "triage.empty.title" : "triage.done.title")
+            Text(title)
                 .font(.title3.weight(.medium))
                 .multilineTextAlignment(.center)
-            Text(model.total == 0 ? "triage.empty.hint" : "triage.done.hint")
+            Text(hint)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
