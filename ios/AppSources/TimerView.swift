@@ -7,8 +7,8 @@ struct TimerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(task: TaskItem, store: TaskStore) {
-        _session = State(initialValue: TimerSession(task: task, store: store))
+    init(task: TaskItem, store: TaskStore, minutes: Int? = nil) {
+        _session = State(initialValue: TimerSession(task: task, store: store, minutes: minutes))
     }
 
     var body: some View {

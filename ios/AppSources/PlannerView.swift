@@ -9,6 +9,8 @@ struct PlannerView: View {
     let greetingName: String
     /// Hours of the day from the profile (or the default).
     let baseRange: TimelineRange
+    /// True when shown inside another screen's navigation stack (the "Day" tab).
+    var embedded = false
 
     @State private var isCreating = false
     @State private var blockBeingEdited: PlannerBlock?
@@ -16,27 +18,38 @@ struct PlannerView: View {
     @State private var timerTask: TaskItem?
     @State private var createStart = 0
 
-    var body: some View {
-        NavigationStack {
-            // Redrawn every minute: the "now" marker and the banner follow the clock.
-            TimelineView(.everyMinute) { context in
-                content(now: context.date)
+    @ViewBuilder
+    private var stackOrContent: some View {
+        if embedded {
+            plannerContent
+        } else {
+            NavigationStack { plannerContent }
+        }
+    }
+
+    private var plannerContent: some View {
+        // Redrawn every minute: the "now" marker and the banner follow the clock.
+        TimelineView(.everyMinute) { context in
+            content(now: context.date)
+        }
+        .navigationTitle(Text("planner.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if !model.placeable.isEmpty {
+                    Button { showPlaceable = true } label: { Image(systemName: "tray.and.arrow.down") }
+                        .accessibilityLabel(Text("planner.placeable.title"))
+                }
             }
-            .navigationTitle(Text("planner.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if !model.placeable.isEmpty {
-                        Button { showPlaceable = true } label: { Image(systemName: "tray.and.arrow.down") }
-                            .accessibilityLabel(Text("planner.placeable.title"))
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: startCreating) { Image(systemName: "plus") }
-                        .accessibilityLabel(Text("planner.add"))
-                }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: startCreating) { Image(systemName: "plus") }
+                    .accessibilityLabel(Text("planner.add"))
             }
         }
+    }
+
+    var body: some View {
+        stackOrContent
         .onAppear {
             model.baseRange = baseRange
             model.reload()

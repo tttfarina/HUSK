@@ -1,44 +1,28 @@
 import SwiftUI
 import CaptureCore
-import ProfileCore
 
 struct NoteListView: View {
     @Bindable var model: NoteListViewModel
-    let profileSession: ProfileSession
-    @State private var isShowingProfile = false
     @State private var isCapturing = false
     @State private var noteBeingEdited: Note?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if model.notes.isEmpty {
-                    EmptyStateView()
-                } else {
-                    list
-                }
+        Group {
+            if model.notes.isEmpty {
+                EmptyStateView()
+            } else {
+                list
             }
-            .navigationTitle(Text("list.title"))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { isShowingProfile = true } label: {
-                        Image(systemName: "person.crop.circle")
-                    }
-                    .accessibilityLabel(Text("profile.open"))
-                }
-            }
-            .overlay(alignment: .bottomTrailing) { addButton }
-            .overlay(alignment: .bottom) { undoBanner }
-            .animation(reduceMotion ? nil : .default, value: model.lastDeleted)
         }
+        .navigationTitle(Text("list.title"))
+        .overlay(alignment: .bottomTrailing) { addButton }
+        .overlay(alignment: .bottom) { undoBanner }
+        .animation(reduceMotion ? nil : .default, value: model.lastDeleted)
         // The inbox can change elsewhere (sorting, archives): refresh when coming back.
         .onAppear { model.reload() }
         .sheet(isPresented: $isCapturing) {
             CaptureSheet(model: model)
-        }
-        .sheet(isPresented: $isShowingProfile) {
-            MyProfileView(session: profileSession)
         }
         .sheet(item: $noteBeingEdited) { note in
             EditNoteSheet(model: model, note: note)
