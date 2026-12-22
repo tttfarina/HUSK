@@ -13,6 +13,37 @@ public enum IntentKind: String, CaseIterable, Codable, Sendable {
     case postponeUnfinished
     case findNote
     case openArchives
+    /// "I'm tired": quick action, the app proposes to lighten the day (see AdaptationCore).
+    case feelTired
+    /// "I'm short on time".
+    case shortOnTime
+    /// "Something came up".
+    case unexpected
+}
+
+/// The three quick actions of the day (spec adaptation-quotidienne.md). The intention only names the action: what is
+/// proposed (and nothing is written before the person approves) is built by AdaptationCore.
+public enum QuickActionKind: String, CaseIterable, Codable, Sendable {
+    case tired
+    case shortOnTime
+    case unexpected
+
+    public init(_ kind: IntentKind) {
+        switch kind {
+        case .feelTired: self = .tired
+        case .shortOnTime: self = .shortOnTime
+        default: self = .unexpected
+        }
+    }
+
+    /// The intention that leads to this quick action.
+    public var intentKind: IntentKind {
+        switch self {
+        case .tired: return .feelTired
+        case .shortOnTime: return .shortOnTime
+        case .unexpected: return .unexpected
+        }
+    }
 }
 
 /// A day named in a request. Weekdays use `Calendar` numbering (1 = Sunday ... 7 = Saturday).

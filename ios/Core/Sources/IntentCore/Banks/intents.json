@@ -928,6 +928,75 @@
           "archived notes"
         ]
       }
+    },
+    {
+      "id": "feelTired",
+      "phrases": {
+        "fr": [
+          "fatigue",
+          "fatiguee",
+          "suis fatigue",
+          "suis fatiguee",
+          "tres fatigue",
+          "tres fatiguee",
+          "trop fatigue",
+          "trop fatiguee",
+          "tellement fatigue",
+          "tellement fatiguee",
+          "epuise",
+          "epuisee",
+          "suis epuise",
+          "suis epuisee",
+          "suis creve",
+          "suis crevee",
+          "pas d energie",
+          "plus d energie",
+          "manque d energie"
+        ],
+        "en": [
+          "tired",
+          "am tired",
+          "so tired",
+          "very tired",
+          "really tired",
+          "too tired",
+          "exhausted",
+          "am exhausted",
+          "low energy",
+          "no energy"
+        ]
+      }
+    },
+    {
+      "id": "shortOnTime",
+      "phrases": {
+        "fr": [
+          "manque de temps",
+          "pas le temps",
+          "pas assez de temps",
+          "plus beaucoup de temps"
+        ],
+        "en": [
+          "short on time",
+          "not enough time",
+          "running out of time"
+        ]
+      }
+    },
+    {
+      "id": "unexpected",
+      "phrases": {
+        "fr": [
+          "imprevu",
+          "j ai un imprevu",
+          "il y a un imprevu"
+        ],
+        "en": [
+          "unexpected",
+          "something came up",
+          "something unexpected"
+        ]
+      }
     }
   ],
   "ambiguous": [
@@ -1056,6 +1125,21 @@
       "kind": "planDay",
       "fr": "Fais le point",
       "en": "Take stock"
+    },
+    {
+      "kind": "feelTired",
+      "fr": "Je suis fatigué",
+      "en": "I'm tired"
+    },
+    {
+      "kind": "shortOnTime",
+      "fr": "Je manque de temps",
+      "en": "I'm short on time"
+    },
+    {
+      "kind": "unexpected",
+      "fr": "J'ai un imprévu",
+      "en": "Something came up"
     }
   ],
   "container_prepositions": {
@@ -1128,6 +1212,24 @@
       "kind": "planDay",
       "fr": "Prépare demain",
       "en": "Prepare tomorrow"
+    },
+    {
+      "id": "tired",
+      "kind": "feelTired",
+      "fr": "Je suis fatigué",
+      "en": "I'm tired"
+    },
+    {
+      "id": "shortOnTime",
+      "kind": "shortOnTime",
+      "fr": "Je manque de temps",
+      "en": "I'm short on time"
+    },
+    {
+      "id": "unexpected",
+      "kind": "unexpected",
+      "fr": "J'ai un imprévu",
+      "en": "Something came up"
     }
   ]
 }

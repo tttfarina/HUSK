@@ -17,7 +17,8 @@ let package = Package(
         .library(name: "OnboardingCore", targets: ["OnboardingCore"]),
         .library(name: "PlanCore", targets: ["PlanCore"]),
         .library(name: "CompletionCore", targets: ["CompletionCore"]),
-        .library(name: "IntentCore", targets: ["IntentCore"])
+        .library(name: "IntentCore", targets: ["IntentCore"]),
+        .library(name: "AdaptationCore", targets: ["AdaptationCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -80,6 +81,17 @@ let package = Package(
             dependencies: [
                 "IntentCore", "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore",
                 "PrioritizationCore"
-            ])
+            ]),
+        // AdaptationCore: adapting the day to the person (learned durations, tired / short on time / something came up,
+        // day load gauge, end of day). Local and deterministic: no network, no AI, no health data. It only builds inert
+        // proposals (IntentCore cards) that the person approves; the writes go through the existing stores. The fixed
+        // messages are the "Banks/adaptation.json" resource (edited here for now, like the intent bank).
+        .target(
+            name: "AdaptationCore",
+            dependencies: ["IntentCore", "TaskCore", "PlannerCore", "OnboardingCore"],
+            resources: [.copy("Banks")]),
+        .testTarget(
+            name: "AdaptationCoreTests",
+            dependencies: ["AdaptationCore", "IntentCore", "TaskCore", "PlannerCore", "OnboardingCore", "CaptureCore", "ShoppingCore"])
     ]
 )

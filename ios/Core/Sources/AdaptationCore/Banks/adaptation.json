@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "doc": "Closed bank of the fixed sentences and rules of the daily adaptation (fr + en): reasons of a proposed change, messages about the load of the day, questions, end of day. Nothing here is generated: the app only picks a sentence by id. Tone: kind, never guilt (no failure, no lateness, no missed task). A test checks it. '{minutes}' and '{title}' are replaced by the app. 'demanding' is the small closed list of rules that make a task demanding (a duration at or above 'minutes', an important box, or one of the 'domains': raw values of TaskDomain). HOW TO MIGRATE: this file is meant to move to backend/banks/adaptation.json (single source of truth) and be copied here by ios/scripts/sync-banks.py; keep the shape stable. Until then it is edited here by hand.",
+  "demanding": {
+    "minutes": 45,
+    "domains": ["housework", "work"]
+  },
+  "messages": [
+    { "id": "load.light", "fr": "Ta journée a de la place.", "en": "Your day has some room." },
+    { "id": "load.balanced", "fr": "Ta journée est bien équilibrée.", "en": "Your day looks well balanced." },
+    {
+      "id": "load.heavy",
+      "fr": "Ta journée est bien remplie. Je peux te proposer de déplacer une tâche, si tu veux.",
+      "en": "Your day is quite full. I can suggest moving one task, if you like."
+    },
+    {
+      "id": "load.heavy.nothing",
+      "fr": "Ta journée est bien remplie. Pense à garder un moment pour souffler.",
+      "en": "Your day is quite full. Remember to keep a moment to breathe."
+    },
+    {
+      "id": "rest.afterDemanding",
+      "fr": "Une petite pause après une tâche exigeante pourrait faire du bien.",
+      "en": "A short break after a demanding task could help."
+    },
+    {
+      "id": "proposal.tired",
+      "fr": "Pour te laisser souffler, je peux déplacer ces tâches :",
+      "en": "To give you some breathing room, I can move these tasks:"
+    },
+    {
+      "id": "proposal.shortOnTime",
+      "fr": "Pour tenir dans ton temps, ces tâches peuvent attendre :",
+      "en": "To fit your time, these tasks can wait:"
+    },
+    {
+      "id": "proposal.unexpected",
+      "fr": "Pour faire de la place à ton imprévu, je peux déplacer :",
+      "en": "To make room for what came up, I can move:"
+    },
+    {
+      "id": "proposal.lighten",
+      "fr": "Pour alléger ta journée, je peux déplacer :",
+      "en": "To lighten your day, I can move:"
+    },
+    {
+      "id": "reason.tired.demanding",
+      "fr": "Facultative et exigeante : elle sera mieux sur un jour plus calme.",
+      "en": "Optional and demanding: it may suit a calmer day better."
+    },
+    {
+      "id": "reason.shortOnTime.noRoom",
+      "fr": "Facultative, et elle ne rentre pas dans ton temps.",
+      "en": "Optional, and it does not fit your time."
+    },
+    {
+      "id": "reason.unexpected.overlap",
+      "fr": "Elle tombe pendant ton imprévu.",
+      "en": "It falls during what came up."
+    },
+    {
+      "id": "reason.unexpected.noRoom",
+      "fr": "Facultative, et il reste moins de temps aujourd'hui.",
+      "en": "Optional, and there is less time left today."
+    },
+    {
+      "id": "reason.lighten",
+      "fr": "Facultative : la déplacer allège ta journée.",
+      "en": "Optional: moving it lightens your day."
+    },
+    {
+      "id": "info.emptyDay",
+      "fr": "Rien de prévu pour le reste de la journée. Profite !",
+      "en": "Nothing planned for the rest of the day. Enjoy!"
+    },
+    {
+      "id": "info.onlyCommitments",
+      "fr": "Tout ce qui reste est un engagement : je n'y touche pas.",
+      "en": "Everything left is a commitment: I will not touch it."
+    },
+    {
+      "id": "info.nothingToMove",
+      "fr": "Rien à déplacer : ta journée tient déjà.",
+      "en": "Nothing to move: your day already fits."
+    },
+    { "id": "ask.timeLeft", "fr": "Combien de temps te reste-t-il ?", "en": "How much time do you have left?" },
+    { "id": "ask.duration", "fr": "Combien de temps dure l'imprévu ?", "en": "How long will it last?" },
+    { "id": "ask.start", "fr": "Il commence quand ?", "en": "When does it start?" },
+    { "id": "felt.question", "fr": "Comment c'était ?", "en": "How was it?" },
+    {
+      "id": "learned.proposal",
+      "fr": "D'habitude, ce type de tâche prend environ {minutes} min. Mettre {minutes} min ?",
+      "en": "Usually, this kind of task takes about {minutes} min. Set it to {minutes} min?"
+    },
+    {
+      "id": "dayEnd.group",
+      "fr": "Voici ce qui reste de ta journée. Rien de pressé : choisis pour chaque tâche.",
+      "en": "Here is what is left of your day. No rush: choose for each task."
+    },
+    {
+      "id": "dayEnd.task",
+      "fr": "Que faire de « {title} » ?",
+      "en": "What would you like to do with \"{title}\"?"
+    }
+  ]
+}

@@ -44,6 +44,9 @@ public final class TaskItem {
     public var planID: UUID?
     /// Stable key of the plan occurrence this task stands for (nil = not from a plan).
     public var planOccurrenceKey: String?
+    // Adaptation field (AdaptationCore). Optional so existing stores migrate without any change (lightweight migration).
+    /// Day by which the task must be done. Nil = no deadline. A deadline today (or before) makes the task a commitment.
+    public var dueDate: Date?
     /// Order is not guaranteed by SwiftData: use `orderedSteps`.
     @Relationship(deleteRule: .cascade, inverse: \TaskStep.task)
     public var steps: [TaskStep] = []
@@ -102,6 +105,7 @@ public final class TaskItem {
         self.manualOrder = nil
         self.planID = nil
         self.planOccurrenceKey = nil
+        self.dueDate = nil
     }
 }
 

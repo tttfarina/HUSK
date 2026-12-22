@@ -494,7 +494,9 @@ public struct IntentResolver: Sendable {
             return .intent(ResolvedIntent(kind: .startTimer, parameters: IntentParameters(minutes: a.minutes)))
         case .planDay, .postponeUnfinished:
             return .intent(ResolvedIntent(kind: c.intent.kind, parameters: IntentParameters(day: a.day)))
-        case .brainDump, .prioritize, .openArchives:
+        case .shortOnTime, .unexpected:
+            return .intent(ResolvedIntent(kind: c.intent.kind, parameters: IntentParameters(minutes: a.minutes)))
+        case .brainDump, .prioritize, .openArchives, .feelTired:
             return .intent(ResolvedIntent(kind: c.intent.kind))
         }
     }

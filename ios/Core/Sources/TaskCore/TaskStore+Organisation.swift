@@ -101,4 +101,20 @@ extension TaskStore {
         task.modifiedAt = now()
         try context.save()
     }
+
+    /// Sets or clears the deadline (keeps its other fields).
+    public func setDueDate(_ task: TaskItem, _ date: Date?) throws {
+        task.dueDate = date
+        task.modifiedAt = now()
+        try context.save()
+    }
+
+    /// Changes only the estimated duration (used when the person accepts a learned duration).
+    /// A refused duration leaves the task unchanged.
+    public func setEstimatedMinutes(_ task: TaskItem, _ minutes: Int) throws {
+        let valid = try TaskValidation.validatedMinutes(minutes)
+        task.estimatedMinutes = valid
+        task.modifiedAt = now()
+        try context.save()
+    }
 }

@@ -18,6 +18,10 @@ public final class AssistantEngine {
 
     public var resolver: IntentResolver
 
+    /// Minutes that can still be added to a day without filling it (the planner never uses more than 80 % of the
+    /// available time, see AdaptationCore). Receives the target day; nil = no limit. Set by the app.
+    public var planDayBudget: ((Date) -> Int?)?
+
     private let taskStore: TaskStore
     private let shoppingStore: ShoppingStore
     private let noteStore: NoteStore
@@ -101,6 +105,8 @@ public final class AssistantEngine {
         case .startTimer: return .route(.timer(minutes: p.minutes))
         case .findNote: return .route(.findNote(query: p.query))
         case .openArchives: return .route(.archives)
+        case .feelTired, .shortOnTime, .unexpected:
+            return .route(.quickAction(QuickActionKind(intent.kind), minutes: p.minutes))
         case .planDay: return planDay(day: p.day ?? .today)
         case .postponeUnfinished: return postpone(to: p.day ?? .tomorrow)
         }
@@ -118,10 +124,19 @@ public final class AssistantEngine {
             guard let planned = task.plannedDate else { return true }
             return planned < target
         }
-        let cards = eligible.prefix(Self.maxPlanDayCards).map {
-            card(.planTask, title: $0.title, day: day, taskID: $0.id)
+        guard !eligible.isEmpty else { return .info(key: "assistant.info.planDay.nothing") }
+        // Rest: never more than the budget of the day. A task that does not fit is skipped, a shorter one may still fit.
+        var chosen: [TaskItem] = []
+        var left = planDayBudget?(target)
+        for task in eligible where chosen.count < Self.maxPlanDayCards {
+            if let remaining = left {
+                guard task.estimatedMinutes <= remaining else { continue }
+                left = remaining - task.estimatedMinutes
+            }
+            chosen.append(task)
         }
-        guard !cards.isEmpty else { return .info(key: "assistant.info.planDay.nothing") }
+        guard !chosen.isEmpty else { return .info(key: "assistant.info.planDay.full") }
+        let cards = chosen.map { card(.planTask, title: $0.title, day: day, taskID: $0.id) }
         return .proposal(proposal("assistant.proposal.planDay", cards))
     }
 

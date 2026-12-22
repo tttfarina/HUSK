@@ -13,6 +13,9 @@ public enum AssistantRoute: Equatable, Sendable {
     case timer(minutes: Int?)
     case findNote(query: String?)
     case archives
+    /// "Tired", "short on time", "something came up": handled by the app with AdaptationCore (closed questions, then a
+    /// reorganisation card to approve). `minutes` is a duration read in the sentence, if any.
+    case quickAction(QuickActionKind, minutes: Int?)
 }
 
 /// What the assistant answers to a request.

@@ -20,7 +20,15 @@ public struct ChipContext: Equatable, Sendable {
 /// The starter chips of the assistant screen, adapted to the moment and to what is waiting. Ids match the `chips` of the
 /// intent bank (the sentence a chip sends is read from the bank, and always resolves to its intention).
 public enum StarterChips {
-    public static let all = ["planDay", "prioritize", "organizeThoughts", "takeStock", "prepareTomorrow"]
+    /// The three quick actions of the day, shown as pills of the command bar and of the assistant screen.
+    public static let quickActionIDs = ["tired", "shortOnTime", "unexpected"]
+
+    public static let all = ["planDay", "prioritize", "organizeThoughts", "takeStock", "prepareTomorrow"] + quickActionIDs
+
+    /// The pills "Tired", "Short on time", "Something came up", read from the bank (same sentences as the chips).
+    public static func quickChips(bank: IntentBank) -> [IntentChip] {
+        quickActionIDs.compactMap { id in bank.chips.first { $0.id == id } }
+    }
 
     /// Three or four chips, most useful first. Same context, same list.
     public static func ids(for context: ChipContext) -> [String] {
