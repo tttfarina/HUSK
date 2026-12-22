@@ -14,6 +14,8 @@ import PrioritizationCore
 public final class AssistantEngine {
     public static let maxPlanDayCards = 5
     public static let maxPostponeCards = 10
+    /// Cards of a proposal that comes from one sentence with several requests.
+    public static let maxMultiCards = 20
     static let journalCapacity = 10
 
     public var resolver: IntentResolver
@@ -110,6 +112,25 @@ public final class AssistantEngine {
         case .planDay: return planDay(day: p.day ?? .today)
         case .postponeUnfinished: return postpone(to: p.day ?? .tomorrow)
         }
+    }
+
+    /// Several requests of one sentence ("buy milk, call Paul tomorrow"): one proposal with a card per thing, in the
+    /// order said. Only `addTask` and `addShopping` intentions are read; nothing is written before `approve`.
+    public func outcome(forIntents intents: [ResolvedIntent]) -> AssistantOutcome {
+        var cards: [ActionCard] = []
+        for intent in intents {
+            let p = intent.parameters
+            switch intent.kind {
+            case .addTask:
+                cards.append(card(.createTask, title: p.title ?? "", minutes: p.minutes, day: p.day))
+            case .addShopping:
+                cards.append(contentsOf: p.items.map { card(.addShoppingItem, title: $0.name, quantity: $0.quantity) })
+            default:
+                break
+            }
+        }
+        guard !cards.isEmpty else { return .empty }
+        return .proposal(proposal("assistant.proposal.multi", Array(cards.prefix(Self.maxMultiCards))))
     }
 
     // MARK: Cards that read the tasks

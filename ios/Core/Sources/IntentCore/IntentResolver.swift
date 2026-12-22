@@ -660,3 +660,82 @@ public struct IntentResolver: Sendable {
         return bank.quantityUnits.contains(CompletionText.fold(suffix)) ? word : nil
     }
 }
+
+// MARK: - Short readings for the conversation (follow-ups, several tasks in one sentence)
+
+extension IntentResolver {
+    /// What a short sentence holds: a day, a duration, and the words nothing used. Used to understand follow-ups
+    /// such as "put it on tomorrow" (see FollowUpParser).
+    public struct Reading: Equatable, Sendable {
+        public var day: DayReference?
+        public var minutes: Int?
+        /// Folded words (no accent, no case) that no day, duration or courtesy phrase used.
+        public var leftover: [String]
+    }
+
+    /// Reads the day and the duration of a short sentence. Nil for a blank or too long text.
+    public func read(_ text: String) -> Reading? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= Self.maxCommandLength else { return nil }
+        var a = Analysis(IntentText(trimmed), light: bank.light)
+        guard !a.tokens.isEmpty else { return nil }
+        stripCourtesy(&a)
+        extractDay(&a)
+        extractDuration(&a)
+        let left = a.tokens.indices.filter { !a.consumed[$0] }.map { a.tokens[$0].word }
+        return Reading(day: a.day, minutes: a.minutes, leftover: left)
+    }
+
+    /// A piece of a longer sentence ("call Paul tomorrow") read as a new task: the day and the duration come off, a
+    /// lead such as "add" or "remind me to" is dropped, the rest is the title. Nil when no usable title is left.
+    public func resolveAsTask(_ text: String) -> ResolvedIntent? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= Self.maxCommandLength else { return nil }
+        var a = Analysis(IntentText(trimmed), light: bank.light)
+        guard !a.tokens.isEmpty else { return nil }
+        stripCourtesy(&a)
+        extractDay(&a)
+        extractDuration(&a)
+        let core = a.core()
+        guard !core.isEmpty else { return nil }
+        var start = 0
+        if let leads = bank.intent(.addTask)?.leads,
+           let length = leadLength(leads, a, core, from: 0), core.count > length {
+            start = length
+        }
+        let pieces = chunks(a, fromToken: core[start], container: nil)
+        guard let title = cleanText(pieces, strip: bank.payloadStrip), title.count <= TaskLimits.titleMaxLength else {
+            return nil
+        }
+        return ResolvedIntent(kind: .addTask, parameters: IntentParameters(
+            title: title, minutes: a.minutes, day: a.day))
+    }
+
+    /// True when every article is a known grocery ("milk", "2 kg of potatoes"), false for "call Paul".
+    public func areAllGroceries(_ entries: [ShoppingEntry]) -> Bool {
+        !entries.isEmpty && allGroceries(entries)
+    }
+
+    /// A piece made only of known groceries ("some bread"), as articles. Nil otherwise.
+    public func bareGroceries(_ text: String) -> [ShoppingEntry]? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= Self.maxCommandLength else { return nil }
+        let pieces = IntentText(trimmed).chunks.filter { $0 != ";" }
+        guard let entries = shoppingEntries(pieces), !entries.isEmpty, allGroceries(entries) else { return nil }
+        return entries
+    }
+}
+
+extension IntentResolver {
+    /// True when the whole text is a courtesy phrase ("hello", "thanks", "s'il te plaît"): nothing to do or keep.
+    public func isCourtesyOnly(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= Self.maxCommandLength else { return false }
+        let a = Analysis(IntentText(trimmed), light: bank.light)
+        let core = a.core()
+        guard !core.isEmpty else { return false }
+        return bank.courtesy.contains { phrase in
+            phrase.count == core.count && phraseStart(phrase, a, core, from: 0, anchored: true) == 0
+        }
+    }
+}

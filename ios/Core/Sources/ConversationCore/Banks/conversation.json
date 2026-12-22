@@ -1,0 +1,709 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "doc": "Fixed sentences of the assistant conversation (fr + en), by tone (warm, neutral, concise). Nothing is generated: a sentence is picked by a number (turn) in the list of its tone, so the same turn always gives the same sentence. Placeholders in braces ({count}, {day}, {minutes}) must be the same in fr and en. Rules checked by tests: no sentence claims to come from an AI or a calculation, none blames the person for a delay, none is longer than 140 characters. Ids are the cases of SentenceID in ConversationCore (never rename them). Meant to move to backend/banks later; until then it is edited here by hand.",
+  "sentences": {
+    "proposal.addTask": {
+      "warm": [
+        {
+          "fr": "Voilà ce que je te propose :",
+          "en": "Here is what I suggest:"
+        },
+        {
+          "fr": "Je te prépare ça :",
+          "en": "I've got this ready for you:"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Proposition :",
+          "en": "Suggestion:"
+        },
+        {
+          "fr": "Voici la proposition :",
+          "en": "Here is the suggestion:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Voilà :",
+          "en": "Here:"
+        },
+        {
+          "fr": "Proposé :",
+          "en": "Suggested:"
+        }
+      ]
+    },
+    "proposal.addShopping": {
+      "warm": [
+        {
+          "fr": "Je les ajoute aux courses ?",
+          "en": "Shall I add them to shopping?"
+        },
+        {
+          "fr": "On les met sur ta liste de courses ?",
+          "en": "Shall we put them on your shopping list?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "À ajouter aux courses :",
+          "en": "To add to shopping:"
+        },
+        {
+          "fr": "Ajout aux courses :",
+          "en": "Add to shopping:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Aux courses :",
+          "en": "To shopping:"
+        },
+        {
+          "fr": "Courses :",
+          "en": "Shopping:"
+        }
+      ]
+    },
+    "proposal.note": {
+      "warm": [
+        {
+          "fr": "Je garde ça en note ?",
+          "en": "Shall I keep that as a note?"
+        },
+        {
+          "fr": "Je le range dans tes notes ?",
+          "en": "Shall I put it in your notes?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "À garder en note :",
+          "en": "To keep as a note:"
+        },
+        {
+          "fr": "Garder en note :",
+          "en": "Keep as a note:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "En note :",
+          "en": "As a note:"
+        },
+        {
+          "fr": "Note :",
+          "en": "Note:"
+        }
+      ]
+    },
+    "proposal.planDay": {
+      "warm": [
+        {
+          "fr": "Voici une idée pour ta journée :",
+          "en": "Here is an idea for your day:"
+        },
+        {
+          "fr": "Regarde ce que je te propose pour ta journée :",
+          "en": "Take a look at what I suggest for your day:"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Proposition pour la journée :",
+          "en": "Suggestion for the day:"
+        },
+        {
+          "fr": "Tâches proposées pour la journée :",
+          "en": "Suggested tasks for the day:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Pour la journée :",
+          "en": "For the day:"
+        },
+        {
+          "fr": "Journée :",
+          "en": "Day:"
+        }
+      ]
+    },
+    "proposal.postpone": {
+      "warm": [
+        {
+          "fr": "Je peux déplacer ces tâches pour toi :",
+          "en": "I can move these tasks for you:"
+        },
+        {
+          "fr": "On peut déplacer ces tâches :",
+          "en": "We can move these tasks:"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Tâches à déplacer :",
+          "en": "Tasks to move:"
+        },
+        {
+          "fr": "Déplacement possible :",
+          "en": "Possible move:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "À déplacer :",
+          "en": "To move:"
+        },
+        {
+          "fr": "Déplacer :",
+          "en": "Move:"
+        }
+      ]
+    },
+    "proposal.multi": {
+      "warm": [
+        {
+          "fr": "J'ai repéré {count} choses. Regarde si ça te va :",
+          "en": "I spotted {count} things. See if this suits you:"
+        },
+        {
+          "fr": "Ça fait {count} choses à noter. Dis-moi si c'est bon :",
+          "en": "That's {count} things to note. Tell me if it's right:"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "{count} éléments proposés :",
+          "en": "{count} items suggested:"
+        },
+        {
+          "fr": "Voici {count} éléments :",
+          "en": "Here are {count} items:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "{count} choses :",
+          "en": "{count} things:"
+        },
+        {
+          "fr": "{count} à noter :",
+          "en": "{count} to note:"
+        }
+      ]
+    },
+    "multi.truncated": {
+      "warm": [
+        {
+          "fr": "Je garde les {count} premières. Tu peux m'envoyer la suite ensuite.",
+          "en": "I'm keeping the first {count}. You can send me the rest afterwards."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Les {count} premiers éléments sont gardés. Envoie la suite séparément.",
+          "en": "The first {count} items are kept. Send the rest separately."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "{count} gardés. Envoie la suite.",
+          "en": "{count} kept. Send the rest."
+        }
+      ]
+    },
+    "info.planDayNothing": {
+      "warm": [
+        {
+          "fr": "Rien à placer aujourd'hui. Profite !",
+          "en": "Nothing to place today. Enjoy!"
+        },
+        {
+          "fr": "Tout est déjà en place. Profite de ta journée !",
+          "en": "Everything is already in place. Enjoy your day!"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Aucune tâche à placer aujourd'hui.",
+          "en": "No task to place today."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Rien à placer.",
+          "en": "Nothing to place."
+        }
+      ]
+    },
+    "info.postponeNothing": {
+      "warm": [
+        {
+          "fr": "Rien à déplacer, tout est calme.",
+          "en": "Nothing to move, all is calm."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Aucune tâche à déplacer.",
+          "en": "No task to move."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Rien à déplacer.",
+          "en": "Nothing to move."
+        }
+      ]
+    },
+    "info.planDayFull": {
+      "warm": [
+        {
+          "fr": "Ta journée est déjà bien remplie : je n'ajoute rien.",
+          "en": "Your day is already quite full: I'm not adding anything."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "La journée est déjà bien remplie. Aucun ajout.",
+          "en": "The day is already full. Nothing added."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Journée déjà pleine.",
+          "en": "Day already full."
+        }
+      ]
+    },
+    "info.error": {
+      "warm": [
+        {
+          "fr": "Je n'arrive pas à lire tes tâches pour l'instant. Réessaie un peu plus tard.",
+          "en": "I can't read your tasks right now. Please try again later."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Lecture des tâches impossible pour l'instant. Réessaie plus tard.",
+          "en": "Tasks can't be read right now. Please try again later."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Lecture impossible. Réessaie plus tard.",
+          "en": "Can't read tasks. Try again later."
+        }
+      ]
+    },
+    "clarify.organise": {
+      "warm": [
+        {
+          "fr": "Tu veux qu'on fasse quoi ?",
+          "en": "What would you like us to do?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Que veux-tu faire ?",
+          "en": "What do you want to do?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Quoi faire ?",
+          "en": "Do what?"
+        }
+      ]
+    },
+    "clarify.plan": {
+      "warm": [
+        {
+          "fr": "Tu veux planifier quoi ?",
+          "en": "What would you like to plan?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Que veux-tu planifier ?",
+          "en": "What do you want to plan?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Planifier quoi ?",
+          "en": "Plan what?"
+        }
+      ]
+    },
+    "clarify.groceries": {
+      "warm": [
+        {
+          "fr": "C'est pour les courses, ou une tâche ?",
+          "en": "Is it for shopping, or a task?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Courses ou tâche ?",
+          "en": "Shopping or task?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Courses ou tâche ?",
+          "en": "Shopping or task?"
+        }
+      ]
+    },
+    "clarify.which": {
+      "warm": [
+        {
+          "fr": "Tu veux dire lequel ?",
+          "en": "Which one do you mean?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Lequel ?",
+          "en": "Which one?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Lequel ?",
+          "en": "Which one?"
+        }
+      ]
+    },
+    "notUnderstood": {
+      "warm": [
+        {
+          "fr": "Je ne suis pas sûr d'avoir compris. Je peux garder ça pour toi :",
+          "en": "I'm not sure I understood. I can keep it for you:"
+        },
+        {
+          "fr": "Je ne suis pas certain de bien saisir. Je peux le garder pour toi :",
+          "en": "I'm not certain I got it. I can keep it for you:"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Demande non reconnue. Je peux la garder :",
+          "en": "Request not recognised. I can keep it:"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Pas compris. Je garde ?",
+          "en": "Not understood. Keep it?"
+        }
+      ]
+    },
+    "route.open": {
+      "warm": [
+        {
+          "fr": "Je t'ouvre ça.",
+          "en": "Opening that for you."
+        },
+        {
+          "fr": "C'est parti, je t'ouvre ça.",
+          "en": "On it, opening that for you."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Ouverture de l'écran.",
+          "en": "Opening the screen."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "J'ouvre.",
+          "en": "Opening."
+        }
+      ]
+    },
+    "precision.whichCard": {
+      "warm": [
+        {
+          "fr": "Laquelle veux-tu changer ?",
+          "en": "Which one would you like to change?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Quelle carte ?",
+          "en": "Which card?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Laquelle ?",
+          "en": "Which one?"
+        }
+      ]
+    },
+    "precision.whichDay": {
+      "warm": [
+        {
+          "fr": "Pour quel jour ?",
+          "en": "For which day?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Pour quel jour ?",
+          "en": "For which day?"
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Quel jour ?",
+          "en": "Which day?"
+        }
+      ]
+    },
+    "precision.giveUp": {
+      "warm": [
+        {
+          "fr": "Je préfère ne plus te poser de question. Touche la carte pour la modifier directement.",
+          "en": "I'd rather not ask more questions. Tap the card to edit it directly."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Plus de questions. Touche la carte pour la modifier.",
+          "en": "No more questions. Tap the card to edit it."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Touche la carte pour la modifier.",
+          "en": "Tap the card to edit it."
+        }
+      ]
+    },
+    "followup.doneDay": {
+      "warm": [
+        {
+          "fr": "C'est modifié pour {day}.",
+          "en": "Done, it's set for {day}."
+        },
+        {
+          "fr": "Voilà, c'est mis pour {day}.",
+          "en": "There you go, set for {day}."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Jour modifié : {day}.",
+          "en": "Day changed: {day}."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Pour {day}.",
+          "en": "For {day}."
+        }
+      ]
+    },
+    "followup.doneMinutes": {
+      "warm": [
+        {
+          "fr": "C'est noté : {minutes} min.",
+          "en": "Noted: {minutes} min."
+        },
+        {
+          "fr": "Voilà, {minutes} min.",
+          "en": "There you go, {minutes} min."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Durée modifiée : {minutes} min.",
+          "en": "Duration changed: {minutes} min."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "{minutes} min.",
+          "en": "{minutes} min."
+        }
+      ]
+    },
+    "followup.doneExclude": {
+      "warm": [
+        {
+          "fr": "D'accord, je l'enlève de la liste.",
+          "en": "Alright, I'm taking it off the list."
+        },
+        {
+          "fr": "C'est retiré, on garde le reste.",
+          "en": "Removed, we keep the rest."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Élément retiré de la proposition.",
+          "en": "Item removed from the proposal."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Retiré.",
+          "en": "Removed."
+        }
+      ]
+    },
+    "followup.cancelled": {
+      "warm": [
+        {
+          "fr": "D'accord, j'annule. Rien n'a changé.",
+          "en": "Alright, cancelled. Nothing changed."
+        },
+        {
+          "fr": "Compris, on laisse tomber. Rien n'a changé.",
+          "en": "Understood, let's drop it. Nothing changed."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Proposition annulée. Rien n'a changé.",
+          "en": "Proposal cancelled. Nothing changed."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Annulé.",
+          "en": "Cancelled."
+        }
+      ]
+    },
+    "followup.nothing": {
+      "warm": [
+        {
+          "fr": "Il n'y a rien à modifier pour l'instant. Dis-moi ce que tu veux ajouter !",
+          "en": "There is nothing to change right now. Tell me what you'd like to add!"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Aucune proposition à modifier.",
+          "en": "No proposal to change."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Rien à modifier.",
+          "en": "Nothing to change."
+        }
+      ]
+    },
+    "followup.cannot": {
+      "warm": [
+        {
+          "fr": "Je ne peux pas changer ça sur cette carte. Touche-la pour la modifier.",
+          "en": "I can't change that on this card. Tap it to edit."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Changement impossible sur cette carte.",
+          "en": "That change isn't possible on this card."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Impossible ici.",
+          "en": "Not possible here."
+        }
+      ]
+    },
+    "followup.outOfRange": {
+      "warm": [
+        {
+          "fr": "Je ne trouve pas cette carte. Peux-tu me redire laquelle ?",
+          "en": "I can't find that card. Could you tell me which one again?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Carte introuvable.",
+          "en": "Card not found."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Carte introuvable.",
+          "en": "Card not found."
+        }
+      ]
+    },
+    "followup.useButton": {
+      "warm": [
+        {
+          "fr": "Pour valider, touche « Approuver » sous les cartes. Je ne fais rien sans ton accord.",
+          "en": "To confirm, tap “Approve” under the cards. I never do anything without your say-so."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Pour valider, utilise le bouton « Approuver ».",
+          "en": "To confirm, use the “Approve” button."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Touche « Approuver ».",
+          "en": "Tap “Approve”."
+        }
+      ]
+    }
+  },
+  "words": {
+    "day.today": {
+      "fr": "aujourd'hui",
+      "en": "today"
+    },
+    "day.tomorrow": {
+      "fr": "demain",
+      "en": "tomorrow"
+    },
+    "day.dayAfterTomorrow": {
+      "fr": "après-demain",
+      "en": "the day after tomorrow"
+    },
+    "day.weekday.1": {
+      "fr": "dimanche",
+      "en": "Sunday"
+    },
+    "day.weekday.2": {
+      "fr": "lundi",
+      "en": "Monday"
+    },
+    "day.weekday.3": {
+      "fr": "mardi",
+      "en": "Tuesday"
+    },
+    "day.weekday.4": {
+      "fr": "mercredi",
+      "en": "Wednesday"
+    },
+    "day.weekday.5": {
+      "fr": "jeudi",
+      "en": "Thursday"
+    },
+    "day.weekday.6": {
+      "fr": "vendredi",
+      "en": "Friday"
+    },
+    "day.weekday.7": {
+      "fr": "samedi",
+      "en": "Saturday"
+    }
+  }
+}

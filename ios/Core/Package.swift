@@ -19,7 +19,8 @@ let package = Package(
         .library(name: "CompletionCore", targets: ["CompletionCore"]),
         .library(name: "IntentCore", targets: ["IntentCore"]),
         .library(name: "AdaptationCore", targets: ["AdaptationCore"]),
-        .library(name: "ProgressCore", targets: ["ProgressCore"])
+        .library(name: "ProgressCore", targets: ["ProgressCore"]),
+        .library(name: "ConversationCore", targets: ["ConversationCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -74,14 +75,15 @@ let package = Package(
         .target(
             name: "IntentCore",
             dependencies: [
-                "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore", "PrioritizationCore"
+                "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore", "PrioritizationCore",
+                "ProfileCore"
             ],
             resources: [.copy("Banks")]),
         .testTarget(
             name: "IntentCoreTests",
             dependencies: [
                 "IntentCore", "CompletionCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore",
-                "PrioritizationCore"
+                "PrioritizationCore", "ProfileCore"
             ]),
         // AdaptationCore: adapting the day to the person (learned durations, tired / short on time / something came up,
         // day load gauge, end of day). Local and deterministic: no network, no AI, no health data. It only builds inert
@@ -98,6 +100,22 @@ let package = Package(
         // encouragement messages). No UI API. Growth only goes up: nothing here lowers a stage or counts a missed day.
         // Uses ProfileCore (assistant tone) and OnboardingCore (language, Localized).
         .target(name: "ProgressCore", dependencies: ["ProfileCore", "OnboardingCore"]),
-        .testTarget(name: "ProgressCoreTests", dependencies: ["ProgressCore", "ProfileCore", "OnboardingCore"])
+        .testTarget(name: "ProgressCoreTests", dependencies: ["ProgressCore", "ProfileCore", "OnboardingCore"]),
+        // ConversationCore: the assistant as a conversation (messages, thread, replies, local responder, router,
+        // fixed sentence banks by tone). No UI API and NO network call: the router tries the local responder first and
+        // its online fallback is disabled (a future remote responder would sit behind consent, account and quotas).
+        // The sentences are the "Banks/conversation.json" resource (edited here for now, like the intent bank).
+        .target(
+            name: "ConversationCore",
+            dependencies: [
+                "IntentCore", "AdaptationCore", "ProfileCore", "OnboardingCore", "CaptureCore", "TaskCore", "ShoppingCore"
+            ],
+            resources: [.copy("Banks")]),
+        .testTarget(
+            name: "ConversationCoreTests",
+            dependencies: [
+                "ConversationCore", "IntentCore", "AdaptationCore", "ProfileCore", "OnboardingCore", "CompletionCore",
+                "CaptureCore", "TaskCore", "ShoppingCore"
+            ])
     ]
 )
