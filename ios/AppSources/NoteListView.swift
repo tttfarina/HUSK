@@ -32,6 +32,8 @@ struct NoteListView: View {
             .overlay(alignment: .bottom) { undoBanner }
             .animation(reduceMotion ? nil : .default, value: model.lastDeleted)
         }
+        // The inbox can change elsewhere (sorting, archives): refresh when coming back.
+        .onAppear { model.reload() }
         .sheet(isPresented: $isCapturing) {
             CaptureSheet(model: model)
         }

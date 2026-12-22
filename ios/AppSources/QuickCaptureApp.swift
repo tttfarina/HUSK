@@ -4,6 +4,8 @@ import CaptureCore
 import ProfileCore
 import TaskCore
 import PlannerCore
+import ShoppingCore
+import PrioritizationCore
 
 @main
 struct QuickCaptureApp: App {
@@ -19,7 +21,8 @@ struct QuickCaptureApp: App {
             case .success(let opened):
                 RootView(
                     model: opened.model, todayModel: opened.todayModel,
-                    plannerModel: opened.plannerModel, profileSession: opened.profileSession)
+                    plannerModel: opened.plannerModel, profileSession: opened.profileSession,
+                    organizer: opened.organizer)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -39,10 +42,11 @@ struct AppStorage {
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
+    let organizer: OrganizerServices
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
-        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self)
+        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self)
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
@@ -51,9 +55,15 @@ struct AppStorage {
         let model = NoteListViewModel(store: store, taskCreator: TaskCreatorAdapter(store: taskStore))
         let profileStore = ProfileStore(context: container.mainContext)
         let profileSession = try ProfileSession(store: profileStore)
+        let shoppingStore = ShoppingStore(context: container.mainContext)
+        let organizer = OrganizerServices(
+            noteStore: store, taskStore: taskStore, shoppingStore: shoppingStore,
+            noteModel: model, todayModel: todayModel,
+            domainModel: DomainListViewModel(store: taskStore),
+            shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore))
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
-            plannerModel: plannerModel, profileSession: profileSession)
+            plannerModel: plannerModel, profileSession: profileSession, organizer: organizer)
     }
 }
 
@@ -63,6 +73,7 @@ struct RootView: View {
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
+    let organizer: OrganizerServices
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
     private var plannerRange: TimelineRange {
@@ -84,6 +95,8 @@ struct RootView: View {
                     greetingName: profileSession.profile.displayName,
                     baseRange: plannerRange)
                     .tabItem { Label("tab.planner", systemImage: "calendar") }
+                OrganizeHomeView(services: organizer)
+                    .tabItem { Label("tab.organize", systemImage: "square.grid.2x2") }
                 NoteListView(model: model, profileSession: profileSession)
                     .tabItem { Label("tab.toSort", systemImage: "tray") }
             }
