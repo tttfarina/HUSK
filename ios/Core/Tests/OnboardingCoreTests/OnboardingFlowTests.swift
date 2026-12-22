@@ -53,10 +53,10 @@ final class OnboardingFlowTests: XCTestCase {
         let flow = makeFlow(setup)
         setup.profile.displayName = "  Zoé "
         try flow.advance()
-        XCTAssertEqual(flow.step, .goal)
+        XCTAssertEqual(flow.step, .assistantName)
         XCTAssertEqual(setup.profile.displayName, "Zoé")
         XCTAssertNil(setup.profile.birthDate)
-        XCTAssertEqual(setup.profile.welcomeStepRaw, "goal")
+        XCTAssertEqual(setup.profile.welcomeStepRaw, "assistantName")
     }
 
     func testTooLongNameIsRefused() throws {
@@ -68,12 +68,61 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(flow.step, .introduction)
     }
 
+    // MARK: Assistant name screen
+
+    private func flowOnAssistantNameScreen(_ setup: Setup) throws -> OnboardingFlow {
+        setup.profile.displayName = "Zoé"
+        let flow = makeFlow(setup)
+        try flow.advance()
+        return flow
+    }
+
+    func testAssistantNameCanBeSkippedAndStaysEmpty() throws {
+        let setup = try makeSetup()
+        let flow = try flowOnAssistantNameScreen(setup)
+        XCTAssertEqual(flow.step, .assistantName)
+        XCTAssertTrue(flow.canContinue, "an empty name is fine: the default name is used")
+        try flow.skipAssistantName()
+        XCTAssertEqual(flow.step, .goal)
+        XCTAssertNil(setup.profile.assistantName)
+    }
+
+    func testChosenAssistantNameIsStoredNormalised() throws {
+        let setup = try makeSetup()
+        let flow = try flowOnAssistantNameScreen(setup)
+        flow.selectAssistantName("  Mila  ")
+        try flow.advance()
+        XCTAssertEqual(flow.step, .goal)
+        XCTAssertEqual(setup.profile.assistantName, "Mila")
+    }
+
+    func testInvalidAssistantNameBlocksContinueButNeverTheSkip() throws {
+        let setup = try makeSetup()
+        let flow = try flowOnAssistantNameScreen(setup)
+        flow.selectAssistantName("Bot 007")
+        XCTAssertFalse(flow.canContinue)
+        XCTAssertEqual(flow.assistantNameProblem, .containsDigit)
+        try flow.advance()  // refused, stays on the screen
+        XCTAssertEqual(flow.step, .assistantName)
+        try flow.skipAssistantName()
+        XCTAssertEqual(flow.step, .goal)
+        XCTAssertNil(setup.profile.assistantName)
+    }
+
+    func testResumesOnTheAssistantNameScreen() throws {
+        let setup = try makeSetup()
+        _ = try flowOnAssistantNameScreen(setup)
+        XCTAssertEqual(makeFlow(setup).step, .assistantName)
+    }
+
     // MARK: Screen 2
 
     private func flowOnGoalScreen(_ setup: Setup, language: OnboardingLanguage = .fr) throws -> OnboardingFlow {
         setup.profile.displayName = "Zoé"
         let flow = makeFlow(setup, language: language)
         try flow.advance()
+        // The assistant name screen comes between the name and the goal: skipped here.
+        try flow.skipAssistantName()
         return flow
     }
 
@@ -183,6 +232,8 @@ final class OnboardingFlowTests: XCTestCase {
         try flow.back()
         XCTAssertEqual(flow.step, .goal)
         XCTAssertEqual(flow.goalText, "reprendre le sport")
+        try flow.back()
+        XCTAssertEqual(flow.step, .assistantName)
         try flow.back()
         XCTAssertEqual(flow.step, .introduction)
         try flow.back()  // nothing before

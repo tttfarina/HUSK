@@ -13,11 +13,12 @@ public final class TimerSession {
     private let store: TaskStore
     private let now: () -> Date
 
-    public init(task: TaskItem, store: TaskStore, now: @escaping () -> Date = Date.init) {
+    /// `minutes` overrides the duration of the task (the "Focus" tab lets the person choose it); nil keeps the task's.
+    public init(task: TaskItem, store: TaskStore, minutes: Int? = nil, now: @escaping () -> Date = Date.init) {
         self.task = task
         self.store = store
         self.now = now
-        self.timer = TaskTimer(minutes: task.estimatedMinutes)
+        self.timer = TaskTimer(minutes: minutes ?? task.estimatedMinutes)
     }
 
     public func phase(at date: Date) -> TaskTimer.Phase { timer.phase(at: date) }

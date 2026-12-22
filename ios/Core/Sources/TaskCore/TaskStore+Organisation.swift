@@ -94,4 +94,11 @@ extension TaskStore {
         task.modifiedAt = now()
         try context.save()
     }
+
+    /// Sets or clears the planned day (keeps its other fields). Used to put a task back where it was.
+    public func setPlannedDate(_ task: TaskItem, _ date: Date?) throws {
+        task.plannedDate = date
+        task.modifiedAt = now()
+        try context.save()
+    }
 }

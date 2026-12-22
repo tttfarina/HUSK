@@ -9,6 +9,7 @@ public enum ProfileIssue: Equatable, Hashable, Sendable {
     case commuteOutOfRange
     case fixedHoursInvalid
     case tooManyFixedHours
+    case assistantNameInvalid
 }
 
 /// Errors of the profile module. No associated content (privacy).
@@ -72,6 +73,12 @@ public enum ProfileValidator {
         }
         if let minutes = profile.commuteMinutes, !commuteRange.contains(minutes) {
             add(.commuteOutOfRange)
+        }
+        // A blank assistant name is fine (the default name is used); a filled one must follow the rules.
+        if let assistant = profile.assistantName,
+           !assistant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           AssistantName.problem(assistant) != nil {
+            add(.assistantNameInvalid)
         }
         if profile.fixedHours.count > maxFixedHours { add(.tooManyFixedHours) }
         if profile.fixedHours.contains(where: { !isValid(fixedHours: $0) }) { add(.fixedHoursInvalid) }

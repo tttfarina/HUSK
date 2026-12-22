@@ -3,7 +3,7 @@ import Observation
 import ProfileCore
 import TaskCore
 
-/// State of the short welcome: introduction, goal, first action.
+/// State of the short welcome: introduction, assistant name, goal, first action.
 /// Works directly on the profile so an interruption loses nothing. No UI code, no network.
 @MainActor
 @Observable
@@ -70,6 +70,18 @@ public final class OnboardingFlow {
         !goalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// The assistant name field may stay empty (the default name is used); a filled one must follow the rules.
+    public var isAssistantNameAcceptable: Bool {
+        let typed = profile.assistantName ?? ""
+        return typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || AssistantName.problem(typed) == nil
+    }
+
+    /// Why the typed assistant name is refused, if it is.
+    public var assistantNameProblem: AssistantName.Problem? {
+        let typed = profile.assistantName ?? ""
+        return typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : AssistantName.problem(typed)
+    }
+
     /// Suggestions for the current text (popular ones when it is empty).
     public var suggestions: [GoalSuggestion] { matcher.suggestions(for: goalText) }
 
@@ -77,6 +89,7 @@ public final class OnboardingFlow {
     public var canContinue: Bool {
         switch step {
         case .introduction: return isNameValid
+        case .assistantName: return isAssistantNameAcceptable
         case .goal: return hasGoal && !isGoalTooLong
         case .firstAction: return true
         }
@@ -116,6 +129,10 @@ public final class OnboardingFlow {
                 throw issue == .nameMissing ? ProfileError.nameRequired : ProfileError.invalid([issue])
             }
             profile.displayName = ProfileValidator.normalizedName(profile.displayName)
+            try move(to: .assistantName)
+        case .assistantName:
+            guard isAssistantNameAcceptable else { return }
+            profile.assistantName = AssistantName.clean(profile.assistantName)
             try move(to: .goal)
         case .goal:
             guard hasGoal, !isGoalTooLong else { return }
@@ -124,6 +141,17 @@ public final class OnboardingFlow {
         case .firstAction:
             break
         }
+    }
+
+    /// "Skip" on the assistant name screen: the default name is kept (nothing stored).
+    public func skipAssistantName() throws {
+        profile.assistantName = nil
+        try move(to: .goal)
+    }
+
+    /// Picks one of the suggested names.
+    public func selectAssistantName(_ name: String) {
+        profile.assistantName = name
     }
 
     /// "Skip, I'll see later" on the goal screen: no goal kept, default first action.

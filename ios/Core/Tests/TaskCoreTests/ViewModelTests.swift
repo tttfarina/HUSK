@@ -66,6 +66,23 @@ final class ViewModelTests: XCTestCase {
         XCTAssertTrue(model.today.isEmpty)
     }
 
+    func testTimerSessionCanOverrideTheTaskDuration() throws {
+        let store = try makeStore()
+        let task = try store.create(title: "A", estimatedMinutes: 2, plannedDate: current)
+        let session = TimerSession(task: task, store: store, minutes: 25, now: { [unowned self] in self.current })
+        XCTAssertEqual(session.remaining(at: current), 25 * 60)
+        XCTAssertEqual(task.estimatedMinutes, 2, "the task keeps its own estimate")
+    }
+
+    func testSetPlannedDateSetsAndClears() throws {
+        let store = try makeStore()
+        let task = try store.create(title: "A", estimatedMinutes: 5, plannedDate: nil)
+        try store.setPlannedDate(task, current)
+        XCTAssertEqual(task.plannedDate, current)
+        try store.setPlannedDate(task, nil)
+        XCTAssertNil(task.plannedDate)
+    }
+
     func testTimerSessionStartMarksInProgressAndCompleteMarksDone() throws {
         let store = try makeStore()
         let task = try store.create(title: "A", estimatedMinutes: 2, plannedDate: current)

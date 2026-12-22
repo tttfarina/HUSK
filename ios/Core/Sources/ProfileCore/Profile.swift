@@ -54,6 +54,10 @@ public final class Profile {
     /// Welcome screen to resume on after an interruption (raw value owned by OnboardingCore).
     public var welcomeStepRaw: String?
 
+    /// Name given to the assistant (see `AssistantName`). Optional so existing stores migrate without any change
+    /// (lightweight migration): nil = not chosen, the default name is shown.
+    public var assistantName: String?
+
     public var createdAt: Date
     public var modifiedAt: Date
 
@@ -80,6 +84,7 @@ public final class Profile {
         self.welcomeGoalSuggestionId = nil
         self.welcomeGoalDate = nil
         self.welcomeStepRaw = nil
+        self.assistantName = nil
         self.createdAt = createdAt
         self.modifiedAt = createdAt
     }
