@@ -88,11 +88,16 @@ public struct IntentBank: Sendable {
 
     // MARK: Loading
 
+    /// The file embedded in the module (a copy of nothing yet: it is edited here, see the `doc` field of the file).
+    public static var bundledFileURL: URL? {
+        Bundle.module.url(forResource: "Banks", withExtension: nil)?.appendingPathComponent("intents.json")
+    }
+
     /// The bank embedded in the module.
     public static func loadBundled() throws -> IntentBank {
-        guard let url = Bundle.module.url(forResource: "Banks", withExtension: nil)?
-            .appendingPathComponent("intents.json"),
-              let data = try? Data(contentsOf: url) else { throw IntentBankError.resourceMissing }
+        guard let url = bundledFileURL, let data = try? Data(contentsOf: url) else {
+            throw IntentBankError.resourceMissing
+        }
         return try IntentBank(data: data)
     }
 
