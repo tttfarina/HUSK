@@ -12,6 +12,8 @@ public final class PlannerViewModel {
     public private(set) var blocks: [PlannerBlock] = []
     /// Not done and not on the timeline yet: can be dropped on it.
     public private(set) var placeable: [TaskItem] = []
+    /// Every task planned on the selected day (blocks and tasks without a start time), for the "Day" list view.
+    public private(set) var dayTasks: [TaskItem] = []
     /// Blocks marked "to replan" on today or an earlier day.
     public private(set) var toReplan: [PlannerBlock] = []
     /// Set when "Les laisser" was chosen. Lasts until the app restarts.
@@ -81,10 +83,14 @@ public final class PlannerViewModel {
             var dayBlocks: [PlannerBlock] = []
             var replan: [(day: Date, block: PlannerBlock)] = []
             var free: [TaskItem] = []
+            var onSelectedDay: [TaskItem] = []
             let todayStart = today
             for task in all {
                 byID[task.id] = task
                 if task.id == pendingDeletionID { continue }
+                if let planned = task.plannedDate, calendar.isDate(planned, inSameDayAs: selectedDay) {
+                    onSelectedDay.append(task)
+                }
                 if let block = task.plannerBlock, let planned = task.plannedDate {
                     if calendar.isDate(planned, inSameDayAs: selectedDay) { dayBlocks.append(block) }
                     let day = calendar.startOfDay(for: planned)
@@ -94,6 +100,7 @@ public final class PlannerViewModel {
                 }
             }
             tasksByID = byID
+            dayTasks = onSelectedDay
             blocks = PlannerLogic.sorted(dayBlocks)
             toReplan = replan
                 .sorted { ($0.day, $0.block.startMinute) < ($1.day, $1.block.startMinute) }
@@ -110,6 +117,9 @@ public final class PlannerViewModel {
     public func showNextDay() { select(PlannerLogic.nextDay(after: selectedDay, calendar: calendar)) }
     public func showPreviousDay() { select(PlannerLogic.previousDay(before: selectedDay, calendar: calendar)) }
     public func showToday() { select(today) }
+
+    /// Shows any day (the week strip of the "Day" tab).
+    public func show(day: Date) { select(day) }
 
     private func select(_ day: Date) {
         selectedDay = calendar.startOfDay(for: day)

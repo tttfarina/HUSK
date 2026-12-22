@@ -34,6 +34,30 @@ final class PlannerViewModelTests: XCTestCase {
         XCTAssertEqual(model.visibleRange, .default)
     }
 
+    // MARK: Day list (the "Day" tab)
+
+    func testDayTasksListsBlocksAndFreeTasksOfTheSelectedDay() throws {
+        let model = makeModel()
+        let day = T.day(2024, 3, 15)
+        try store.createBlock(title: "Block", plannedDate: day, startMinute: 600, minutes: 30, iconRaw: nil, colorRaw: nil)
+        try store.create(title: "Anytime", plannedDate: day)
+        try store.create(title: "Tomorrow", plannedDate: T.day(2024, 3, 16))
+        try store.create(title: "Unplanned", plannedDate: nil)
+        model.reload()
+        XCTAssertEqual(Set(model.dayTasks.map(\.title)), ["Block", "Anytime"])
+    }
+
+    func testShowDayJumpsToAnyDayAndReloads() throws {
+        let model = makeModel()
+        try store.create(title: "Later", plannedDate: T.day(2024, 3, 18))
+        model.reload()
+        XCTAssertTrue(model.dayTasks.isEmpty)
+        model.show(day: T.date(2024, 3, 18, 15, 30))
+        XCTAssertEqual(model.selectedDay, T.day(2024, 3, 18))
+        XCTAssertEqual(model.dayTasks.map(\.title), ["Later"])
+        XCTAssertFalse(model.isToday)
+    }
+
     // MARK: Create
 
     func testAddBlockAppearsOnSelectedDay() {
