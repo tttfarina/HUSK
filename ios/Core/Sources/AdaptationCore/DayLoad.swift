@@ -109,6 +109,15 @@ public enum DayLoadGauge {
         max(0, planningCap(availableMinutes: availableMinutes) - plannedMinutes)
     }
 
+    /// Minutes the planner can still add to `day`: 80 % of the available time, minus what is already planned.
+    public static func remainingBudget(
+        tasks: [TaskSnapshot], on day: Date, now: Date, calendar: Calendar, range: TimelineRange
+    ) -> Int {
+        let planned = countedTasks(tasks, on: day, now: now, calendar: calendar).reduce(0) { $0 + $1.minutes }
+        let available = availableMinutes(on: day, now: now, calendar: calendar, range: range)
+        return remainingBudget(availableMinutes: available, plannedMinutes: planned)
+    }
+
     // MARK: Rest
 
     /// Demanding blocks (fixed hour) right after which another block starts within 15 minutes: a short break
