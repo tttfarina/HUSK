@@ -37,7 +37,7 @@ final class PlannerLogicTests: XCTestCase {
         let range = TimelineRange.default
         XCTAssertEqual(PlannerLogic.latestStart(duration: 17, in: range), 1_300) // 1320 - 17 = 1303 -> 1300
         // A block longer than the range starts at the beginning.
-        XCTAssertEqual(PlannerLogic.latestStart(duration: 600, in: range), range.startMinute)
+        XCTAssertEqual(PlannerLogic.latestStart(duration: 1_000, in: range), range.startMinute)
     }
 
     func testMaxDuration() {
@@ -173,7 +173,7 @@ final class PlannerLogicTests: XCTestCase {
     func testMinuteOfDay() {
         XCTAssertEqual(PlannerLogic.minuteOfDay(T.date(2024, 3, 15, 0, 0), calendar: T.utc), 0)
         XCTAssertEqual(PlannerLogic.minuteOfDay(T.date(2024, 3, 15, 23, 59), calendar: T.utc), 1_439)
-        XCTAssertEqual(PlannerLogic.minuteOfDay(T.date(2024, 3, 15, 8, 5), calendar: T.paris), 485)
+        XCTAssertEqual(PlannerLogic.minuteOfDay(T.date(2024, 3, 15, 8, 5, calendar: T.paris), calendar: T.paris), 485)
     }
 
     func testDateOnDayAtMinuteRoundTrips() {
@@ -287,7 +287,7 @@ final class PlannerLogicTests: XCTestCase {
     }
 
     func testDefaultStartWhenEverythingIsBusyStillReturnsAStart() {
-        let wall = T.block(start: T.m(7), duration: 600)
+        let wall = T.block(start: T.m(7), duration: 900)
         let start = PlannerLogic.defaultStart(existing: [wall], nowMinute: T.m(9), duration: 30, in: .default)
         XCTAssertTrue(TimelineRange.default.contains(start))
     }

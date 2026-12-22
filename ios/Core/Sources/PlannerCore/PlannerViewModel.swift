@@ -57,6 +57,11 @@ public final class PlannerViewModel {
         PlannerLogic.status(of: block, atMinute: nowMinute(at: date))
     }
 
+    /// Minutes since midnight of a date, with the model's calendar (used by the time field of the form).
+    public func minute(of date: Date) -> Int {
+        PlannerLogic.minuteOfDay(date, calendar: calendar)
+    }
+
     public func date(atMinute minute: Int) -> Date {
         PlannerLogic.date(on: selectedDay, atMinute: minute, calendar: calendar)
     }

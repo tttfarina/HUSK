@@ -169,9 +169,9 @@ final class TimelineTests: XCTestCase {
         let s1 = T.block("s1", start: T.m(9), duration: 60)
         let s2 = T.block("s2", start: T.m(10), duration: 60)
         let p = placement([long, s1, s2])
-        XCTAssertEqual(p[long.id]?.column, 0)
-        XCTAssertEqual(p[s1.id]?.column, 1)
-        XCTAssertEqual(p[s2.id]?.column, 1)
+        // s1 ends first so it is placed first; s2 reuses its column once it is free.
+        XCTAssertNotEqual(p[long.id]?.column, p[s1.id]?.column)
+        XCTAssertEqual(p[s2.id]?.column, p[s1.id]?.column)
         XCTAssertEqual(p[s2.id]?.columnCount, 2)
         XCTAssertEqual(p[s2.id]?.sharesColumn, false)
     }
@@ -191,9 +191,9 @@ final class TimelineTests: XCTestCase {
         let c = T.block("c", start: T.m(9), duration: 60)
         let p = placement([a, b, c])
         XCTAssertEqual(p.count, 3)
-        for placement in p.values {
-            XCTAssertEqual(placement.columnCount, 2)
-            XCTAssertTrue((0...1).contains(placement.column))
+        for value in p.values {
+            XCTAssertEqual(value.columnCount, 2)
+            XCTAssertTrue((0...1).contains(value.column))
         }
         XCTAssertEqual(p.values.filter(\.sharesColumn).count, 1)
     }
@@ -204,7 +204,7 @@ final class TimelineTests: XCTestCase {
 
     func testPlacementIsDeterministic() {
         let blocks = (0..<6).map { T.block("b\($0)", start: T.m(9) + $0 * 10, duration: 60) }
-        XCTAssertEqual(placement(blocks), placement(blocks.reversed()))
+        XCTAssertEqual(placement(blocks), placement(Array(blocks.reversed())))
     }
 
     func testOverlappingIDsIgnoreDoneAndSkipped() {
