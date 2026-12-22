@@ -1,10 +1,14 @@
 import SwiftUI
 import CaptureCore
+import ProfileCore
 
 /// The "Organise" tab: one calm entry point to emptying your head, sorting,
 /// tasks by domain, shopping and archives.
 struct OrganizeHomeView: View {
     let services: OrganizerServices
+    let profile: Profile?
+    /// Called after a plan was created, paused, resumed or deleted, so Today and the planner reload.
+    let onPlanChanged: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -40,6 +44,15 @@ struct OrganizeHomeView: View {
                         ShoppingView(model: services.shoppingModel)
                     } label: {
                         rowLabel("domain.shopping", subtitle: "organize.shopping.subtitle", image: "cart")
+                    }
+                }
+                if let plan = services.plan {
+                    Section {
+                        NavigationLink {
+                            PlansView(plan: plan, profile: profile, onChange: onPlanChanged)
+                        } label: {
+                            rowLabel("organize.plans", subtitle: "organize.plans.subtitle", image: "list.bullet.rectangle")
+                        }
                     }
                 }
                 Section {

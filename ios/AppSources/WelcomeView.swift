@@ -2,12 +2,15 @@ import SwiftUI
 import ProfileCore
 import TaskCore
 import OnboardingCore
+import PlanCore
 
 /// The short welcome shown on the first opening: introduction, goal, first action.
 /// Replaces the long questionnaire (which stays reachable as "My profile").
 struct WelcomeView: View {
     @State private var flow: OnboardingFlow
     @State private var saveFailed = false
+    /// The plan journey of the third screen. Nil when the banks could not be read (old first action instead).
+    private let plan: PlanServices?
     /// Called once the welcome is over, with the first-action task (if added) and whether to start its timer.
     let onFinished: (TaskItem?, Bool) -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -17,12 +20,14 @@ struct WelcomeView: View {
         profile: Profile,
         profileStore: ProfileStore,
         taskStore: TaskStore,
+        plan: PlanServices?,
         onFinished: @escaping (TaskItem?, Bool) -> Void
     ) {
         // The language the app is actually displayed in, not the device's first language.
         let language = OnboardingLanguage(code: Bundle.main.preferredLocalizations.first)
         _flow = State(initialValue: OnboardingFlow(
             profile: profile, store: profileStore, taskStore: taskStore, language: language))
+        self.plan = plan
         self.onFinished = onFinished
     }
 
@@ -36,7 +41,7 @@ struct WelcomeView: View {
                 case .goal:
                     GoalStep(flow: flow)
                 case .firstAction:
-                    FirstActionStep(flow: flow)
+                    FirstActionStep(flow: flow, plan: plan) { outcome in finish(with: outcome) }
                 }
             }
             .id(flow.step)
@@ -101,7 +106,7 @@ struct WelcomeView: View {
                 }
             }
             .padding()
-        case .firstAction:
+        case .firstAction where plan == nil:
             VStack(spacing: 8) {
                 Button { finish(startTimer: true) } label: {
                     Text("welcome.action.start").frame(maxWidth: .infinity)
@@ -118,6 +123,9 @@ struct WelcomeView: View {
                 }
             }
             .padding()
+        case .firstAction:
+            // The plan journey draws its own buttons.
+            EmptyView()
         }
     }
 
@@ -141,6 +149,20 @@ struct WelcomeView: View {
         do {
             let task = try flow.finish(addTask: true)
             onFinished(task, startTimer)
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    /// The plan journey ended: a plan was created, an idea was noted, or the person skipped. The welcome is over.
+    private func finish(with outcome: PlanOutcome) {
+        do {
+            _ = try flow.finish(addTask: false)
+            if case .idea(let task) = outcome {
+                onFinished(task, false)
+            } else {
+                onFinished(nil, false)
+            }
         } catch {
             saveFailed = true
         }

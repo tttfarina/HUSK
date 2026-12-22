@@ -1,9 +1,40 @@
 import SwiftUI
 import OnboardingCore
+import PlanCore
 
-/// Screen 3 of the welcome, kept minimal and isolated: it only shows the first action of the closed list.
-/// To be replaced by the choice of organisation proposals (see docs/specs/onboarding-dynamique.md follow-up).
+/// Screen 3 of the welcome: from the goal to organisation proposals (several to choose from), a few questions
+/// per chosen proposal, then a week-by-week preview of the plan (see docs/specs/plan-objectif.md).
+/// Nothing is created unless the person confirms. "Skip" leaves with nothing added.
+///
+/// If the banks could not be read (`plan` is nil), the old single first action is shown instead,
+/// so a broken bank never blocks the welcome.
 struct FirstActionStep: View {
+    let flow: OnboardingFlow
+    let plan: PlanServices?
+    let onFinished: (PlanOutcome) -> Void
+
+    @State private var model: PlanJourneyModel?
+
+    init(flow: OnboardingFlow, plan: PlanServices?, onFinished: @escaping (PlanOutcome) -> Void) {
+        self.flow = flow
+        self.plan = plan
+        self.onFinished = onFinished
+        let goal = flow.goalText.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        _model = State(initialValue: plan?.makeJourney(
+            goal: goal, suggestionID: flow.selectedSuggestionId, profile: flow.profile))
+    }
+
+    var body: some View {
+        if let model {
+            PlanJourneyView(model: model, storageKey: "plan.journey.welcome", onLeave: nil, onFinished: onFinished)
+        } else {
+            LegacyFirstAction(flow: flow)
+        }
+    }
+}
+
+/// The previous third screen: one small first action from a closed list. Kept as the fallback.
+private struct LegacyFirstAction: View {
     let flow: OnboardingFlow
 
     var body: some View {

@@ -39,6 +39,11 @@ public final class TaskItem {
     public var roomRaw: String?
     /// Manual position inside the quadrant. Nil = not moved by hand (order of creation).
     public var manualOrder: Int?
+    // Plan fields (PlanCore). Optional so existing stores migrate without any change (lightweight migration).
+    /// Plan this task was created by (nil = an ordinary task). Lets "Delete this plan" find it again.
+    public var planID: UUID?
+    /// Stable key of the plan occurrence this task stands for (nil = not from a plan).
+    public var planOccurrenceKey: String?
     /// Order is not guaranteed by SwiftData: use `orderedSteps`.
     @Relationship(deleteRule: .cascade, inverse: \TaskStep.task)
     public var steps: [TaskStep] = []
@@ -95,6 +100,8 @@ public final class TaskItem {
         self.quadrantRaw = nil
         self.roomRaw = nil
         self.manualOrder = nil
+        self.planID = nil
+        self.planOccurrenceKey = nil
     }
 }
 

@@ -14,7 +14,8 @@ let package = Package(
         .library(name: "PrioritizationCore", targets: ["PrioritizationCore"]),
         .library(name: "ShoppingCore", targets: ["ShoppingCore"]),
         .library(name: "TriageCore", targets: ["TriageCore"]),
-        .library(name: "OnboardingCore", targets: ["OnboardingCore"])
+        .library(name: "OnboardingCore", targets: ["OnboardingCore"]),
+        .library(name: "PlanCore", targets: ["PlanCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -38,6 +39,16 @@ let package = Package(
         .testTarget(name: "TriageCoreTests", dependencies: ["TriageCore", "CaptureCore", "TaskCore", "ShoppingCore"]),
         // OnboardingCore: short welcome (goal suggestions, first action). Uses ProfileCore (name, birth date, resume) and TaskCore (first task).
         .target(name: "OnboardingCore", dependencies: ["ProfileCore", "TaskCore"]),
-        .testTarget(name: "OnboardingCoreTests", dependencies: ["OnboardingCore", "ProfileCore", "TaskCore"])
+        .testTarget(name: "OnboardingCoreTests", dependencies: ["OnboardingCore", "ProfileCore", "TaskCore"]),
+        // PlanCore: from a goal to a planned program (proposals, questions, deterministic generation, safety rules).
+        // The question and proposal banks are embedded as the "Banks" resource folder: a copy of backend/banks made by
+        // ios/scripts/sync-banks.py (never edited by hand). Reuses PlannerCore (blocks, free slots) and TaskCore (tasks).
+        .target(
+            name: "PlanCore",
+            dependencies: ["TaskCore", "PlannerCore", "ProfileCore", "OnboardingCore"],
+            resources: [.copy("Banks")]),
+        .testTarget(
+            name: "PlanCoreTests",
+            dependencies: ["PlanCore", "TaskCore", "PlannerCore", "ProfileCore", "OnboardingCore"])
     ]
 )

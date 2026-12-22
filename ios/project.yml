@@ -39,6 +39,8 @@ targets:
         product: TriageCore
       - package: Core
         product: OnboardingCore
+      - package: Core
+        product: PlanCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

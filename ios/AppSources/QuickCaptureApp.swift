@@ -6,6 +6,7 @@ import TaskCore
 import PlannerCore
 import ShoppingCore
 import PrioritizationCore
+import PlanCore
 
 @main
 struct QuickCaptureApp: App {
@@ -46,7 +47,7 @@ struct AppStorage {
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
-        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self)
+        let container = try ModelContainer(for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self, PlanRecord.self)
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
@@ -56,11 +57,18 @@ struct AppStorage {
         let profileStore = ProfileStore(context: container.mainContext)
         let profileSession = try ProfileSession(store: profileStore)
         let shoppingStore = ShoppingStore(context: container.mainContext)
+        // The plan journey needs the banks. If they cannot be read, the app keeps working without it.
+        let planServices = (try? BankLoader.loadBundled()).map { bank in
+            PlanServices(
+                planStore: PlanStore(context: container.mainContext, taskStore: taskStore),
+                bank: bank, selector: LocalPlanSelector())
+        }
         let organizer = OrganizerServices(
             noteStore: store, taskStore: taskStore, shoppingStore: shoppingStore,
             noteModel: model, todayModel: todayModel,
             domainModel: DomainListViewModel(store: taskStore),
-            shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore))
+            shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore),
+            plan: planServices)
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
             plannerModel: plannerModel, profileSession: profileSession, organizer: organizer)
@@ -93,9 +101,11 @@ struct RootView: View {
                 WelcomeView(
                     profile: profileSession.profile,
                     profileStore: profileSession.store,
-                    taskStore: organizer.taskStore
+                    taskStore: organizer.taskStore,
+                    plan: organizer.plan
                 ) { task, startTimer in
                     todayModel.reload()
+                    plannerModel.reload()
                     if startTimer, let task { timerTask = task }
                 }
                 .id(profileSession.profile.id)
@@ -117,7 +127,10 @@ struct RootView: View {
                 greetingName: profileSession.profile.displayName,
                 baseRange: plannerRange)
                 .tabItem { Label("tab.planner", systemImage: "calendar") }
-            OrganizeHomeView(services: organizer)
+            OrganizeHomeView(services: organizer, profile: profileSession.profile) {
+                todayModel.reload()
+                plannerModel.reload()
+            }
                 .tabItem { Label("tab.organize", systemImage: "square.grid.2x2") }
             NoteListView(model: model, profileSession: profileSession)
                 .tabItem { Label("tab.toSort", systemImage: "tray") }

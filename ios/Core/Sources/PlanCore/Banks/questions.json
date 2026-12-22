@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "questions": [
+    {
+      "id": "q.start_date", "type": "date", "default_rule": "next_monday", "ai_default_allowed": false,
+      "label": { "fr": "À partir de quand veux-tu commencer ?", "en": "When do you want to start?" },
+      "reason": { "fr": "Pour placer la première séance dans ton planning.", "en": "To place the first session in your schedule." }
+    },
+    {
+      "id": "q.target_date", "type": "date", "default_rule": "none", "ai_default_allowed": false,
+      "label": { "fr": "As-tu une date d'objectif (facultatif) ?", "en": "Do you have a target date (optional)?" },
+      "reason": { "fr": "Pour répartir la charge jusqu'à cette date.", "en": "To spread the workload up to that date." }
+    },
+    {
+      "id": "q.level", "type": "number", "min": 1, "max": 5, "step": 1, "unit": "scale", "default": 2, "ai_default_allowed": false,
+      "scale_labels": [
+        { "fr": "Débutant", "en": "Beginner" },
+        { "fr": "Je m'y remets", "en": "Getting back into it" },
+        { "fr": "Régulier", "en": "Regular" },
+        { "fr": "Confirmé", "en": "Experienced" },
+        { "fr": "Très expérimenté", "en": "Very experienced" }
+      ],
+      "label": { "fr": "Sur 5, comment estimes-tu ton niveau actuel ?", "en": "On a scale of 1 to 5, how would you rate your current level?" },
+      "reason": { "fr": "Pour démarrer à un rythme qui te convient.", "en": "To start at a pace that suits you." }
+    },
+    {
+      "id": "q.sessions_per_week", "type": "number", "min": 1, "max": 6, "step": 1, "unit": "count", "default": 3, "ai_default_allowed": true,
+      "label": { "fr": "Combien de séances par semaine ?", "en": "How many sessions per week?" },
+      "reason": { "fr": "Pour répartir la charge sur tes semaines.", "en": "To spread the load across your weeks." }
+    },
+    {
+      "id": "q.days", "type": "multi_choice", "ai_default_allowed": true, "default": ["tue", "thu", "sat"],
+      "options": [
+        { "id": "mon", "label": { "fr": "Lundi", "en": "Monday" } },
+        { "id": "tue", "label": { "fr": "Mardi", "en": "Tuesday" } },
+        { "id": "wed", "label": { "fr": "Mercredi", "en": "Wednesday" } },
+        { "id": "thu", "label": { "fr": "Jeudi", "en": "Thursday" } },
+        { "id": "fri", "label": { "fr": "Vendredi", "en": "Friday" } },
+        { "id": "sat", "label": { "fr": "Samedi", "en": "Saturday" } },
+        { "id": "sun", "label": { "fr": "Dimanche", "en": "Sunday" } }
+      ],
+      "label": { "fr": "Quels jours te conviennent ?", "en": "Which days work for you?" },
+      "reason": { "fr": "Pour placer les séances aux bons jours.", "en": "To place sessions on the right days." }
+    },
+    {
+      "id": "q.session_minutes", "type": "number", "min": 15, "max": 120, "step": 5, "unit": "minutes", "default": 45, "ai_default_allowed": true,
+      "label": { "fr": "Combien de temps par séance ?", "en": "How long per session?" },
+      "reason": { "fr": "Pour que chaque séance rentre dans ta journée.", "en": "So each session fits into your day." }
+    },
+    {
+      "id": "q.time_of_day", "type": "choice", "default": "flexible", "ai_default_allowed": true,
+      "options": [
+        { "id": "morning", "label": { "fr": "Matin", "en": "Morning" } },
+        { "id": "afternoon", "label": { "fr": "Après-midi", "en": "Afternoon" } },
+        { "id": "evening", "label": { "fr": "Soir", "en": "Evening" } },
+        { "id": "flexible", "label": { "fr": "Peu importe", "en": "Any time" } }
+      ],
+      "label": { "fr": "À quel moment de la journée ?", "en": "At what time of day?" },
+      "reason": { "fr": "Pour choisir des créneaux libres à ce moment.", "en": "To pick free slots at that time." }
+    },
+    {
+      "id": "q.session_types", "type": "multi_choice", "ai_default_allowed": true, "default": ["endurance", "long_session"],
+      "options": [
+        { "id": "endurance", "label": { "fr": "Endurance", "en": "Endurance" } },
+        { "id": "intervals", "label": { "fr": "Fractionné", "en": "Intervals" } },
+        { "id": "long_session", "label": { "fr": "Sortie longue", "en": "Long session" } },
+        { "id": "strength", "label": { "fr": "Renforcement", "en": "Strength" } },
+        { "id": "active_rest", "label": { "fr": "Repos actif", "en": "Active rest" } }
+      ],
+      "label": { "fr": "Quels types de séances veux-tu inclure ?", "en": "Which session types do you want to include?" },
+      "reason": { "fr": "Pour composer un programme varié.", "en": "To build a varied program." }
+    },
+    {
+      "id": "q.rest_days_per_week", "type": "number", "min": 1, "max": 3, "step": 1, "unit": "count", "default": 1, "ai_default_allowed": true,
+      "label": { "fr": "Combien de jours de repos par semaine ?", "en": "How many rest days per week?" },
+      "reason": { "fr": "Pour garder des jours sans séance dans ton planning.", "en": "To keep days without sessions in your schedule." }
+    },
+    {
+      "id": "q.equipment", "type": "multi_choice", "ai_default_allowed": false, "default": [],
+      "options": [
+        { "id": "shoes", "label": { "fr": "Chaussures", "en": "Shoes" } },
+        { "id": "clothing", "label": { "fr": "Tenue adaptée", "en": "Suitable clothing" } },
+        { "id": "watch_or_app", "label": { "fr": "Montre ou application de suivi", "en": "Watch or tracking app" } },
+        { "id": "bag", "label": { "fr": "Sac", "en": "Bag" } },
+        { "id": "bottle", "label": { "fr": "Gourde", "en": "Water bottle" } }
+      ],
+      "label": { "fr": "Quel matériel reste à préparer ?", "en": "What equipment is left to prepare?" },
+      "reason": { "fr": "Pour ajouter les achats ou préparatifs à ta liste.", "en": "To add purchases or preparation to your list." }
+    },
+    {
+      "id": "q.injuries_to_avoid", "type": "multi_choice", "ai_default_allowed": false, "default": [],
+      "options": [
+        { "id": "knee", "label": { "fr": "Genou", "en": "Knee" } },
+        { "id": "ankle", "label": { "fr": "Cheville", "en": "Ankle" } },
+        { "id": "hip", "label": { "fr": "Hanche", "en": "Hip" } },
+        { "id": "back", "label": { "fr": "Dos", "en": "Back" } },
+        { "id": "shoulder", "label": { "fr": "Épaule", "en": "Shoulder" } }
+      ],
+      "label": { "fr": "Y a-t-il une zone à ménager (facultatif) ?", "en": "Is there an area to go easy on (optional)?" },
+      "reason": { "fr": "Pour éviter les séances qui la sollicitent. Ce n'est pas un avis médical.", "en": "To avoid sessions that strain it. This is not medical advice." }
+    },
+    {
+      "id": "q.registration_status", "type": "choice", "default": "not_yet", "ai_default_allowed": true,
+      "options": [
+        { "id": "not_yet", "label": { "fr": "Pas encore", "en": "Not yet" } },
+        { "id": "done", "label": { "fr": "C'est fait", "en": "Done" } },
+        { "id": "unsure", "label": { "fr": "Je ne sais pas encore", "en": "Not sure yet" } }
+      ],
+      "label": { "fr": "Où en est ton inscription ?", "en": "Where are you with the registration?" },
+      "reason": { "fr": "Pour ajouter ou non une tâche d'inscription.", "en": "To add a registration task or not." }
+    },
+    {
+      "id": "q.shopping_day", "type": "choice", "default": "sat", "ai_default_allowed": true,
+      "options": [
+        { "id": "mon", "label": { "fr": "Lundi", "en": "Monday" } },
+        { "id": "wed", "label": { "fr": "Mercredi", "en": "Wednesday" } },
+        { "id": "fri", "label": { "fr": "Vendredi", "en": "Friday" } },
+        { "id": "sat", "label": { "fr": "Samedi", "en": "Saturday" } },
+        { "id": "sun", "label": { "fr": "Dimanche", "en": "Sunday" } }
+      ],
+      "label": { "fr": "Quel jour fais-tu les courses ?", "en": "Which day do you shop?" },
+      "reason": { "fr": "Pour placer la liste de courses la veille ou le jour même.", "en": "To place the shopping list the day before or the same day." }
+    },
+    {
+      "id": "q.meals_prepped", "type": "number", "min": 0, "max": 10, "step": 1, "unit": "count", "default": 3, "ai_default_allowed": true,
+      "label": { "fr": "Combien de repas veux-tu préparer à l'avance par semaine ?", "en": "How many meals do you want to prepare ahead each week?" },
+      "reason": { "fr": "Pour prévoir le temps de préparation.", "en": "To plan preparation time." }
+    },
+    {
+      "id": "q.diet_constraints", "type": "multi_choice", "ai_default_allowed": false, "default": [],
+      "options": [
+        { "id": "vegetarian", "label": { "fr": "Végétarien", "en": "Vegetarian" } },
+        { "id": "vegan", "label": { "fr": "Végétalien", "en": "Vegan" } },
+        { "id": "no_gluten", "label": { "fr": "Sans gluten", "en": "Gluten-free" } },
+        { "id": "no_lactose", "label": { "fr": "Sans lactose", "en": "Lactose-free" } },
+        { "id": "no_pork", "label": { "fr": "Sans porc", "en": "No pork" } }
+      ],
+      "label": { "fr": "Des contraintes alimentaires (facultatif) ?", "en": "Any dietary constraints (optional)?" },
+      "reason": { "fr": "Pour filtrer les idées de repas.", "en": "To filter meal ideas." }
+    },
+    {
+      "id": "q.weekly_review_day", "type": "choice", "default": "sun", "ai_default_allowed": true,
+      "options": [
+        { "id": "fri", "label": { "fr": "Vendredi", "en": "Friday" } },
+        { "id": "sat", "label": { "fr": "Samedi", "en": "Saturday" } },
+        { "id": "sun", "label": { "fr": "Dimanche", "en": "Sunday" } },
+        { "id": "mon", "label": { "fr": "Lundi", "en": "Monday" } }
+      ],
+      "label": { "fr": "Quel jour faire un bilan de la semaine ?", "en": "Which day for a weekly review?" },
+      "reason": { "fr": "Pour placer un bilan court dans ta semaine.", "en": "To place a short review in your week." }
+    },
+    {
+      "id": "q.bedtime", "type": "time", "min": "20:00", "max": "23:59", "step_minutes": 15, "default": "22:30", "ai_default_allowed": true,
+      "label": { "fr": "À quelle heure aimerais-tu être au lit ?", "en": "What time would you like to be in bed?" },
+      "reason": { "fr": "Pour placer un rappel de fin de journée.", "en": "To place an end-of-day reminder." }
+    },
+    {
+      "id": "q.weekly_hours", "type": "number", "min": 1, "max": 40, "step": 1, "unit": "hours", "default": 6, "ai_default_allowed": true,
+      "label": { "fr": "Combien d'heures par semaine peux-tu y consacrer ?", "en": "How many hours per week can you devote to it?" },
+      "reason": { "fr": "Pour dimensionner le planning.", "en": "To size the schedule." }
+    },
+    {
+      "id": "q.subjects_count", "type": "number", "min": 1, "max": 8, "step": 1, "unit": "count", "default": 3, "ai_default_allowed": true,
+      "label": { "fr": "Combien de matières ou parties à couvrir ?", "en": "How many subjects or parts to cover?" },
+      "reason": { "fr": "Pour répartir les séances entre elles.", "en": "To share sessions among them." }
+    },
+    {
+      "id": "q.study_methods", "type": "multi_choice", "ai_default_allowed": true, "default": ["reading", "exercises"],
+      "options": [
+        { "id": "reading", "label": { "fr": "Relecture", "en": "Reading" } },
+        { "id": "flashcards", "label": { "fr": "Fiches", "en": "Flashcards" } },
+        { "id": "exercises", "label": { "fr": "Exercices", "en": "Exercises" } },
+        { "id": "mock_exam", "label": { "fr": "Examens blancs", "en": "Mock exams" } },
+        { "id": "group", "label": { "fr": "Travail à plusieurs", "en": "Group work" } }
+      ],
+      "label": { "fr": "Quelles méthodes de révision préfères-tu ?", "en": "Which study methods do you prefer?" },
+      "reason": { "fr": "Pour varier le contenu des séances.", "en": "To vary session content." }
+    },
+    {
+      "id": "q.blocker", "type": "choice", "default": "starting", "ai_default_allowed": false,
+      "options": [
+        { "id": "starting", "label": { "fr": "Démarrer", "en": "Getting started" } },
+        { "id": "distractions", "label": { "fr": "Les distractions", "en": "Distractions" } },
+        { "id": "motivation", "label": { "fr": "La motivation", "en": "Motivation" } },
+        { "id": "fatigue", "label": { "fr": "La fatigue", "en": "Tiredness" } }
+      ],
+      "label": { "fr": "Qu'est-ce qui coince le plus ?", "en": "What gets in the way the most?" },
+      "reason": { "fr": "Pour choisir des séances plus courtes ou plus faciles à lancer.", "en": "To pick shorter or easier-to-start sessions." }
+    },
+    {
+      "id": "q.break_style", "type": "choice", "default": "short", "ai_default_allowed": true,
+      "options": [
+        { "id": "none", "label": { "fr": "Sans pause", "en": "No breaks" } },
+        { "id": "short", "label": { "fr": "Pauses courtes", "en": "Short breaks" } },
+        { "id": "long", "label": { "fr": "Pauses plus longues", "en": "Longer breaks" } }
+      ],
+      "label": { "fr": "Veux-tu des pauses pendant les séances ?", "en": "Do you want breaks during sessions?" },
+      "reason": { "fr": "Pour découper les séances.", "en": "To split up sessions." }
+    },
+    {
+      "id": "q.wake_time", "type": "time", "min": "04:30", "max": "10:00", "step_minutes": 15, "default": "07:00", "ai_default_allowed": true,
+      "label": { "fr": "À quelle heure veux-tu te lever ?", "en": "What time do you want to get up?" },
+      "reason": { "fr": "Pour caler le début de la routine.", "en": "To set the start of the routine." }
+    },
+    {
+      "id": "q.routine_minutes", "type": "number", "min": 10, "max": 120, "step": 5, "unit": "minutes", "default": 45, "ai_default_allowed": true,
+      "label": { "fr": "De combien de temps disposes-tu le matin ?", "en": "How much time do you have in the morning?" },
+      "reason": { "fr": "Pour dimensionner la routine.", "en": "To size the routine." }
+    },
+    {
+      "id": "q.routine_steps", "type": "multi_choice", "ai_default_allowed": true, "default": ["water", "dress"],
+      "options": [
+        { "id": "water", "label": { "fr": "Boire un verre d'eau", "en": "Drink a glass of water" } },
+        { "id": "stretch", "label": { "fr": "S'étirer", "en": "Stretch" } },
+        { "id": "shower", "label": { "fr": "Se doucher", "en": "Shower" } },
+        { "id": "breakfast", "label": { "fr": "Petit-déjeuner", "en": "Breakfast" } },
+        { "id": "dress", "label": { "fr": "S'habiller", "en": "Get dressed" } },
+        { "id": "plan_day", "label": { "fr": "Regarder ma journée", "en": "Look at my day" } },
+        { "id": "read", "label": { "fr": "Lire", "en": "Read" } }
+      ],
+      "label": { "fr": "Quels gestes veux-tu dans ta routine ?", "en": "Which steps do you want in your routine?" },
+      "reason": { "fr": "Pour composer la routine à ta façon.", "en": "To build the routine your way." }
+    },
+    {
+      "id": "q.time_sink", "type": "choice", "default": "phone", "ai_default_allowed": false,
+      "options": [
+        { "id": "phone", "label": { "fr": "Le téléphone", "en": "The phone" } },
+        { "id": "hesitating", "label": { "fr": "Hésiter sur quoi faire", "en": "Not knowing what to do" } },
+        { "id": "searching", "label": { "fr": "Chercher mes affaires", "en": "Looking for my things" } },
+        { "id": "other", "label": { "fr": "Autre chose", "en": "Something else" } }
+      ],
+      "label": { "fr": "Qu'est-ce qui te fait perdre du temps le matin ?", "en": "What costs you time in the morning?" },
+      "reason": { "fr": "Pour proposer une préparation adaptée.", "en": "To suggest suitable preparation." }
+    },
+    {
+      "id": "q.evening_prep", "type": "choice", "default": "yes", "ai_default_allowed": true,
+      "options": [
+        { "id": "yes", "label": { "fr": "Oui", "en": "Yes" } },
+        { "id": "no", "label": { "fr": "Non", "en": "No" } }
+      ],
+      "label": { "fr": "Veux-tu préparer le matin la veille au soir ?", "en": "Do you want to prepare the morning the evening before?" },
+      "reason": { "fr": "Pour ajouter une courte tâche le soir.", "en": "To add a short evening task." }
+    },
+    {
+      "id": "q.rooms", "type": "multi_choice", "ai_default_allowed": true, "default": ["kitchen", "bathroom"],
+      "options": [
+        { "id": "kitchen", "label": { "fr": "Cuisine", "en": "Kitchen" } },
+        { "id": "bathroom", "label": { "fr": "Salle de bain", "en": "Bathroom" } },
+        { "id": "bedroom", "label": { "fr": "Chambre", "en": "Bedroom" } },
+        { "id": "living_room", "label": { "fr": "Salon", "en": "Living room" } },
+        { "id": "entrance", "label": { "fr": "Entrée", "en": "Entrance" } },
+        { "id": "storage", "label": { "fr": "Placards et rangements", "en": "Cupboards and storage" } },
+        { "id": "garage", "label": { "fr": "Garage ou cave", "en": "Garage or cellar" } }
+      ],
+      "label": { "fr": "Quelles pièces veux-tu traiter ?", "en": "Which rooms do you want to tackle?" },
+      "reason": { "fr": "Pour créer une séance par pièce.", "en": "To create one session per room." }
+    },
+    {
+      "id": "q.clean_rhythm", "type": "choice", "default": "weekly", "ai_default_allowed": true,
+      "options": [
+        { "id": "daily_short", "label": { "fr": "Un peu chaque jour", "en": "A little every day" } },
+        { "id": "weekly", "label": { "fr": "Une fois par semaine", "en": "Once a week" } },
+        { "id": "one_off", "label": { "fr": "Une seule fois", "en": "Just once" } }
+      ],
+      "label": { "fr": "À quel rythme ?", "en": "At what rhythm?" },
+      "reason": { "fr": "Pour décider si les séances se répètent.", "en": "To decide whether sessions repeat." }
+    },
+    {
+      "id": "q.sort_method", "type": "choice", "default": "keep_donate_discard", "ai_default_allowed": true,
+      "options": [
+        { "id": "keep_donate_discard", "label": { "fr": "Garder, donner, jeter", "en": "Keep, donate, discard" } },
+        { "id": "by_category", "label": { "fr": "Par catégorie d'objets", "en": "By category of items" } }
+      ],
+      "label": { "fr": "Comment veux-tu trier ?", "en": "How do you want to sort?" },
+      "reason": { "fr": "Pour structurer les séances de tri.", "en": "To structure sorting sessions." }
+    },
+    {
+      "id": "q.household_help", "type": "choice", "default": "alone", "ai_default_allowed": false,
+      "options": [
+        { "id": "alone", "label": { "fr": "Seul(e)", "en": "On my own" } },
+        { "id": "shared", "label": { "fr": "À plusieurs à la maison", "en": "Shared with others at home" } }
+      ],
+      "label": { "fr": "Le ferez-vous seul(e) ou à plusieurs ?", "en": "Will you do it alone or with others?" },
+      "reason": { "fr": "Pour proposer ou non de répartir les tâches.", "en": "To offer sharing tasks or not." }
+    }
+  ]
+}
