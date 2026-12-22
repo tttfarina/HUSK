@@ -41,6 +41,8 @@ targets:
         product: OnboardingCore
       - package: Core
         product: PlanCore
+      - package: Core
+        product: CompletionCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.tttfarina.husk

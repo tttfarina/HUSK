@@ -15,13 +15,14 @@ struct FirstActionStep: View {
 
     @State private var model: PlanJourneyModel?
 
-    init(flow: OnboardingFlow, plan: PlanServices?, onFinished: @escaping (PlanOutcome) -> Void) {
+    /// `planFamilyID`: the plan family found while the goal was typed (completion), so the proposals open on it.
+    init(flow: OnboardingFlow, plan: PlanServices?, planFamilyID: String? = nil, onFinished: @escaping (PlanOutcome) -> Void) {
         self.flow = flow
         self.plan = plan
         self.onFinished = onFinished
         let goal = flow.goalText.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         _model = State(initialValue: plan?.makeJourney(
-            goal: goal, suggestionID: flow.selectedSuggestionId, profile: flow.profile))
+            goal: goal, suggestionID: flow.selectedSuggestionId, profile: flow.profile, familyID: planFamilyID))
     }
 
     var body: some View {

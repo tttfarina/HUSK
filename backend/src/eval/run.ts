@@ -10,6 +10,7 @@ import { analyzeGoal } from "../service/analyze.ts";
 import { CASES, type EvalCase } from "./cases.ts";
 import { formatTable, summarize, toRow, type ModelSummary, type Row } from "./metrics.ts";
 import { createMockCaller, MOCK_MODELS, MOCK_PRICES } from "./mock.ts";
+import { evaluateCompletionWithoutAi, formatCompletionEval } from "./completion.ts";
 import { costOf, fetchPublicPrices, loadPriceFile, type Price } from "./pricing.ts";
 
 const MAX_OUTPUT_TOKENS = 700;
@@ -185,6 +186,10 @@ async function main(): Promise<void> {
   log(`Verifications avant appel (texte vide, trop long, donnee personnelle) : ${result.prechecks.passed}/${result.prechecks.total} refusees comme attendu`);
   log(`Cout cumule : ${result.spentUsd.toFixed(5)} USD. Arret : ${result.stoppedBy === "done" ? "tous les cas executes" : result.stoppedBy === "limit" ? "limite d'appels atteinte" : "plafond de cout atteint"}.`);
 
+  const completionEval = await evaluateCompletionWithoutAi();
+  log("");
+  for (const line of formatCompletionEval(completionEval)) log(line);
+
   const dir = values.out ?? fileURLToPath(new URL("../../eval-results/", import.meta.url));
   mkdirSync(dir, { recursive: true });
   const file = join(dir, `${values.mock ? "mock" : "eval"}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
@@ -202,6 +207,7 @@ async function main(): Promise<void> {
         spentUsd: result.spentUsd,
         skippedModels: result.skippedModels,
         prechecks: result.prechecks,
+        completionWithoutAi: { ...completionEval, details: undefined },
         summaries: result.summaries,
         rows: result.rows,
       },

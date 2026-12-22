@@ -15,7 +15,8 @@ let package = Package(
         .library(name: "ShoppingCore", targets: ["ShoppingCore"]),
         .library(name: "TriageCore", targets: ["TriageCore"]),
         .library(name: "OnboardingCore", targets: ["OnboardingCore"]),
-        .library(name: "PlanCore", targets: ["PlanCore"])
+        .library(name: "PlanCore", targets: ["PlanCore"]),
+        .library(name: "CompletionCore", targets: ["CompletionCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -49,6 +50,19 @@ let package = Package(
             resources: [.copy("Banks")]),
         .testTarget(
             name: "PlanCoreTests",
-            dependencies: ["PlanCore", "TaskCore", "PlannerCore", "ProfileCore", "OnboardingCore"])
+            dependencies: ["PlanCore", "TaskCore", "PlannerCore", "ProfileCore", "OnboardingCore"]),
+        // CompletionCore: as-you-type completion of a sentence and closed refinement questions, from banks written
+        // in advance (no network, no AI). The banks are the "Banks" resource folder: a copy of backend/banks made by
+        // ios/scripts/sync-banks.py. Only OnboardingCore is used (language, Localized). The tests also use PlanCore
+        // to check that the links to plan proposals exist, and replay the shared cases of backend/test/fixtures
+        // (copied into "Fixtures" by the same script).
+        .target(
+            name: "CompletionCore",
+            dependencies: ["OnboardingCore"],
+            resources: [.copy("Banks")]),
+        .testTarget(
+            name: "CompletionCoreTests",
+            dependencies: ["CompletionCore", "OnboardingCore", "PlanCore"],
+            resources: [.copy("Fixtures")])
     ]
 )

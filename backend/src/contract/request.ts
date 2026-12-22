@@ -26,6 +26,8 @@ export const profileSummarySchema = z.strictObject({
     .optional(),
 });
 
+export type ProfileSummary = z.infer<typeof profileSummarySchema>;
+
 // Garde-fou de vie privee : le but ne doit contenir ni adresse e-mail ni longue suite de chiffres.
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const LONG_DIGITS = /\d[\d\s.-]{7,}\d/;

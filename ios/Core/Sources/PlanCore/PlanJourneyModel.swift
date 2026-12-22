@@ -78,6 +78,9 @@ public final class PlanJourneyModel {
     public let bank: Bank
     public let language: OnboardingLanguage
     public let goalSuggestionID: String?
+    /// A plan family already found before the journey (for example by the completion of the goal sentence).
+    /// Used when the proposals are first loaded; ignored if it is not in the bank. The person can still change domain.
+    public let preferredFamilyID: String?
 
     @ObservationIgnored private let selector: any PlanSelector
     @ObservationIgnored private let store: PlanStore
@@ -92,6 +95,7 @@ public final class PlanJourneyModel {
         store: PlanStore,
         goalText: String,
         goalSuggestionID: String? = nil,
+        preferredFamilyID: String? = nil,
         profileFacts: [String: AnswerValue] = [:],
         language: OnboardingLanguage
     ) {
@@ -101,6 +105,7 @@ public final class PlanJourneyModel {
         self.goalText = goalText
         self.goalSuggestionID = goalSuggestionID
         self.language = language
+        self.preferredFamilyID = preferredFamilyID
         var known: [String: AnswerValue] = [:]
         for (id, value) in profileFacts {
             if let question = bank.question(id), let valid = question.normalized(value) { known[id] = valid }
@@ -140,7 +145,9 @@ public final class PlanJourneyModel {
     public func loadProposals(forcedFamilyID: String? = nil) async {
         isLoading = true
         let selection = await selector.selectProposals(
-            ProposalRequest(goalText: goalText, goalSuggestionID: goalSuggestionID, forcedFamilyID: forcedFamilyID),
+            ProposalRequest(
+                goalText: goalText, goalSuggestionID: goalSuggestionID,
+                forcedFamilyID: forcedFamilyID ?? preferredFamilyID),
             bank: bank)
         familyID = selection.familyID
         let family = selection.familyID.flatMap(bank.family)

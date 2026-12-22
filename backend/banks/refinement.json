@@ -1,0 +1,103 @@
+{
+ "schema_version": 1,
+ "bank_version": 1,
+ "unknown_label": {"fr":"Je ne sais pas","en":"I don't know"},
+ "entry_points": [
+  {"id":"e.better","phrases":{"fr":["mieux","mieux vivre","m'améliorer","devenir meilleur","une meilleure version de moi"],"en":["better","be better","do better","improve","improve myself","feel better"]},"node":"r.domain"},
+  {"id":"e.change","phrases":{"fr":["changer","changement","tout changer","changer de vie","nouveau départ","du nouveau"],"en":["change","change my life","something new","fresh start","new start"]},"node":"r.domain"},
+  {"id":"e.overwhelmed","phrases":{"fr":["trop de choses","trop de trucs","débordé","débordée","submergé","surchargé","je n'y arrive plus","ras le bol","tout à la fois"],"en":["overwhelmed","too much","too many things","swamped","drowning in tasks"]},"node":"r.overwhelmed"},
+  {"id":"e.lost","phrases":{"fr":["perdu","perdue","paumé","je ne sais pas","aucune idée","pas d'idée","je ne sais pas par où commencer"],"en":["lost","no idea","i don't know","not sure","confused"]},"node":"r.domain"},
+  {"id":"e.organize","phrases":{"fr":["organiser","organisation","mieux m'organiser","être organisé"],"en":["organize","organise","organization","get organized"]},"node":"r.organize"},
+  {"id":"e.project","phrases":{"fr":["projet","nouveau projet"],"en":["project","new project"]},"node":"r.project"},
+  {"id":"e.goal","phrases":{"fr":["objectif","but","atteindre un objectif","ambition","rêve","défi"],"en":["goal","objective","target","dream","challenge"]},"node":"r.domain"},
+  {"id":"e.start","phrases":{"fr":["commencer","démarrer","me lancer","reprendre","me remettre","me mettre"],"en":["start","begin","get started","restart","getting started"]},"node":"r.start"},
+  {"id":"e.advance","phrases":{"fr":["avancer","progresser","avancer dans la vie"],"en":["progress","move forward","get ahead"]},"node":"r.domain"},
+  {"id":"e.life","phrases":{"fr":["ma vie","vie","mon quotidien","mes journées"],"en":["life","my days","daily life"]},"node":"r.domain"},
+  {"id":"e.time","phrases":{"fr":["le temps","gagner du temps","plus de temps","manque de temps"],"en":["time","save time","more time","no time","lack of time"]},"node":"r.organize"},
+  {"id":"e.motivation","phrases":{"fr":["motivation","démotivé","démotivée","pas motivé","flemme","procrastiner","procrastination","paresse"],"en":["unmotivated","procrastinate","procrastination","lazy"]},"node":"r.start"}
+ ],
+ "nodes": [
+  {"id":"r.domain","question":{"fr":"Dans quel domaine ?","en":"Which area?"},"answers":[
+   {"id":"work","label":{"fr":"Travail","en":"Work"},"prior":70,"affinity":{"situation":["work","job_seeking"],"time_bucket":["morning","afternoon"]},"next":"r.work"},
+   {"id":"study","label":{"fr":"Études","en":"Studies"},"prior":60,"affinity":{"situation":["studies"]},"next":"r.study"},
+   {"id":"home","label":{"fr":"Maison et famille","en":"Home and family"},"prior":55,"affinity":{"situation":["home","retired"],"time_bucket":["evening"]},"next":"r.home"},
+   {"id":"health","label":{"fr":"Santé et énergie","en":"Health and energy"},"prior":50,"affinity":{"difficulties":["managing_energy"],"time_bucket":["night"]},"next":"r.health"},
+   {"id":"other","label":{"fr":"Autre chose","en":"Something else"},"prior":40,"next":"r.other"}
+  ]},
+  {"id":"r.work","question":{"fr":"Qu'est-ce qui te pèse le plus ?","en":"What weighs on you the most?"},"answers":[
+   {"id":"too_much","label":{"fr":"Trop de choses à la fois","en":"Too many things at once"},"prior":70,"affinity":{"difficulties":["feeling_overwhelmed","remembering_everything"]},"next":"r.work_how"},
+   {"id":"hard_start","label":{"fr":"Du mal à me lancer","en":"Trouble getting started"},"prior":55,"affinity":{"difficulties":["starting_tasks"]},"leaf":{"family":"work","subtheme":"focus"}},
+   {"id":"stress","label":{"fr":"Le stress et la fatigue","en":"Stress and tiredness"},"prior":50,"affinity":{"difficulties":["managing_energy"]},"leaf":{"family":"work","subtheme":"wellbeing"}},
+   {"id":"stuck_project","label":{"fr":"Un projet qui traîne","en":"A project that drags on"},"prior":45,"leaf":{"family":"work","subtheme":"projects"}},
+   {"id":"job_search","label":{"fr":"Je cherche un travail","en":"I am looking for a job"},"prior":30,"affinity":{"situation":["job_seeking"]},"leaf":{"family":"work","subtheme":"career"}}
+  ]},
+  {"id":"r.work_how","question":{"fr":"Plutôt…","en":"Rather…"},"answers":[
+   {"id":"plan","label":{"fr":"Planifier","en":"Plan"},"prior":70,"affinity":{"difficulties":["remembering_everything","keeping_routine"]},"leaf":{"family":"work","subtheme":"organization"}},
+   {"id":"start","label":{"fr":"Commencer","en":"Get started"},"prior":55,"affinity":{"difficulties":["starting_tasks"]},"leaf":{"family":"work","subtheme":"focus"}},
+   {"id":"lighten","label":{"fr":"Alléger","en":"Lighten the load"},"prior":50,"affinity":{"difficulties":["feeling_overwhelmed"]},"leaf":{"family":"work","subtheme":"meetings"}},
+   {"id":"recover","label":{"fr":"Récupérer","en":"Recover"},"prior":40,"affinity":{"difficulties":["managing_energy"]},"leaf":{"family":"work","subtheme":"wellbeing"}}
+  ]},
+  {"id":"r.study","question":{"fr":"Qu'est-ce qui te préoccupe ?","en":"What is on your mind?"},"answers":[
+   {"id":"revise","label":{"fr":"Réviser régulièrement","en":"Revising regularly"},"prior":70,"affinity":{"difficulties":["keeping_routine"]},"leaf":{"family":"studies","subtheme":"revision"}},
+   {"id":"exam","label":{"fr":"Un examen approche","en":"An exam is coming"},"prior":60,"leaf":{"family":"studies","subtheme":"exam_prep"}},
+   {"id":"homework","label":{"fr":"Des devoirs à rendre","en":"Assignments to hand in"},"prior":50,"leaf":{"family":"studies","subtheme":"assignments"}},
+   {"id":"motivation","label":{"fr":"Garder la motivation","en":"Staying motivated"},"prior":45,"affinity":{"difficulties":["starting_tasks"]},"leaf":{"family":"studies","subtheme":"focus_motivation"}},
+   {"id":"admin","label":{"fr":"Les démarches","en":"Paperwork"},"prior":30,"leaf":{"family":"studies","subtheme":"school_admin"}}
+  ]},
+  {"id":"r.home","question":{"fr":"Qu'est-ce qui te pèse le plus ?","en":"What weighs on you the most?"},"answers":[
+   {"id":"clean","label":{"fr":"Ménage et rangement","en":"Cleaning and tidying"},"prior":70,"affinity":{"difficulties":["keeping_routine"]},"leaf":{"family":"home","subtheme":"cleaning_routine"}},
+   {"id":"stuff","label":{"fr":"Trop d'affaires","en":"Too much stuff"},"prior":55,"affinity":{"difficulties":["feeling_overwhelmed"]},"leaf":{"family":"home","subtheme":"decluttering"}},
+   {"id":"kids","label":{"fr":"Les enfants","en":"The kids"},"prior":45,"affinity":{"has_children":true},"leaf":{"family":"family","subtheme":"daily_with_kids"}},
+   {"id":"meals","label":{"fr":"Les repas et les courses","en":"Meals and groceries"},"prior":45,"leaf":{"family":"shopping","subtheme":"meal_planning"}},
+   {"id":"sharing","label":{"fr":"Partager les tâches","en":"Sharing the tasks"},"prior":40,"leaf":{"family":"home","subtheme":"sharing_tasks"}}
+  ]},
+  {"id":"r.health","question":{"fr":"Qu'est-ce qui compte le plus en ce moment ?","en":"What matters most right now?"},"answers":[
+   {"id":"energy","label":{"fr":"Mon énergie","en":"My energy"},"prior":70,"affinity":{"difficulties":["managing_energy"]},"leaf":{"family":"health","subtheme":"energy"}},
+   {"id":"stress","label":{"fr":"Me détendre","en":"Unwinding"},"prior":55,"affinity":{"difficulties":["feeling_overwhelmed"]},"leaf":{"family":"health","subtheme":"stress_calm"}},
+   {"id":"move","label":{"fr":"Bouger davantage","en":"Moving more"},"prior":45,"leaf":{"family":"sport_endurance","subtheme":"getting_started"}},
+   {"id":"sleep","label":{"fr":"Mon sommeil","en":"My sleep"},"prior":45,"affinity":{"time_bucket":["evening","night"]},"leaf":{"family":"sleep","subtheme":"bedtime_routine"}},
+   {"id":"care","label":{"fr":"Mes rendez-vous de santé","en":"My health appointments"},"prior":30,"leaf":{"family":"health","subtheme":"appointments"}}
+  ]},
+  {"id":"r.other","question":{"fr":"Plutôt…","en":"Rather…"},"answers":[
+   {"id":"money","label":{"fr":"Argent et papiers","en":"Money and paperwork"},"prior":60,"next":"r.money"},
+   {"id":"creative","label":{"fr":"Un projet créatif","en":"A creative project"},"prior":45,"leaf":{"family":"creative","subtheme":"start_project"}},
+   {"id":"learn","label":{"fr":"Apprendre quelque chose","en":"Learning something"},"prior":50,"leaf":{"family":"learning","subtheme":"new_skill"}},
+   {"id":"social","label":{"fr":"Voir mes proches","en":"Seeing loved ones"},"prior":45,"affinity":{"time_bucket":["evening"]},"leaf":{"family":"social","subtheme":"stay_in_touch"}},
+   {"id":"routine","label":{"fr":"Ma routine","en":"My routine"},"prior":55,"affinity":{"difficulties":["keeping_routine","time_perception"]},"leaf":{"family":"routine","subtheme":"habits"}}
+  ]},
+  {"id":"r.money","question":{"fr":"Quoi exactement ?","en":"What exactly?"},"answers":[
+   {"id":"papers","label":{"fr":"Mes papiers","en":"My papers"},"prior":60,"leaf":{"family":"finance_admin","subtheme":"paperwork"}},
+   {"id":"bills","label":{"fr":"Mes factures","en":"My bills"},"prior":50,"affinity":{"difficulties":["remembering_everything"]},"leaf":{"family":"finance_admin","subtheme":"bills_deadlines"}},
+   {"id":"budget","label":{"fr":"Mon budget","en":"My budget"},"prior":45,"leaf":{"family":"finance_admin","subtheme":"budget_habits"}},
+   {"id":"procedures","label":{"fr":"Une démarche","en":"An official procedure"},"prior":40,"leaf":{"family":"finance_admin","subtheme":"official_procedures"}}
+  ]},
+  {"id":"r.organize","question":{"fr":"Organiser quoi ?","en":"Organise what?"},"answers":[
+   {"id":"work","label":{"fr":"Mon travail","en":"My work"},"prior":65,"affinity":{"situation":["work"]},"leaf":{"family":"work","subtheme":"organization"}},
+   {"id":"study","label":{"fr":"Mes études","en":"My studies"},"prior":55,"affinity":{"situation":["studies"]},"leaf":{"family":"studies","subtheme":"revision"}},
+   {"id":"home","label":{"fr":"Ma maison","en":"My home"},"prior":50,"affinity":{"situation":["home"]},"leaf":{"family":"home","subtheme":"cleaning_routine"}},
+   {"id":"week","label":{"fr":"Ma semaine","en":"My week"},"prior":60,"affinity":{"difficulties":["keeping_routine","time_perception"]},"leaf":{"family":"routine","subtheme":"weekly_rhythm"}},
+   {"id":"papers","label":{"fr":"Mes papiers","en":"My papers"},"prior":40,"leaf":{"family":"finance_admin","subtheme":"paperwork"}}
+  ]},
+  {"id":"r.project","question":{"fr":"Quel genre de projet ?","en":"What kind of project?"},"answers":[
+   {"id":"work","label":{"fr":"Un projet professionnel","en":"A work project"},"prior":65,"affinity":{"situation":["work"]},"leaf":{"family":"work","subtheme":"projects"}},
+   {"id":"creative","label":{"fr":"Un projet créatif","en":"A creative project"},"prior":55,"leaf":{"family":"creative","subtheme":"start_project"}},
+   {"id":"home","label":{"fr":"Un projet pour la maison","en":"A project for the home"},"prior":50,"affinity":{"situation":["home"]},"leaf":{"family":"home","subtheme":"repairs_diy"}},
+   {"id":"study","label":{"fr":"Un projet d'études","en":"A study project"},"prior":45,"affinity":{"situation":["studies"]},"leaf":{"family":"studies","subtheme":"assignments"}},
+   {"id":"learn","label":{"fr":"Apprendre quelque chose","en":"Learning something"},"prior":40,"leaf":{"family":"learning","subtheme":"new_skill"}}
+  ]},
+  {"id":"r.overwhelmed","question":{"fr":"Qu'est-ce qui déborde ?","en":"What is overflowing?"},"answers":[
+   {"id":"work","label":{"fr":"Le travail ou les études","en":"Work or studies"},"prior":65,"affinity":{"situation":["work","studies"]},"next":"r.work_how"},
+   {"id":"home","label":{"fr":"La maison","en":"The home"},"prior":50,"affinity":{"situation":["home"]},"leaf":{"family":"home","subtheme":"cleaning_routine"}},
+   {"id":"agenda","label":{"fr":"Mon agenda","en":"My schedule"},"prior":55,"affinity":{"difficulties":["time_perception","remembering_everything"]},"leaf":{"family":"routine","subtheme":"weekly_rhythm"}},
+   {"id":"energy","label":{"fr":"Mon énergie","en":"My energy"},"prior":45,"affinity":{"difficulties":["managing_energy"]},"leaf":{"family":"health","subtheme":"energy"}},
+   {"id":"all","label":{"fr":"Un peu tout","en":"A bit of everything"},"prior":60,"affinity":{"difficulties":["feeling_overwhelmed"]},"leaf":{"family":"routine","subtheme":"time_management"}}
+  ]},
+  {"id":"r.start","question":{"fr":"Où est-ce que ça coince ?","en":"Where does it get stuck?"},"answers":[
+   {"id":"work","label":{"fr":"Au travail","en":"At work"},"prior":65,"affinity":{"situation":["work"]},"leaf":{"family":"work","subtheme":"focus"}},
+   {"id":"study","label":{"fr":"Pour mes études","en":"With my studies"},"prior":55,"affinity":{"situation":["studies"]},"leaf":{"family":"studies","subtheme":"focus_motivation"}},
+   {"id":"home","label":{"fr":"À la maison","en":"At home"},"prior":45,"affinity":{"situation":["home"]},"leaf":{"family":"home","subtheme":"cleaning_routine"}},
+   {"id":"move","label":{"fr":"Pour bouger","en":"Getting moving"},"prior":45,"leaf":{"family":"sport_endurance","subtheme":"getting_started"}},
+   {"id":"routine","label":{"fr":"Dans ma routine","en":"In my routine"},"prior":55,"affinity":{"difficulties":["keeping_routine"]},"leaf":{"family":"routine","subtheme":"habits"}}
+  ]}
+ ]
+}

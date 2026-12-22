@@ -54,6 +54,24 @@ final class PlanJourneyTests: XCTestCase {
         XCTAssertFalse(journey.showsHealthNotice)
     }
 
+    func testAPreferredFamilyOpensItsProposalsEvenWhenTheWordsDoNotSayIt() async throws {
+        let env = try makeEnv()
+        let journey = PlanJourneyModel(
+            bank: bank, selector: LocalPlanSelector(), store: env.planStore, goalText: "zzz qqq",
+            preferredFamilyID: "home_cleaning", language: .fr)
+        await journey.loadProposals()
+        XCTAssertEqual(journey.familyID, "home_cleaning")
+        XCTAssertFalse(journey.needsDomainChoice)
+        XCTAssertTrue((3...6).contains(journey.offered.count))
+
+        // A family that is not in the bank is ignored: the person is asked for a domain as before.
+        let other = PlanJourneyModel(
+            bank: bank, selector: LocalPlanSelector(), store: env.planStore, goalText: "zzz qqq",
+            preferredFamilyID: "no_such_family", language: .fr)
+        await other.loadProposals()
+        XCTAssertTrue(other.needsDomainChoice)
+    }
+
     func testAnUnknownGoalAsksForADomainThenOffersProposals() async throws {
         let journey = makeJourney(try makeEnv(), goal: "m'organiser au quotidien")
         await journey.loadProposals()

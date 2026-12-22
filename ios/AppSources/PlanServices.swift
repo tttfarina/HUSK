@@ -19,9 +19,11 @@ struct PlanServices {
     /// Local rules today. Later: `GuardedPlanSelector(primary: <AI selector>)`, same journey.
     let selector: any PlanSelector
 
-    func makeJourney(goal: String, suggestionID: String?, profile: Profile?) -> PlanJourneyModel {
+    /// `familyID`: the plan family already found while the goal was typed (completion), if any.
+    func makeJourney(goal: String, suggestionID: String?, profile: Profile?, familyID: String? = nil) -> PlanJourneyModel {
         PlanJourneyModel(
             bank: bank, selector: selector, store: planStore, goalText: goal, goalSuggestionID: suggestionID,
+            preferredFamilyID: familyID,
             profileFacts: profile.map(ProfileFacts.answers(from:)) ?? [:], language: AppLanguage.current)
     }
 }

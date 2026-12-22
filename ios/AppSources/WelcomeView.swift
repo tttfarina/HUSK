@@ -3,12 +3,15 @@ import ProfileCore
 import TaskCore
 import OnboardingCore
 import PlanCore
+import CompletionCore
 
 /// The short welcome shown on the first opening: introduction, goal, first action.
 /// Replaces the long questionnaire (which stays reachable as "My profile").
 struct WelcomeView: View {
     @State private var flow: OnboardingFlow
     @State private var saveFailed = false
+    /// Completion of the goal sentence (screen 2). Nil when the banks could not be read: the old list is shown instead.
+    @State private var assistant: CompletionAssistant?
     /// The plan journey of the third screen. Nil when the banks could not be read (old first action instead).
     private let plan: PlanServices?
     /// Called once the welcome is over, with the first-action task (if added) and whether to start its timer.
@@ -27,6 +30,7 @@ struct WelcomeView: View {
         let language = OnboardingLanguage(code: Bundle.main.preferredLocalizations.first)
         _flow = State(initialValue: OnboardingFlow(
             profile: profile, store: profileStore, taskStore: taskStore, language: language))
+        _assistant = State(initialValue: CompletionServices.makeAssistant(profile: profile))
         self.plan = plan
         self.onFinished = onFinished
     }
@@ -39,9 +43,11 @@ struct WelcomeView: View {
                 case .introduction:
                     IntroductionStep(profile: flow.profile, onSubmit: { run { try flow.advance() } })
                 case .goal:
-                    GoalStep(flow: flow)
+                    GoalStep(flow: flow, assistant: assistant)
                 case .firstAction:
-                    FirstActionStep(flow: flow, plan: plan) { outcome in finish(with: outcome) }
+                    FirstActionStep(flow: flow, plan: plan, planFamilyID: assistant?.planFamilyID) { outcome in
+                        finish(with: outcome)
+                    }
                 }
             }
             .id(flow.step)
@@ -130,7 +136,11 @@ struct WelcomeView: View {
     }
 
     private var continueButton: some View {
-        Button { run { try flow.advance() } } label: {
+        Button {
+            // While the closed questions are open, "Continue" is possible at any time: the best proposition so far is kept.
+            if flow.step == .goal, let text = assistant?.continueWithProvisional() { flow.updateGoalText(text) }
+            run { try flow.advance() }
+        } label: {
             Text("welcome.continue").frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -227,6 +237,8 @@ private struct IntroductionStep: View {
 
 private struct GoalStep: View {
     let flow: OnboardingFlow
+    /// Nil when the banks could not be read: the previous list of suggestions is used.
+    let assistant: CompletionAssistant?
 
     var body: some View {
         ScrollView {
@@ -240,7 +252,16 @@ private struct GoalStep: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                suggestionList
+                if let assistant, showsCompletion {
+                    CompletionPanelView(assistant: assistant) { text in flow.updateGoalText(text) }
+                    if assistant.panel == .none, assistant.selectedCompletionID == nil, flow.hasGoal {
+                        Text("welcome.goal.none")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    suggestionList
+                }
                 Label("welcome.goal.privacy", systemImage: "lock")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -249,9 +270,17 @@ private struct GoalStep: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: flow.suggestions.count) { _, count in
-            // Tells VoiceOver how many suggestions there are now.
-            AccessibilityNotification.Announcement(String(localized: "welcome.goal.count \(count)")).post()
+            // Tells VoiceOver how many suggestions there are now (the starter list, shown when the field is empty).
+            if assistant == nil || !showsCompletion {
+                AccessibilityNotification.Announcement(String(localized: "welcome.goal.count \(count)")).post()
+            }
         }
+        .onAppear { assistant?.textChanged(flow.goalText) }
+    }
+
+    /// Completion follows what is typed. The starter list stays for an empty field and for a chosen starter.
+    private var showsCompletion: Bool {
+        flow.hasGoal && flow.selectedSuggestionId == nil
     }
 
     private var field: some View {
@@ -261,7 +290,9 @@ private struct GoalStep: View {
                 .accessibilityHidden(true)
             TextField(
                 "welcome.goal.placeholder",
-                text: Binding(get: { flow.goalText }, set: { flow.updateGoalText($0) }),
+                text: Binding(
+                    get: { flow.goalText },
+                    set: { flow.updateGoalText($0); assistant?.textChanged($0) }),
                 axis: .vertical)
                 .lineLimit(1...4)
                 .font(.title3)
@@ -284,7 +315,10 @@ private struct GoalStep: View {
                         text: suggestion.label[flow.language],
                         isSelected: flow.selectedSuggestionId == suggestion.id,
                         isComingSoon: suggestion.isComingSoon
-                    ) { flow.select(suggestion) }
+                    ) {
+                        flow.select(suggestion)
+                        assistant?.textChanged(flow.goalText)
+                    }
                 }
             }
         }

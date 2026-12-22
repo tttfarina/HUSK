@@ -1,6 +1,7 @@
 import SwiftUI
 import PlanCore
 import ProfileCore
+import CompletionCore
 
 /// "My plans": active and paused plans, with pause / resume / delete, and a way to start a new one.
 struct PlansView: View {
@@ -149,7 +150,8 @@ struct PlansView: View {
     }
 }
 
-/// Asks for the goal in one line, then runs the same journey as the welcome.
+/// Asks for the goal in one line (with endings of the sentence proposed as it is typed), then runs the same journey
+/// as the welcome.
 private struct NewPlanSheet: View {
     let plan: PlanServices
     let profile: Profile?
@@ -157,7 +159,16 @@ private struct NewPlanSheet: View {
 
     @State private var goal = ""
     @State private var model: PlanJourneyModel?
+    /// Nil when the banks could not be read: the field is then a plain text field.
+    @State private var assistant: CompletionAssistant?
     @FocusState private var focused: Bool
+
+    init(plan: PlanServices, profile: Profile?, onDone: @escaping (Bool) -> Void) {
+        self.plan = plan
+        self.profile = profile
+        self.onDone = onDone
+        _assistant = State(initialValue: CompletionServices.makeAssistant(profile: profile))
+    }
 
     var body: some View {
         NavigationStack {
@@ -173,6 +184,13 @@ private struct NewPlanSheet: View {
                             .focused($focused)
                             .submitLabel(.go)
                             .onSubmit(start)
+                            .onChange(of: goal) { _, text in assistant?.textChanged(text) }
+                    }
+                    if let assistant, assistant.panel != .none {
+                        Section {
+                            CompletionPanelView(assistant: assistant) { text in goal = text }
+                        }
+                        .listRowBackground(Color.clear)
                     }
                     Section {
                         Button(action: start) {
@@ -199,6 +217,9 @@ private struct NewPlanSheet: View {
 
     private func start() {
         guard !trimmed.isEmpty else { return }
-        model = plan.makeJourney(goal: trimmed, suggestionID: nil, profile: profile)
+        // While the closed questions are open, "Continue" keeps the best proposition found so far.
+        if let text = assistant?.continueWithProvisional() { goal = text }
+        let text = goal.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        model = plan.makeJourney(goal: text, suggestionID: nil, profile: profile, familyID: assistant?.planFamilyID)
     }
 }
