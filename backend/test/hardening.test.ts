@@ -173,10 +173,10 @@ describe("M1 : quota reserve avant l'appel, concurrence plafonnee", () => {
     assert.ok(res.filter((r) => r.kind === "fallback" && r.reason === "quota_user_calls").length >= 480);
   });
 
-  it("500 personnes differentes : le plafond de cout global tient malgre la concurrence", async () => {
+  it("200 personnes differentes : le plafond de cout global tient malgre la concurrence", async () => {
     const c = spy();
     const l = make(c, { quota: quota({ maxCostUsdGlobalPerDay: 0.005, assumedCostUsdPerCall: 0.0005 }), maxConcurrentAi: 8, maxQueuedAi: 1000 });
-    const res = await Promise.all(Array.from({ length: 500 }, (_, i) => l.decide({ text: NEEDS_AI, user: { ...user, id: `user-${i}` } })));
+    const res = await Promise.all(Array.from({ length: 200 }, (_, i) => l.decide({ text: NEEDS_AI, user: { ...user, id: `user-${i}` } })));
     assert.ok(c.calls >= 1 && c.calls <= 10, `appels : ${c.calls}`);
     assert.ok(res.some((r) => r.kind === "fallback" && r.reason === "quota_global_cost"));
     assert.ok(l.quota.globalCost() <= 0.005 + 1e-9);

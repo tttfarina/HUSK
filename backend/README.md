@@ -31,7 +31,7 @@ OPENROUTER_MODELS=mistralai/mistral-nemo,meta-llama/llama-3.1-8b-instruct,openai
 |---|---|
 | `OPENROUTER_API_KEY` | Clé API (secret). Jamais dans le dépôt, l'app iOS ni les logs. |
 | `OPENROUTER_MODELS` | Modèles à comparer, séparés par des virgules. Les identifiants listés ci-dessus sont des candidats à **vérifier** dans la liste publique d'OpenRouter (un identifiant inexistant donnera une erreur HTTP, comptée comme erreur). |
-| `OPENROUTER_BASE_URL` | Facultative. |
+| `OPENROUTER_BASE_URL` | Facultative. https obligatoire (le client refuse tout autre schéma). |
 
 **Avant le premier essai réel**, réglez une limite de dépense dans votre compte OpenRouter (crédit plafonné, ou clé avec limite). Le plafond du banc d'essai (`--max-cost`) est un second filet, pas le premier.
 
@@ -101,6 +101,27 @@ Pour choisir un modèle : viser 100 % accepté sur les cas du catalogue, un taux
 - Les textes d'essai sont fictifs. N'y mettez pas de données personnelles réelles : ils sont envoyés à OpenRouter et au fournisseur du modèle.
 - Le contrat réel de production (`docs/api/openapi.yaml`) n'est pas encore mis à jour : voir le rapport pour les différences.
 - Ne committez jamais la clé. Si elle fuite : révoquez-la dans le compte OpenRouter.
+
+### Durcissement (audit de sécurité)
+
+- **Entrées bornées avant toute analyse** : `decide()` / `decideEvent()` refusent un texte de plus de 1000 caractères avant tout autre traitement ; les contrôles e-mail et suite de chiffres sont des parcours linéaires (pas de regex à retour arrière). Tests : 100 000 caractères, `a@` répété, suites de chiffres : refus en moins de 50 ms. La sortie du modèle est elle aussi bornée (64 Ko) avant tout `JSON.parse`.
+- **Minimisation des objectifs** : l'IA ne reçoit pas le texte brut mais les seuls mots (normalisés) présents dans le vocabulaire des banques relues (`buildGoalVocabulary`) : prénoms, lieux, adresses, URL, pseudos et nombres sont retirés. Sans mot connu, aucun appel.
+- **Limite connue (homonymes)** : un prénom ou un lieu qui est aussi un mot de la banque (« marie » pour se marier, « nice » en anglais, « bill » pour une facture) serait considéré comme un mot connu. `NEVER_SENT` (`src/events/vocabulary.ts`) liste ces homonymes : ils ne partent jamais, même s'ils sont dans la banque, et un test vérifie qu'ils ne sont pas transmissibles. La liste est courte et à compléter à chaque relecture des banques ; elle ne peut pas couvrir tous les prénoms.
+- **Quota réservé avant l'appel** : chaque requête HTTP réelle (première tentative, nouvelle tentative, repli `json_schema` → `json_object` → texte) réserve un appel et un coût supposé avant de partir (`QuotaTracker.reserve`), puis le coût réel remplace le coût supposé. La concurrence globale vers OpenRouter est plafonnée (`maxConcurrentAi`, défaut 8 ; file `maxQueuedAi`, défaut 64 ; au-delà : repli `ai_busy`). La table des compteurs par personne est bornée (`maxTrackedUsers`, défaut 10 000, éviction de la moins récemment active ; le plafond de coût global reste appliqué).
+- **Client OpenRouter** : `OPENROUTER_BASE_URL` doit être en https, sans identifiants ni paramètres (un hôte http n'est toléré que via l'option de test `allowInsecureHosts`) ; `redirect: "error"` ; réponse lue en flux et abandonnée au-delà de 64 Ko.
+- **Cache des objectifs** : la clé inclut ce qui filtre la réponse (profil sans enfant), pour qu'une réponse calculée pour un profil ne soit pas servie à un autre.
+
+### Exigences avant exposition HTTP
+
+Il n'y a pas encore de couche HTTP. Avant d'en ajouter une (fonction Supabase) :
+
+- L'**identifiant de la personne** est dérivé d'un **JWT Supabase vérifié** côté serveur ; il n'est jamais fourni dans le corps de la requête.
+- Le **consentement à l'IA** est lu en base, avec une **preuve horodatée** (date, version du texte accepté) ; il n'est jamais fourni par le client.
+- **Taille du corps limitée à 4 Ko**, refus avant lecture complète et avant toute analyse.
+- **Limite de dépense côté compte OpenRouter** (crédit plafonné ou clé limitée) : filet indépendant du code.
+- Le **texte du consentement** doit mentionner l'envoi à un service d'IA, y compris du **résumé de profil** (tranche d'âge, situation, enfants, difficultés d'organisation) : certaines de ces catégories peuvent relever de **données de santé** au sens du RGPD et demandent un consentement explicite.
+- Limitation de débit par personne et par IP, CORS restreint, erreurs sans détail interne, aucun texte utilisateur dans les journaux.
+- Le coût CPU de `decide()` (la complétion locale prend environ 35 ms par appel sur un poste de développement) doit être pris en compte pour le dimensionnement et la limitation de débit.
 
 ---
 
