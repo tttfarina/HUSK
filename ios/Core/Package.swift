@@ -9,7 +9,8 @@ let package = Package(
     products: [
         .library(name: "CaptureCore", targets: ["CaptureCore"]),
         .library(name: "ProfileCore", targets: ["ProfileCore"]),
-        .library(name: "TaskCore", targets: ["TaskCore"])
+        .library(name: "TaskCore", targets: ["TaskCore"]),
+        .library(name: "PlannerCore", targets: ["PlannerCore"])
     ],
     targets: [
         .target(name: "CaptureCore"),
@@ -18,6 +19,9 @@ let package = Package(
         .testTarget(name: "ProfileCoreTests", dependencies: ["ProfileCore"]),
         // TaskCore depends on CaptureCore only for the TaskCreating protocol.
         .target(name: "TaskCore", dependencies: ["CaptureCore"]),
-        .testTarget(name: "TaskCoreTests", dependencies: ["TaskCore", "CaptureCore"])
+        .testTarget(name: "TaskCoreTests", dependencies: ["TaskCore", "CaptureCore"]),
+        // PlannerCore: day planner rules. Uses TaskItem from TaskCore (no duplicate task model).
+        .target(name: "PlannerCore", dependencies: ["TaskCore"]),
+        .testTarget(name: "PlannerCoreTests", dependencies: ["PlannerCore", "TaskCore"])
     ]
 )

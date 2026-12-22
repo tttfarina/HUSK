@@ -16,6 +16,7 @@ public enum TaskError: Error, Equatable, Sendable {
     case emptyTitle
     case titleTooLong
     case invalidDuration
+    case invalidStart
     case stepTooLong
     case tooManySteps
 }

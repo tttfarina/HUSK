@@ -74,6 +74,7 @@ public final class TaskStore {
 
     public func setState(_ task: TaskItem, _ state: TaskState) throws {
         task.state = state
+        if state == .done { task.needsReplanningFlag = nil }
         task.modifiedAt = now()
         try context.save()
     }
@@ -91,6 +92,88 @@ public final class TaskStore {
     public func delete(_ task: TaskItem) throws {
         context.delete(task)
         try context.save()
+    }
+
+    // MARK: Day planner blocks
+
+    /// Creates a task that is directly a block of the day planner.
+    @discardableResult
+    public func createBlock(
+        title: String,
+        plannedDate: Date,
+        startMinute: Int,
+        minutes: Int,
+        iconRaw: String?,
+        colorRaw: String?
+    ) throws -> TaskItem {
+        let validTitle = try TaskValidation.validatedTitle(title)
+        let validMinutes = try TaskValidation.validatedMinutes(minutes)
+        let validStart = try Self.validatedStart(startMinute)
+        let task = TaskItem(
+            title: validTitle,
+            estimatedMinutes: validMinutes,
+            plannedDate: plannedDate,
+            createdAt: now()
+        )
+        task.startMinuteOfDay = validStart
+        task.blockIconRaw = iconRaw
+        task.blockColorRaw = colorRaw
+        context.insert(task)
+        try context.save()
+        return task
+    }
+
+    /// Changes the title, time, duration and look of a block. Steps are left alone.
+    /// Clears "to replan": editing the time is a way of replanning.
+    public func updateBlock(
+        _ task: TaskItem,
+        title: String,
+        plannedDate: Date,
+        startMinute: Int,
+        minutes: Int,
+        iconRaw: String?,
+        colorRaw: String?
+    ) throws {
+        let validTitle = try TaskValidation.validatedTitle(title)
+        let validMinutes = try TaskValidation.validatedMinutes(minutes)
+        let validStart = try Self.validatedStart(startMinute)
+        task.title = validTitle
+        task.estimatedMinutes = validMinutes
+        task.plannedDate = plannedDate
+        task.startMinuteOfDay = validStart
+        task.blockIconRaw = iconRaw
+        task.blockColorRaw = colorRaw
+        task.needsReplanningFlag = nil
+        task.modifiedAt = now()
+        try context.save()
+    }
+
+    /// Moves several blocks to other days in one save, keeping their start time.
+    /// Everything is checked first: a refused input leaves all blocks unchanged.
+    public func moveBlocks(_ moves: [(task: TaskItem, plannedDate: Date)]) throws {
+        for move in moves {
+            guard let start = move.task.startMinuteOfDay else { throw TaskError.invalidStart }
+            _ = try Self.validatedStart(start)
+        }
+        let date = now()
+        for move in moves {
+            move.task.plannedDate = move.plannedDate
+            move.task.needsReplanningFlag = nil
+            move.task.modifiedAt = date
+        }
+        try context.save()
+    }
+
+    /// "Not today" (true) or back in the day (false).
+    public func setNeedsReplanning(_ task: TaskItem, _ value: Bool) throws {
+        task.needsReplanningFlag = value ? true : nil
+        task.modifiedAt = now()
+        try context.save()
+    }
+
+    private static func validatedStart(_ minute: Int) throws -> Int {
+        guard (0..<1440).contains(minute) else { throw TaskError.invalidStart }
+        return minute
     }
 
     /// Drafts to a task's steps, no save.

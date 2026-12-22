@@ -20,6 +20,16 @@ public final class TaskItem {
     public var plannedDate: Date?
     public var createdAt: Date
     public var modifiedAt: Date
+    // Day planner fields. All optional so existing stores migrate without any change (lightweight migration).
+    /// Start time as minutes since local midnight (wall clock, so "08:00" stays "08:00" across a DST change).
+    /// A task is a block of the day planner when both `plannedDate` and this are set.
+    public var startMinuteOfDay: Int?
+    /// Raw value of the block icon (a closed list owned by PlannerCore). Nil = default.
+    public var blockIconRaw: String?
+    /// Raw value of the block colour (a closed list owned by PlannerCore). Nil = default.
+    public var blockColorRaw: String?
+    /// "To replan": the person chose "not today". Nil is read as false.
+    public var needsReplanningFlag: Bool?
     /// Order is not guaranteed by SwiftData: use `orderedSteps`.
     @Relationship(deleteRule: .cascade, inverse: \TaskStep.task)
     public var steps: [TaskStep] = []
@@ -32,6 +42,8 @@ public final class TaskItem {
     public var orderedSteps: [TaskStep] {
         steps.sorted { $0.position < $1.position }
     }
+
+    public var needsReplanning: Bool { needsReplanningFlag ?? false }
 
     public var completedStepCount: Int { steps.filter(\.isDone).count }
 
@@ -51,6 +63,10 @@ public final class TaskItem {
         self.plannedDate = plannedDate
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt ?? createdAt
+        self.startMinuteOfDay = nil
+        self.blockIconRaw = nil
+        self.blockColorRaw = nil
+        self.needsReplanningFlag = nil
     }
 }
 
