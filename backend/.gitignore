@@ -1,0 +1,7 @@
+# Secrets et dependances (en plus du .gitignore racine)
+.env
+.env.*
+node_modules/
+
+# Resultats d'essai
+eval-results/
