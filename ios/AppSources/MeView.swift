@@ -45,13 +45,13 @@ struct MeView: View {
                     } header: {
                         Text("me.settings")
                     }
-                    .confirmationDialog(
-                        Text("assistant.history.clear.title"), isPresented: $confirmClear, titleVisibility: .visible
-                    ) {
-                        Button("assistant.history.clear", role: .destructive) { assistant.clearHistory() }
-                        Button("task.form.cancel", role: .cancel) {}
-                    }
                 }
+            }
+            .confirmationDialog(
+                Text("assistant.history.clear.title"), isPresented: $confirmClear, titleVisibility: .visible
+            ) {
+                Button("assistant.history.clear", role: .destructive) { assistant?.clearHistory() }
+                Button("task.form.cancel", role: .cancel) {}
             }
             .navigationTitle(Text("tab.me"))
             .sheet(isPresented: $showsProfile) {

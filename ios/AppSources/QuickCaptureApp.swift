@@ -7,6 +7,7 @@ import PlannerCore
 import ShoppingCore
 import PrioritizationCore
 import PlanCore
+import IntentCore
 
 @main
 struct QuickCaptureApp: App {
@@ -23,7 +24,7 @@ struct QuickCaptureApp: App {
                 RootView(
                     model: opened.model, todayModel: opened.todayModel,
                     plannerModel: opened.plannerModel, profileSession: opened.profileSession,
-                    organizer: opened.organizer)
+                    organizer: opened.organizer, assistant: opened.assistant)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -44,6 +45,8 @@ struct AppStorage {
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
+    /// Nil when the assistant bank cannot be read: the app then works without the command bar.
+    let assistant: AssistantSession?
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
@@ -69,21 +72,35 @@ struct AppStorage {
             domainModel: DomainListViewModel(store: taskStore),
             shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore),
             plan: planServices)
+        let assistant = AssistantSession(
+            name: profileSession.profile.assistantName,
+            taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store)
         return AppStorage(
             container: container, model: model, todayModel: todayModel,
-            plannerModel: plannerModel, profileSession: profileSession, organizer: organizer)
+            plannerModel: plannerModel, profileSession: profileSession, organizer: organizer,
+            assistant: assistant)
     }
 }
 
-/// The short welcome until the profile is completed, then the tabs.
+/// The short welcome until the profile is completed, then the four tabs and the command bar.
 struct RootView: View {
     let model: NoteListViewModel
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
+    let assistant: AssistantSession?
+
+    private enum AppTab: Hashable { case tasks, day, focus, me }
+
+    @State private var tab: AppTab = .tasks
     /// The first-action task to run in the timer right after the welcome ("Start").
     @State private var timerTask: TaskItem?
+    @State private var showsAssistant = false
+    @State private var activeRoute: RouteItem?
+    /// A route asked from inside the assistant sheet: shown once the sheet is closed.
+    @State private var pendingRoute: AssistantRoute?
+    @State private var focusMinutes: Int?
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
     private var plannerRange: TimelineRange {
@@ -104,8 +121,8 @@ struct RootView: View {
                     taskStore: organizer.taskStore,
                     plan: organizer.plan
                 ) { task, startTimer in
-                    todayModel.reload()
-                    plannerModel.reload()
+                    assistant?.updateName(profileSession.profile.assistantName)
+                    reloadAll()
                     if startTimer, let task { timerTask = task }
                 }
                 .id(profileSession.profile.id)
@@ -116,25 +133,99 @@ struct RootView: View {
         .fullScreenCover(item: $timerTask, onDismiss: { todayModel.reload() }) { task in
             TimerView(task: task, store: organizer.taskStore)
         }
+        .onAppear { connectAssistant() }
+        .onChange(of: profileSession.profile.assistantName) { _, newValue in
+            assistant?.updateName(newValue)
+        }
     }
 
+    // MARK: Tabs
+
     private var tabs: some View {
-        TabView {
-            TodayView(model: todayModel)
-                .tabItem { Label("tab.today", systemImage: "sun.max") }
-            PlannerView(
-                model: plannerModel,
-                greetingName: profileSession.profile.displayName,
-                baseRange: plannerRange)
-                .tabItem { Label("tab.planner", systemImage: "calendar") }
-            OrganizeHomeView(services: organizer, profile: profileSession.profile) {
-                todayModel.reload()
-                plannerModel.reload()
-            }
-                .tabItem { Label("tab.organize", systemImage: "square.grid.2x2") }
-            NoteListView(model: model, profileSession: profileSession)
-                .tabItem { Label("tab.toSort", systemImage: "tray") }
+        TabView(selection: $tab) {
+            withBar(TasksHomeView(services: organizer, onChanged: reloadAll))
+                .tabItem { Label("tab.tasks", systemImage: "checklist") }
+                .tag(AppTab.tasks)
+            withBar(DayView(
+                plannerModel: plannerModel, todayModel: todayModel,
+                greetingName: profileSession.profile.displayName, baseRange: plannerRange))
+                .tabItem { Label("tab.day", systemImage: "calendar") }
+                .tag(AppTab.day)
+            withBar(FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes))
+                .tabItem { Label("tab.focus", systemImage: "timer") }
+                .tag(AppTab.focus)
+            withBar(MeView(
+                profileSession: profileSession, services: organizer, assistant: assistant,
+                onPlanChanged: reloadAll))
+                .tabItem { Label("tab.me", systemImage: "person.crop.circle") }
+                .tag(AppTab.me)
         }
+        .sheet(isPresented: $showsAssistant, onDismiss: presentPendingRoute) {
+            if let assistant {
+                AssistantView(
+                    assistant: assistant,
+                    unclassifiedTasks: organizer.domainModel.toClassify.count,
+                    inboxNotes: organizer.noteModel.notes.count)
+            }
+        }
+        .sheet(item: $activeRoute, onDismiss: reloadAll) { item in
+            AssistantRouteSheet(
+                item: item, services: organizer, profile: profileSession.profile, onChanged: reloadAll)
+        }
+    }
+
+    /// The command bar sits above the tab bar, on every tab.
+    @ViewBuilder
+    private func withBar<Content: View>(_ content: Content) -> some View {
+        if let assistant {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                CommandBar(
+                    assistant: assistant,
+                    onOpen: { showsAssistant = true },
+                    onSubmitted: {
+                        // A request that opens a screen already did; otherwise the answer is in the assistant screen.
+                        if activeRoute == nil && !showsAssistant { showsAssistant = true }
+                    })
+            }
+        } else {
+            content
+        }
+    }
+
+    // MARK: Assistant wiring
+
+    private func connectAssistant() {
+        assistant?.onDataChanged = { reloadAll() }
+        assistant?.onRoute = { route in handle(route) }
+    }
+
+    private func handle(_ route: AssistantRoute) {
+        if case .timer(let minutes) = route {
+            focusMinutes = minutes
+            tab = .focus
+            showsAssistant = false
+            return
+        }
+        if showsAssistant {
+            pendingRoute = route
+            showsAssistant = false
+        } else {
+            activeRoute = RouteItem(route: route)
+        }
+    }
+
+    private func presentPendingRoute() {
+        if let route = pendingRoute {
+            pendingRoute = nil
+            activeRoute = RouteItem(route: route)
+        }
+    }
+
+    private func reloadAll() {
+        todayModel.reload()
+        plannerModel.reload()
+        organizer.domainModel.reload()
+        organizer.noteModel.reload()
     }
 }
 

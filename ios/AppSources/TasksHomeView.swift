@@ -34,7 +34,7 @@ struct TasksHomeView: View {
                 count: services.noteModel.notes.count,
                 destination: AnyView(TriageView(services: services))),
             TaskShortcut(
-                id: "notes", titleKey: "list.title", systemImage: "note.text",
+                id: "notes", titleKey: "tasks.shortcut.notes", systemImage: "note.text",
                 destination: AnyView(NoteListView(model: services.noteModel))),
             TaskShortcut(
                 id: "shopping", titleKey: "domain.shopping", systemImage: "cart",

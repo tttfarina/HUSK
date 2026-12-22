@@ -1,5 +1,6 @@
 import SwiftUI
 import IntentCore
+import OnboardingCore
 import ProfileCore
 
 /// The assistant screen: starter chips, what was said, cards to approve or cancel.
