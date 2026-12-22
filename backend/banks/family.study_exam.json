@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "family": { "id": "study_exam", "label": { "fr": "Études et examens", "en": "Studies and exams" } },
+  "health_notice": false,
+  "proposals": [
+    {
+      "id": "p.study.sessions", "question_ids": ["q.start_date", "q.target_date", "q.weekly_hours", "q.sessions_per_week", "q.days", "q.session_minutes", "q.time_of_day"],
+      "label": { "fr": "Planifier des séances de révision", "en": "Plan study sessions" }
+    },
+    {
+      "id": "p.study.subjects", "question_ids": ["q.subjects_count", "q.target_date", "q.level"],
+      "label": { "fr": "Répartir le programme par matière", "en": "Split the syllabus by subject" }
+    },
+    {
+      "id": "p.study.methods", "question_ids": ["q.study_methods", "q.session_minutes", "q.break_style"],
+      "label": { "fr": "Varier les méthodes de révision", "en": "Vary study methods" }
+    },
+    {
+      "id": "p.study.mock_exams", "question_ids": ["q.target_date", "q.days", "q.session_minutes"],
+      "label": { "fr": "Prévoir des examens blancs", "en": "Schedule mock exams" }
+    },
+    {
+      "id": "p.study.breaks", "question_ids": ["q.break_style", "q.blocker", "q.session_minutes"],
+      "label": { "fr": "Intégrer des pauses et des séances faciles à lancer", "en": "Include breaks and easy-to-start sessions" }
+    },
+    {
+      "id": "p.study.admin", "question_ids": ["q.registration_status", "q.target_date"],
+      "label": { "fr": "Gérer les démarches et inscriptions", "en": "Handle paperwork and registrations" }
+    },
+    {
+      "id": "p.study.sleep", "question_ids": ["q.bedtime"],
+      "label": { "fr": "Garder un rythme de coucher régulier", "en": "Keep a regular bedtime" }
+    },
+    {
+      "id": "p.study.weekly_review", "question_ids": ["q.weekly_review_day", "q.time_of_day"],
+      "label": { "fr": "Faire un bilan hebdomadaire", "en": "Do a weekly review" }
+    }
+  ],
+  "program_templates": [
+    { "id": "t.study.revision_countdown", "label": { "fr": "Révisions jusqu'à la date d'examen", "en": "Revision up to the exam date" } },
+    { "id": "t.study.steady_weekly", "label": { "fr": "Rythme régulier sans date fixe", "en": "Steady weekly rhythm without a fixed date" } }
+  ]
+}

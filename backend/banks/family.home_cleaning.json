@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "family": { "id": "home_cleaning", "label": { "fr": "Ménage et maison", "en": "Cleaning and home" } },
+  "health_notice": false,
+  "proposals": [
+    {
+      "id": "p.home.room_by_room", "question_ids": ["q.rooms", "q.start_date", "q.session_minutes", "q.days", "q.time_of_day"],
+      "label": { "fr": "Traiter une pièce après l'autre", "en": "Tackle one room at a time" }
+    },
+    {
+      "id": "p.home.daily_short", "question_ids": ["q.clean_rhythm", "q.session_minutes", "q.time_of_day"],
+      "label": { "fr": "Un petit moment de rangement chaque jour", "en": "A short tidy-up each day" }
+    },
+    {
+      "id": "p.home.sorting", "question_ids": ["q.sort_method", "q.rooms", "q.session_minutes"],
+      "label": { "fr": "Trier et désencombrer", "en": "Sort and declutter" }
+    },
+    {
+      "id": "p.home.deep_clean", "question_ids": ["q.target_date", "q.rooms", "q.household_help"],
+      "label": { "fr": "Prévoir un grand ménage un jour précis", "en": "Plan a big cleaning day" }
+    },
+    {
+      "id": "p.home.sharing", "question_ids": ["q.household_help", "q.days"],
+      "label": { "fr": "Répartir les tâches à la maison", "en": "Share household tasks" }
+    },
+    {
+      "id": "p.home.supplies", "question_ids": ["q.shopping_day"],
+      "label": { "fr": "Préparer la liste des produits à acheter", "en": "Prepare a list of supplies to buy" }
+    },
+    {
+      "id": "p.home.weekly_review", "question_ids": ["q.weekly_review_day"],
+      "label": { "fr": "Faire un point chaque semaine", "en": "Do a weekly check-in" }
+    }
+  ],
+  "program_templates": [
+    { "id": "t.home.room_cycle", "label": { "fr": "Cycle de pièces", "en": "Room cycle" } },
+    { "id": "t.home.declutter_plan", "label": { "fr": "Plan de tri par étapes", "en": "Step-by-step sorting plan" } },
+    { "id": "t.home.daily_quick", "label": { "fr": "Routine quotidienne courte", "en": "Short daily routine" } }
+  ]
+}

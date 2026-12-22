@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "family": { "id": "sport_endurance", "label": { "fr": "Sport et endurance", "en": "Sport and endurance" } },
+  "health_notice": true,
+  "proposals": [
+    {
+      "id": "p.sport.training", "question_ids": ["q.start_date", "q.target_date", "q.level", "q.sessions_per_week", "q.days", "q.session_minutes", "q.session_types", "q.time_of_day", "q.injuries_to_avoid"],
+      "label": { "fr": "Planifier des séances d'entraînement", "en": "Plan training sessions" }
+    },
+    {
+      "id": "p.sport.long_session", "question_ids": ["q.days", "q.session_minutes", "q.time_of_day", "q.level"],
+      "label": { "fr": "Prévoir une sortie longue chaque semaine", "en": "Plan a long session each week" }
+    },
+    {
+      "id": "p.sport.strength", "question_ids": ["q.sessions_per_week", "q.session_minutes", "q.equipment", "q.injuries_to_avoid", "q.days"],
+      "label": { "fr": "Ajouter du renforcement", "en": "Add strength work" }
+    },
+    {
+      "id": "p.sport.rest", "question_ids": ["q.rest_days_per_week", "q.days", "q.bedtime"],
+      "label": { "fr": "Prévoir le repos et la récupération", "en": "Plan rest and recovery" }
+    },
+    {
+      "id": "p.sport.meals", "question_ids": ["q.shopping_day", "q.meals_prepped", "q.diet_constraints", "q.start_date"],
+      "label": { "fr": "Organiser mes repas et mes courses", "en": "Organise my meals and shopping" }
+    },
+    {
+      "id": "p.sport.sleep", "question_ids": ["q.bedtime", "q.time_of_day"],
+      "label": { "fr": "Soigner mon heure de coucher", "en": "Look after my bedtime" }
+    },
+    {
+      "id": "p.sport.gear", "question_ids": ["q.equipment", "q.target_date"],
+      "label": { "fr": "Préparer le matériel", "en": "Prepare equipment" }
+    },
+    {
+      "id": "p.sport.registration", "question_ids": ["q.registration_status", "q.target_date"],
+      "label": { "fr": "M'inscrire à l'événement", "en": "Register for the event" }
+    },
+    {
+      "id": "p.sport.weekly_review", "question_ids": ["q.weekly_review_day", "q.time_of_day"],
+      "label": { "fr": "Faire un bilan hebdomadaire", "en": "Do a weekly review" }
+    }
+  ],
+  "program_templates": [
+    { "id": "t.sport.progressive_endurance", "label": { "fr": "Endurance progressive avec semaines plus légères", "en": "Progressive endurance with lighter weeks" } },
+    { "id": "t.sport.gentle_restart", "label": { "fr": "Reprise douce", "en": "Gentle restart" } },
+    { "id": "t.sport.simple_weekly", "label": { "fr": "Semaine type répétée", "en": "Repeated standard week" } }
+  ]
+}

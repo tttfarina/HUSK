@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "bank_version": 1,
+  "family": { "id": "routine_morning", "label": { "fr": "Routine du matin", "en": "Morning routine" } },
+  "health_notice": false,
+  "proposals": [
+    {
+      "id": "p.routine.wake", "question_ids": ["q.wake_time", "q.days", "q.start_date"],
+      "label": { "fr": "Fixer une heure de lever", "en": "Set a wake-up time" }
+    },
+    {
+      "id": "p.routine.steps", "question_ids": ["q.routine_steps", "q.routine_minutes", "q.days"],
+      "label": { "fr": "Composer ma routine du matin", "en": "Build my morning routine" }
+    },
+    {
+      "id": "p.routine.evening_prep", "question_ids": ["q.evening_prep", "q.bedtime"],
+      "label": { "fr": "Préparer le matin la veille au soir", "en": "Prepare the morning the evening before" }
+    },
+    {
+      "id": "p.routine.time_sinks", "question_ids": ["q.time_sink", "q.routine_minutes"],
+      "label": { "fr": "Réduire ce qui me fait perdre du temps", "en": "Cut what costs me time" }
+    },
+    {
+      "id": "p.routine.bedtime", "question_ids": ["q.bedtime", "q.wake_time"],
+      "label": { "fr": "Régler mon heure de coucher", "en": "Set my bedtime" }
+    },
+    {
+      "id": "p.routine.gradual", "question_ids": ["q.wake_time", "q.start_date", "q.level"],
+      "label": { "fr": "Avancer mon réveil petit à petit", "en": "Move my wake-up time gradually" }
+    },
+    {
+      "id": "p.routine.weekly_review", "question_ids": ["q.weekly_review_day"],
+      "label": { "fr": "Faire un bilan hebdomadaire", "en": "Do a weekly review" }
+    }
+  ],
+  "program_templates": [
+    { "id": "t.routine.morning_sequence", "label": { "fr": "Enchaînement du matin", "en": "Morning sequence" } },
+    { "id": "t.routine.gradual_shift", "label": { "fr": "Décalage progressif de l'heure de lever", "en": "Gradual wake-up shift" } }
+  ]
+}

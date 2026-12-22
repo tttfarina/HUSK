@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 /** Version du contrat IA et des banques (unique, comme dans docs/api/README.md). */
@@ -195,7 +196,7 @@ export function buildBank(questionsRaw: unknown, familiesRaw: unknown[]): Bank {
 }
 
 /** Charge banks/questions.json et banks/family.*.json. */
-export function loadBank(dir: string = new URL("../../banks/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")): Bank {
+export function loadBank(dir: string = fileURLToPath(new URL("../../banks/", import.meta.url))): Bank {
   const read = (f: string) => JSON.parse(readFileSync(join(dir, f), "utf8")) as unknown;
   const files = readdirSync(dir).filter((f) => /^family\..+\.json$/.test(f)).sort();
   return buildBank(read("questions.json"), files.map(read));
