@@ -64,6 +64,11 @@ public final class LocalResponder: ConversationResponder {
 
     // MARK: Sentences
 
+    /// A fixed sentence of the bank, in the tone and language of the context (for the texts the app itself shows).
+    public func text(_ id: SentenceID, context: ConversationContext) -> String {
+        sentence(id, context)
+    }
+
     private func sentence(_ id: SentenceID, _ context: ConversationContext, _ values: [String: String] = [:]) -> String {
         bank.sentence(id, tone: context.tone, language: context.language, seed: context.turn, values: values)
     }
@@ -151,6 +156,9 @@ public final class LocalResponder: ConversationResponder {
                 return intent
             case .addShopping:
                 return intent.parameters.items.isEmpty ? nil : intent
+            case .createPlan:
+                // In a list, a goal-like piece is just one more thing to note; the plan can be made from the task later.
+                return resolver.resolveAsTask(segment)
             default:
                 return nil
             }

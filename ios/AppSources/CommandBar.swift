@@ -93,7 +93,7 @@ struct CommandBar: View {
                 ForEach(assistant.quickChips, id: \.id) { chip in
                     Button {
                         assistant.submit(chip.text[language])
-                        onSubmitted()
+                        notifySubmitted()
                     } label: {
                         Chip(verbatim: L10n.string("quick.\(chip.id)"))
                     }
@@ -110,6 +110,15 @@ struct CommandBar: View {
         text = ""
         focused = false
         assistant.submit(typed)
-        onSubmitted()
+        notifySubmitted()
+    }
+
+    /// The assistant opens after the sentence is in the conversation (one turn later), so a route opened by the
+    /// answer is not closed again by the opening.
+    private func notifySubmitted() {
+        Task { @MainActor in
+            await Task.yield()
+            onSubmitted()
+        }
     }
 }

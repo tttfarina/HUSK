@@ -660,7 +660,20 @@
     "assistant.tone.neutral" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Neutre"}}, "en": {"stringUnit": {"state": "translated", "value": "Neutral"}}}},
     "assistant.tone.neutral.hint" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Des phrases simples et factuelles."}}, "en": {"stringUnit": {"state": "translated", "value": "Simple, matter-of-fact sentences."}}}},
     "assistant.tone.concise" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Concis"}}, "en": {"stringUnit": {"state": "translated", "value": "Concise"}}}},
-    "assistant.tone.concise.hint" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Le moins de mots possible."}}, "en": {"stringUnit": {"state": "translated", "value": "As few words as possible."}}}}
+    "assistant.tone.concise.hint" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Le moins de mots possible."}}, "en": {"stringUnit": {"state": "translated", "value": "As few words as possible."}}}},
+    "chat.reply.all" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Toutes"}}, "en": {"stringUnit": {"state": "translated", "value": "All"}}}},
+    "chat.typing %@" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "%@ écrit…"}}, "en": {"stringUnit": {"state": "translated", "value": "%@ is typing…"}}}},
+    "chat.approveAll %lld" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Tout approuver (%lld)"}}, "en": {"stringUnit": {"state": "translated", "value": "Approve all (%lld)"}}}},
+    "chat.empty.message" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Dis-moi ce que tu as en tête, même plusieurs choses d'un coup."}}, "en": {"stringUnit": {"state": "translated", "value": "Tell me what is on your mind, even several things at once."}}}},
+    "chat.examples.title" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Essayer"}}, "en": {"stringUnit": {"state": "translated", "value": "Try"}}}},
+    "chat.suggestions.title" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Quelques idées"}}, "en": {"stringUnit": {"state": "translated", "value": "A few ideas"}}}},
+    "chat.suggestions.a11y" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Suggestions"}}, "en": {"stringUnit": {"state": "translated", "value": "Suggestions"}}}},
+    "chat.example.multi" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Acheter du lait, appeler Paul demain et réserver le dentiste"}}, "en": {"stringUnit": {"state": "translated", "value": "Buy milk, call Paul tomorrow and book the dentist"}}}},
+    "chat.undo" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Annuler"}}, "en": {"stringUnit": {"state": "translated", "value": "Undo"}}}},
+    "chat.a11y.message" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "%1$@ : %2$@"}}, "en": {"stringUnit": {"state": "translated", "value": "%1$@: %2$@"}}}},
+    "chat.author.you" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Toi"}}, "en": {"stringUnit": {"state": "translated", "value": "You"}}}},
+    "chat.instantReplies" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Réponses instantanées"}}, "en": {"stringUnit": {"state": "translated", "value": "Instant replies"}}}},
+    "chat.returnSends" : {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "Envoyer avec Retour"}}, "en": {"stringUnit": {"state": "translated", "value": "Send with Return"}}}}
   },
   "version" : "1.0"
 }

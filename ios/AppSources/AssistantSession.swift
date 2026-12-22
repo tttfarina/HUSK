@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import CompletionCore
+import ConversationCore
 import IntentCore
 import OnboardingCore
 import ProfileCore
@@ -10,29 +11,12 @@ import CaptureCore
 import AdaptationCore
 import PlannerCore
 
-/// What the assistant screen shows for the current visit, after the saved history.
-struct AssistantItem: Identifiable {
-    enum Content {
-        case request(String)
-        case line(key: String, argument: String?)
-        case proposal(Proposal)
-        case clarification(Clarification)
-        case notUnderstood(NotUnderstood)
-        case honesty
-        /// A fixed sentence of the adaptation bank (nothing to move, ...).
-        case adaptationLine(id: String)
-        /// A closed question of a quick action ("how much time is left?").
-        case quickQuestion(QuickActionFlow)
-        /// A reorganisation proposed by a quick action or by the gauge, with its before / after.
-        case reorganization(ReorganizationProposal)
-    }
-
-    let id = UUID()
-    let content: Content
-}
-
-/// The assistant as the app sees it: the engine, the local suggestions, the light history. Everything is local:
-/// no network, no AI. Built once in `AppStorage`.
+/// The assistant as the app sees it: the conversation (messages, memory of the last proposal), the local responder
+/// behind a router, the light history. Everything is local: no network, no AI. Built once in `AppStorage`.
+///
+/// What the person sees is `thread`: their sentences on the right, the assistant's sentences and cards on the left.
+/// An answer shows a short "typing" moment, then its words one after the other (at most about 0.6 s in all); with
+/// "Reduce motion" or the app setting it shows at once (`animatesReplies`).
 @MainActor
 @Observable
 final class AssistantSession {
@@ -41,11 +25,20 @@ final class AssistantSession {
     private(set) var name: String?
     /// How the person chose to see the assistant (avatar and tone). Kept in the profile; the root view keeps it up to date.
     private(set) var look: AssistantLook
-    private(set) var items: [AssistantItem] = []
+    /// The messages of the conversation, in order.
+    private(set) var thread = ConversationThread()
+    /// The assistant is "typing": the indicator is shown.
+    private(set) var isTyping = false
+    /// Messages whose words are appearing right now.
+    private(set) var animatedIDs: Set<UUID> = []
     /// What was kept from earlier visits (light, erasable).
     private(set) var previous: [ConversationLog.Entry]
     private(set) var changeCount = 0
+    /// Counts the sentences sent (triggers the light haptic).
+    private(set) var sentCount = 0
     let bank: IntentBank
+    /// Words appear one by one. The screen sets it to false with "Reduce motion" or when the person asked for instant replies.
+    @ObservationIgnored var animatesReplies = true
     /// Called when a request opens an existing screen. Set by the root view.
     @ObservationIgnored var onRoute: ((AssistantRoute) -> Void)?
     /// Called after something was written, so lists reload.
@@ -54,23 +47,32 @@ final class AssistantSession {
     @ObservationIgnored var onApproved: (() -> Void)?
 
     @ObservationIgnored private let engine: AssistantEngine
+    @ObservationIgnored private let local: LocalResponder
+    @ObservationIgnored private let router: ResponderRouter
+    @ObservationIgnored private var context: ConversationContext
     @ObservationIgnored private let taskStore: TaskStore
     @ObservationIgnored private let adaptation: AdaptationServices?
     /// The quick action waiting for an answer, if any.
     @ObservationIgnored private var quickFlow: QuickActionFlow?
+    /// The reorganisations shown in the thread, by the id of their proposal (for the before / after).
+    @ObservationIgnored private var reorganizations: [UUID: ReorganizationProposal] = [:]
     /// The hours of the profile, used to know how much time is left in the day. Set by the root view.
     @ObservationIgnored var timeline: TimelineRange = .default
     @ObservationIgnored private let goalMatcher: (any GoalMatching)?
     @ObservationIgnored private var suggester: CommandSuggester
     @ObservationIgnored private var log: ConversationLog
     @ObservationIgnored private let defaults: UserDefaults
+    /// The answers are shown one after the other: each waits for the previous one.
+    @ObservationIgnored private var presentation: Task<Void, Never>?
 
-    /// Nil when the bank cannot be read: the app then keeps working without the assistant commands.
+    /// Nil when a bank cannot be read: the app then keeps working without the assistant commands.
     init?(
         name: String?, look: AssistantLook = .default, taskStore: TaskStore, shoppingStore: ShoppingStore, noteStore: NoteStore,
         adaptation: AdaptationServices? = nil, defaults: UserDefaults = .standard
     ) {
-        guard let bank = try? IntentBank.loadBundled() else { return nil }
+        guard let bank = try? IntentBank.loadBundled(), let sentences = try? ConversationBank.loadBundled() else {
+            return nil
+        }
         let matcher = Self.makeGoalMatcher()
         self.bank = bank
         self.name = AssistantName.clean(name)
@@ -80,9 +82,14 @@ final class AssistantSession {
         let saved = ConversationLog.decode(defaults.data(forKey: Self.historyKey))
         self.log = saved
         self.previous = saved.entries
-        self.engine = AssistantEngine(
+        let engine = AssistantEngine(
             resolver: IntentResolver(bank: bank, goalMatcher: matcher, assistantName: AssistantName.clean(name)),
             taskStore: taskStore, shoppingStore: shoppingStore, noteStore: noteStore)
+        self.engine = engine
+        let local = LocalResponder(engine: engine, bank: sentences)
+        self.local = local
+        self.router = ResponderRouter(local: local)
+        self.context = ConversationContext(language: AppLanguage.current, tone: look.tone)
         self.suggester = Self.makeSuggester(bank: bank)
         self.taskStore = taskStore
         self.adaptation = adaptation
@@ -99,7 +106,7 @@ final class AssistantSession {
         CommandSuggester(bank: bank, language: AppLanguage.current)
     }
 
-    // MARK: Name
+    // MARK: Name and look
 
     /// The name shown in texts ("Assistant" when none was chosen).
     var displayName: String { AssistantName.display(name) }
@@ -111,13 +118,14 @@ final class AssistantSession {
         engine.resolver = IntentResolver(bank: bank, goalMatcher: goalMatcher, assistantName: clean)
     }
 
-    /// Applies a new look everywhere the avatar is shown (they all read `look`).
+    /// Applies a new look everywhere the avatar is shown (they all read `look`). The tone of the sentences follows.
     func updateLook(_ newValue: AssistantLook) {
         guard newValue != look else { return }
         look = newValue
+        context.tone = newValue.tone
     }
 
-    // MARK: Command bar
+    // MARK: Command bar and suggestions
 
     func suggestions(for typed: String) -> [String] { suggester.suggestions(for: typed) }
 
@@ -128,52 +136,168 @@ final class AssistantSession {
             bank: bank)
     }
 
+    /// The three pills "Tired", "Short on time", "Something came up".
+    var quickChips: [IntentChip] { StarterChips.quickChips(bank: bank) }
+
+    /// A few sentences to try, shown in the empty conversation: several things at once, then simple requests.
+    func exampleSentences() -> [String] {
+        let language = AppLanguage.current
+        var result = [L10n.string("chat.example.multi")]
+        for kind in [IntentKind.addShopping, .addTask, .planDay] {
+            if let example = bank.examples.first(where: { $0.kind == kind }) { result.append(example.text[language]) }
+        }
+        return result
+    }
+
     var honestyText: String { AssistantHonesty.text(language: AppLanguage.current) }
 
-    // MARK: Requests
+    // MARK: Sending
 
+    /// What the person typed (or tapped as a suggestion): shown on the right, answered on the left.
     func submit(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        items.append(AssistantItem(content: .request(trimmed)))
-        record(.request, text: trimmed)
-        present(engine.handle(trimmed))
-    }
-
-    func choose(_ option: ClarificationOption) {
-        present(engine.outcome(for: option.choice))
-    }
-
-    private func present(_ outcome: AssistantOutcome) {
-        switch outcome {
-        case .empty:
-            break
-        case .proposal(let proposal):
-            items.append(AssistantItem(content: .proposal(proposal)))
-        case .route(let route):
-            if case .quickAction(let kind, let minutes) = route {
-                startQuickAction(kind, minutes: minutes)
-            } else {
-                onRoute?(route)
-            }
-        case .clarification(let clarification):
-            items.append(AssistantItem(content: .clarification(clarification)))
-        case .notUnderstood(let value):
-            items.append(AssistantItem(content: .notUnderstood(value)))
-        case .info(let key):
-            items.append(AssistantItem(content: .line(key: key, argument: nil)))
-        case .aboutAssistant:
-            items.append(AssistantItem(content: .honesty))
-        }
+        let shown = String(trimmed.prefix(MultiIntentSplitter.maxInputLength))
+        thread.append(.user(shown), date: Date())
+        record(.request, text: shown)
+        sentCount += 1
         changeCount += 1
+        answer { [self] in
+            refreshContext()
+            let reply = await router.respond(to: shown, context: context)
+            await show(reply)
+        }
+    }
+
+    /// Someone tapped one of the closed answers under the last message. The answer is shown as a sentence of theirs.
+    func choose(_ reply: QuickReply) {
+        switch reply.action {
+        case .send(let text):
+            submit(text)
+        case .choose(let option):
+            echo(reply)
+            answer { [self] in
+                refreshContext()
+                await show(local.reply(forChoice: option.choice, context: context))
+            }
+        case .followUp(let followUp):
+            echo(reply)
+            answer { [self] in
+                refreshContext()
+                await show(local.reply(forFollowUp: followUp, context: context))
+            }
+        case .timeLeft(let minutes):
+            echo(reply)
+            answer { [self] in
+                quickFlow?.chooseTimeLeft(minutes)
+                await show(ConversationReply(parts: advanceQuickAction()))
+            }
+        case .duration(let minutes):
+            echo(reply)
+            answer { [self] in
+                quickFlow?.chooseDuration(minutes)
+                await show(ConversationReply(parts: advanceQuickAction()))
+            }
+        case .start(let start):
+            echo(reply)
+            answer { [self] in
+                quickFlow?.chooseStart(start)
+                await show(ConversationReply(parts: advanceQuickAction()))
+            }
+        }
+    }
+
+    /// The text of an answer, as shown in the conversation.
+    func label(of reply: QuickReply) -> String {
+        switch reply.label {
+        case .verbatim(let text): return text
+        case .catalogKey(let key): return L10n.string(key)
+        }
+    }
+
+    private func echo(_ reply: QuickReply) {
+        thread.append(.user(label(of: reply)), date: Date())
+        sentCount += 1
+        changeCount += 1
+    }
+
+    private func refreshContext() {
+        context.language = AppLanguage.current
+        context.tone = look.tone
     }
 
     /// Tells the screen that a card was edited (cards are observed values of their own).
     func touch() { changeCount += 1 }
 
     func showHonesty() {
-        items.append(AssistantItem(content: .honesty))
+        let text = honestyText
+        answer { [self] in await show(ConversationReply(parts: [.text(text)])) }
+    }
+
+    // MARK: Showing a reply
+
+    /// Runs the work after the previous answer is finished, so the answers keep their order.
+    private func answer(_ work: @escaping @MainActor () async -> Void) {
+        let before = presentation
+        presentation = Task { @MainActor in
+            await before?.value
+            guard !Task.isCancelled else { return }
+            await work()
+        }
+    }
+
+    private func show(_ reply: ConversationReply) async {
+        context.record(reply)
+        // A screen to open is opened at once: it needs no typing moment.
+        for part in reply.parts {
+            if case .route(let route) = part { onRoute?(route) }
+        }
+        var parts = reply.parts
+        var index = 0
+        var isFirstText = true
+        while index < parts.count {
+            guard !Task.isCancelled else {
+                isTyping = false
+                return
+            }
+            let part = parts[index]
+            index += 1
+            switch part {
+            case .text(let text):
+                await showText(text, animated: isFirstText && animatesReplies)
+                isFirstText = false
+            case .proposal(let proposal):
+                thread.append(.proposal(proposal), date: Date())
+            case .quickReplies(let replies):
+                thread.append(.quickReplies(replies), date: Date())
+            case .system(let text):
+                thread.append(.system(text), date: Date())
+            case .route:
+                break
+            case .quickAction(let kind, let minutes):
+                parts.insert(contentsOf: startQuickAction(kind, minutes: minutes), at: index)
+            }
+            changeCount += 1
+        }
+    }
+
+    /// The typing indicator, then the words one by one. The whole thing never lasts more than `TextReveal.maxTotalSeconds`.
+    private func showText(_ text: String, animated: Bool) async {
+        let plan = TextReveal.plan(for: text, animated: animated)
+        if plan.typingDelay > 0 {
+            isTyping = true
+            changeCount += 1
+            try? await Task.sleep(for: .seconds(plan.typingDelay))
+            isTyping = false
+            guard !Task.isCancelled else { return }
+        }
+        let id = thread.append(.assistantText(text), date: Date())
         changeCount += 1
+        if plan.revealDuration > 0 {
+            animatedIDs.insert(id)
+            try? await Task.sleep(for: .seconds(plan.revealDuration))
+            animatedIDs.remove(id)
+        }
     }
 
     // MARK: Quick actions (tired, short on time, something came up) and the gauge
@@ -183,66 +307,79 @@ final class AssistantSession {
         adaptation?.text(id, values) ?? ""
     }
 
-    /// The three pills of the command bar and of the assistant screen.
-    var quickChips: [IntentChip] { StarterChips.quickChips(bank: bank) }
-
-    private func startQuickAction(_ kind: QuickActionKind, minutes: Int?) {
-        guard adaptation != nil else {
-            items.append(AssistantItem(content: .line(key: "assistant.info.error", argument: nil)))
-            return
-        }
-        quickFlow = QuickActionFlow(kind: kind, minutes: minutes)
-        advanceQuickAction()
+    private func errorText() -> String {
+        local.text(.infoError, context: context)
     }
 
-    private func advanceQuickAction() {
-        guard let flow = quickFlow else { return }
+    private func startQuickAction(_ kind: QuickActionKind, minutes: Int?) -> [ConversationReply.Part] {
+        guard adaptation != nil else { return [.text(errorText())] }
+        quickFlow = QuickActionFlow(kind: kind, minutes: minutes)
+        return advanceQuickAction()
+    }
+
+    /// The next closed question of the quick action, or the reorganisation card once everything is known.
+    private func advanceQuickAction() -> [ConversationReply.Part] {
+        guard let flow = quickFlow else { return [] }
         if let request = flow.request {
             quickFlow = nil
-            propose(request, on: Date())
-        } else {
-            items.append(AssistantItem(content: .quickQuestion(flow)))
+            return propose(request, on: Date())
         }
+        var parts: [ConversationReply.Part] = []
+        if let id = flow.questionMessageID { parts.append(.text(adaptationText(id))) }
+        let replies = quickReplies(for: flow)
+        if !replies.isEmpty { parts.append(.quickReplies(replies)) }
+        return parts
     }
 
-    func chooseTimeLeft(_ minutes: Int?) {
-        quickFlow?.chooseTimeLeft(minutes)
-        advanceQuickAction()
-        changeCount += 1
-    }
-
-    func chooseDuration(_ minutes: Int) {
-        quickFlow?.chooseDuration(minutes)
-        advanceQuickAction()
-        changeCount += 1
-    }
-
-    func chooseStart(_ start: UnexpectedStart) {
-        quickFlow?.chooseStart(start)
-        advanceQuickAction()
-        changeCount += 1
+    /// The closed answers of a quick action: never free text.
+    private func quickReplies(for flow: QuickActionFlow) -> [QuickReply] {
+        switch flow.step {
+        case .askTimeLeft:
+            return QuickActionFlow.timeLeftChoices.enumerated().map { index, choice in
+                QuickReply(
+                    id: "time\(index)", label: .catalogKey(QuickActionFlow.durationLabelKey(choice)),
+                    action: .timeLeft(choice))
+            }
+        case .askDuration:
+            return QuickActionFlow.unexpectedDurations.enumerated().map { index, minutes in
+                QuickReply(
+                    id: "duration\(index)", label: .catalogKey(QuickActionFlow.durationLabelKey(minutes)),
+                    action: .duration(minutes))
+            }
+        case .askStart:
+            return UnexpectedStart.allCases.enumerated().map { index, start in
+                QuickReply(
+                    id: "start\(index)", label: .catalogKey(QuickActionFlow.startLabelKey(start)),
+                    action: .start(start))
+            }
+        case .ready:
+            return []
+        }
     }
 
     /// From the gauge of a heavy day: proposes to move one task. Same card as the quick actions.
     func proposeLighten(day: Date) {
-        propose(.lighten, on: day)
-        changeCount += 1
+        answer { [self] in await show(ConversationReply(parts: propose(.lighten, on: day))) }
     }
 
     /// Builds the reorganisation card. Nothing is written: it waits for "Approve".
-    private func propose(_ request: QuickActionRequest, on day: Date) {
-        guard let adaptation, let all = try? taskStore.allTasks() else {
-            items.append(AssistantItem(content: .line(key: "assistant.info.error", argument: nil)))
-            return
-        }
-        let context = ReorganizationContext(
+    private func propose(_ request: QuickActionRequest, on day: Date) -> [ConversationReply.Part] {
+        guard let adaptation, let all = try? taskStore.allTasks() else { return [.text(errorText())] }
+        let reorganizationContext = ReorganizationContext(
             now: Date(), calendar: .current, day: day, range: timeline, rules: adaptation.bank.demanding)
-        switch ReorganizationPlanner.plan(for: request, tasks: all.map(TaskSnapshot.init), context: context) {
+        switch ReorganizationPlanner.plan(for: request, tasks: all.map(TaskSnapshot.init), context: reorganizationContext) {
         case .nothing(let id):
-            items.append(AssistantItem(content: .adaptationLine(id: id)))
+            return [.text(adaptationText(id))]
         case .plan(let plan):
-            items.append(AssistantItem(content: .reorganization(ReorganizationProposal(plan: plan))))
+            let item = ReorganizationProposal(plan: plan)
+            reorganizations[item.proposal.id] = item
+            return [.text(adaptationText(item.plan.introMessageID)), .proposal(item.proposal)]
         }
+    }
+
+    /// The before / after of a reorganisation card, nil for any other proposal.
+    func reorganization(for proposal: Proposal) -> ReorganizationProposal? {
+        reorganizations[proposal.id]
     }
 
     /// Minutes the planner may still add to `day` (80 % of the available time, minus what is planned). Nil when the
@@ -260,6 +397,22 @@ final class AssistantSession {
         record(.action, text: "assistant.log.approved", argument: "\(result.applied)")
         onDataChanged?()
         if result.applied > 0 { onApproved?() }
+        changeCount += 1
+    }
+
+    /// Cards waiting in the conversation, and how many actions "Approve all" would do.
+    var pendingProposalCount: Int { thread.pendingProposals.filter { $0.approveCount > 0 }.count }
+    var pendingApprovalCount: Int { thread.pendingProposals.reduce(0) { $0 + $1.approveCount } }
+
+    /// "Approve all": approves every proposal waiting in the conversation (the person sees the number first).
+    func approveAll() {
+        let waiting = thread.pendingProposals.filter { $0.approveCount > 0 }
+        guard !waiting.isEmpty else { return }
+        var applied = 0
+        for proposal in waiting { applied += engine.approve(proposal).applied }
+        record(.action, text: "assistant.log.approved", argument: "\(applied)")
+        onDataChanged?()
+        if applied > 0 { onApproved?() }
         changeCount += 1
     }
 
@@ -281,10 +434,18 @@ final class AssistantSession {
 
     // MARK: History
 
+    /// Forgets the conversation, what the assistant remembered of it and the saved history.
     func clearHistory() {
+        presentation?.cancel()
+        presentation = nil
+        isTyping = false
+        animatedIDs = []
+        thread.clear()
+        context.reset()
+        quickFlow = nil
+        reorganizations = [:]
         log.clear()
         previous = []
-        items = []
         defaults.removeObject(forKey: Self.historyKey)
         changeCount += 1
     }
