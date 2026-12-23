@@ -71,6 +71,13 @@ public final class LocalResponder: ConversationResponder {
         }
     }
 
+    /// The fixed answer to a request outside the domain of the assistant: one sentence of the bank chosen by the kind,
+    /// no card, no question, nothing of the request repeated. `isLocalShortcut`: nothing more is asked of anyone.
+    /// Distress is answered the same way (a gentle message, not a refusal).
+    public func scopeReply(_ kind: OutOfScopeKind, context: ConversationContext) -> ConversationReply {
+        ConversationReply(parts: [.text(sentence(kind.sentenceID, context))], isLocalShortcut: true)
+    }
+
     // MARK: Sentences
 
     /// A fixed sentence of the bank, in the tone and language of the context (for the texts the app itself shows).

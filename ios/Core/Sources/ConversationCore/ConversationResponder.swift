@@ -12,6 +12,9 @@ public protocol ConversationResponder {
 
 /// Chooses who answers, in this order:
 ///
+/// 0. a request that is obviously outside the domain of the assistant (see `ScopePrefilter`: a poem, code, a general
+///    question, medical advice, a role-play...) gets a fixed refusal at once, with no card and no call: nothing leaves the
+///    phone. Distress gets a gentle fixed message, never a refusal. Only when `refusal` is set (the app sets it);
 /// 1. the local answer when it is obviously enough (a greeting, a thanks, a follow-up on a card, a screen to open, a
 ///    quick action): exact, free, instant, and no sentence leaves the phone;
 /// 2. the online assistant, when EVERY condition holds (see `OnlineGate`: configured, consent given, switched on,
@@ -35,6 +38,9 @@ public final class ResponderRouter: ConversationResponder {
     /// Off by default: the narrow fallback of `online`. Nothing in the app turns it on.
     public var onlineFallbackEnabled = false
 
+    /// The fixed answer for a request outside the domain (`LocalResponder.scopeReply`). Nil: no pre-filter.
+    public var refusal: (@MainActor (OutOfScopeKind, ConversationContext) -> ConversationReply)?
+
     public init(local: any ConversationResponder, online: (any ConversationResponder)? = nil) {
         self.local = local
         self.online = online
@@ -57,6 +63,7 @@ public final class ResponderRouter: ConversationResponder {
     }
 
     public func respond(to text: String, context: ConversationContext) async -> ConversationReply {
+        if let refusal, let kind = ScopePrefilter.check(text) { return refusal(kind, context) }
         let first = await local.respond(to: text, context: context)
         if first.isLocalShortcut { return first }
 
@@ -87,7 +94,10 @@ extension ConversationReply {
         // A request that was refused as malformed is our own fault, not worth a sentence.
         if failure == .rejected { return self }
         var copy = self
-        copy.parts.insert(.system(make(failure.sentenceID, context)), at: 0)
+        // The server's own fixed sentence when it paused the assistant (already cleaned), the bank's otherwise.
+        var line = make(failure.sentenceID, context)
+        if case .paused(let message?, _) = failure { line = message }
+        copy.parts.insert(.system(line), at: 0)
         return copy
     }
 }

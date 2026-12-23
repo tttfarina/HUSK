@@ -49,6 +49,9 @@ public final class OnlineGate {
         case offline
         /// The allowance of the day is used up.
         case quotaReached
+        /// The server paused the online assistant until tomorrow (too many requests outside its domain). The local
+        /// assistant keeps answering; `assistantPausedMessage` is the fixed sentence of the server, when it gave one.
+        case assistantPaused
         /// The service did not answer well a moment ago: not asked for a short while.
         case paused
         case active
@@ -60,6 +63,8 @@ public final class OnlineGate {
     public static let rateLimitPause: TimeInterval = 60
     public static let versionPause: TimeInterval = 3600
     public static let maxPause: TimeInterval = 600
+    /// The longest pause the server may ask for when it pauses the assistant (a day and a half).
+    public static let maxAssistantPause: TimeInterval = 129_600
 
     public let isConfigured: Bool
     public let consent: OnlineConsent
@@ -67,6 +72,9 @@ public final class OnlineGate {
     public private(set) var quotaRemaining: Int?
     public private(set) var pausedUntil: Date?
     public private(set) var quotaReachedUntil: Date?
+    /// Until when the server keeps the online assistant paused (`assistant_paused`), and its fixed sentence.
+    public private(set) var assistantPausedUntil: Date?
+    public private(set) var assistantPausedMessage: String?
 
     @ObservationIgnored private let reachability: any OnlineReachability
     @ObservationIgnored private let switchStorage: any OnlineSwitchStorage
@@ -105,6 +113,7 @@ public final class OnlineGate {
         guard reachability.isOnline else { return .offline }
         let current = now()
         if let until = quotaReachedUntil, until > current { return .quotaReached }
+        if let until = assistantPausedUntil, until > current { return .assistantPaused }
         if let until = pausedUntil, until > current { return .paused }
         return .active
     }
@@ -116,6 +125,8 @@ public final class OnlineGate {
     public func noteSuccess(quotaRemaining remaining: Int?) {
         pausedUntil = nil
         quotaReachedUntil = nil
+        assistantPausedUntil = nil
+        assistantPausedMessage = nil
         quotaRemaining = remaining
         // The server says none is left: no need to ask again before tomorrow.
         if remaining == 0 { quotaReachedUntil = startOfNextDay() }
@@ -126,6 +137,11 @@ public final class OnlineGate {
         case .quota:
             quotaRemaining = 0
             quotaReachedUntil = startOfNextDay()
+        case .paused(let message, let after):
+            // Until the end of the day (the server pauses until midnight UTC), or as long as it says, at most a day and a half.
+            let seconds = after.map { min(max(TimeInterval($0), 1), Self.maxAssistantPause) }
+            assistantPausedUntil = seconds.map { now().addingTimeInterval($0) } ?? startOfNextDay()
+            assistantPausedMessage = message
         case .rateLimited(let after):
             pause(after.map { TimeInterval($0) } ?? Self.rateLimitPause)
         case .unavailable(let after):
@@ -156,5 +172,7 @@ public final class OnlineGate {
     public func resetPauses() {
         pausedUntil = nil
         quotaReachedUntil = nil
+        assistantPausedUntil = nil
+        assistantPausedMessage = nil
     }
 }

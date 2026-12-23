@@ -11,6 +11,7 @@ struct AssistantView: View {
 
     @State private var showsEditor = false
     @State private var confirmClear = false
+    @State private var showsCapabilities = false
     @SwiftUI.AppStorage("assistant.returnSends") private var returnSends = false
     @SwiftUI.AppStorage("assistant.instantReplies") private var instantReplies = false
     @SwiftUI.AppStorage(DictationController.autoSendKey) private var voiceAutoSend = false
@@ -19,7 +20,9 @@ struct AssistantView: View {
 
     var body: some View {
         NavigationStack {
-            ChatView(assistant: assistant, unclassifiedTasks: unclassifiedTasks, inboxNotes: inboxNotes)
+            ChatView(
+                assistant: assistant, unclassifiedTasks: unclassifiedTasks, inboxNotes: inboxNotes,
+                onShowCapabilities: { showsCapabilities = true })
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) { title }
@@ -30,6 +33,9 @@ struct AssistantView: View {
                 }
                 .sheet(isPresented: $showsEditor) {
                     AssistantEditorView(assistant: assistant, profileSession: profileSession)
+                }
+                .sheet(isPresented: $showsCapabilities) {
+                    CapabilitiesView { assistant.submit($0) }
                 }
                 .confirmationDialog(Text("assistant.history.clear.title"), isPresented: $confirmClear, titleVisibility: .visible) {
                     Button("assistant.history.clear", role: .destructive) { assistant.clearHistory() }
@@ -54,6 +60,9 @@ struct AssistantView: View {
         Menu {
             Button { showsEditor = true } label: {
                 Label("assistant.customize", systemImage: "paintpalette")
+            }
+            Button { showsCapabilities = true } label: {
+                Label("assistant.capabilities", systemImage: "list.bullet.rectangle")
             }
             Button { assistant.showHonesty() } label: {
                 Label("assistant.how", systemImage: "questionmark.circle")

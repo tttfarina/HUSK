@@ -204,6 +204,23 @@ public struct OnlineTurnResponse: Equatable, Sendable {
         public let droppedContextItems: Int?
         /// The server answered by itself (a greeting): no model was called.
         public let local: Bool?
+        /// What the server decided about the request (contract 1.2, optional: nil when the server does not say, or says
+        /// a value this version does not know). `outOfScope`: `reply` is a fixed sentence of the server.
+        public let scope: OnlineScope?
+        /// Why the request is outside the domain; only read when `scope` is `outOfScope`.
+        public let outOfScopeKind: OutOfScopeKind?
+
+        public init(
+            requestID: String?, quotaRemaining: Int?, droppedContextItems: Int?, local: Bool?,
+            scope: OnlineScope? = nil, outOfScopeKind: OutOfScopeKind? = nil
+        ) {
+            self.requestID = requestID
+            self.quotaRemaining = quotaRemaining
+            self.droppedContextItems = droppedContextItems
+            self.local = local
+            self.scope = scope
+            self.outOfScopeKind = outOfScopeKind
+        }
     }
 
     public let reply: String
@@ -386,12 +403,29 @@ private struct WireMeta: Decodable {
     let quotaRemaining: Int?
     let droppedContextItems: Int?
     let local: Bool?
+    /// Raw words: an unknown or malformed value is ignored (the field is optional and may grow), never an error.
+    let scope: String?
+    let outOfScopeKind: String?
 
     enum CodingKeys: String, CodingKey {
         case requestID = "request_id"
         case quotaRemaining = "quota_remaining"
         case droppedContextItems = "dropped_context_items"
         case local
+        case scope
+        case outOfScopeKind = "out_of_scope_kind"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        requestID = try c.decodeIfPresent(String.self, forKey: .requestID)
+        quotaRemaining = try c.decodeIfPresent(Int.self, forKey: .quotaRemaining)
+        droppedContextItems = try c.decodeIfPresent(Int.self, forKey: .droppedContextItems)
+        local = try c.decodeIfPresent(Bool.self, forKey: .local)
+        let rawScope = try? c.decodeIfPresent(String.self, forKey: .scope)
+        let rawKind = try? c.decodeIfPresent(String.self, forKey: .outOfScopeKind)
+        scope = rawScope
+        outOfScopeKind = rawKind
     }
 }
 
@@ -412,7 +446,10 @@ private struct WireTurn: Decodable {
         let meta = try c.value(WireMeta.self, "meta")
         self.meta = .init(
             requestID: meta.requestID, quotaRemaining: meta.quotaRemaining,
-            droppedContextItems: meta.droppedContextItems, local: meta.local)
+            droppedContextItems: meta.droppedContextItems, local: meta.local,
+            scope: meta.scope.flatMap(OnlineScope.init(rawValue:)),
+            // A category this version does not know is "other": still a refusal, never a failure.
+            outOfScopeKind: meta.outOfScopeKind.map { OutOfScopeKind(rawValue: $0) ?? .other })
     }
 }
 

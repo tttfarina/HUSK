@@ -8,6 +8,8 @@ struct ChatView: View {
     let assistant: AssistantSession
     let unclassifiedTasks: Int
     let inboxNotes: Int
+    /// Opens "What I can do" (examples by category).
+    let onShowCapabilities: () -> Void
 
     @State private var text = ""
     @State private var editing: CardEditTarget?
@@ -94,7 +96,8 @@ struct ChatView: View {
             ScrollView {
                 ChatEmptyState(
                     assistant: assistant, examples: assistant.exampleSentences(),
-                    suggestions: suggestions, onSend: send)
+                    suggestions: suggestions, onSend: send,
+                    onShowCapabilities: onShowCapabilities)
                     .padding(.horizontal, DSSpace.l)
             }
             .scrollDismissesKeyboard(.interactively)

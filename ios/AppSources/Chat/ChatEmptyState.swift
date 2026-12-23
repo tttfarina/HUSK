@@ -8,6 +8,7 @@ struct ChatEmptyState: View {
     let examples: [String]
     let suggestions: [ChatSuggestion]
     let onSend: (String) -> Void
+    let onShowCapabilities: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpace.xl) {
@@ -33,6 +34,13 @@ struct ChatEmptyState: View {
                     .buttonStyle(.plain)
                 }
             }
+
+            // What the assistant does, so that nothing it declines is a surprise.
+            Button(action: onShowCapabilities) {
+                Chip("assistant.capabilities", systemImage: "questionmark.circle", tint: DSColor.accentSoft)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("capabilities.open.hint"))
 
             section("chat.suggestions.title") {
                 ForEach(suggestions) { suggestion in

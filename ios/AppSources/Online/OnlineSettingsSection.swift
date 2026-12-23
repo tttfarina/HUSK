@@ -103,6 +103,7 @@ struct OnlineSettingsSection: View {
         case .disabled: return "online.status.disabled"
         case .offline: return "online.status.offline"
         case .quotaReached: return "online.status.quotaReached"
+        case .assistantPaused: return "online.status.assistantPaused"
         case .paused: return "online.status.paused"
         case .active: return "online.status.active"
         }
@@ -112,7 +113,7 @@ struct OnlineSettingsSection: View {
         switch online.gate.status {
         case .active: return "cloud"
         case .offline: return "wifi.slash"
-        case .quotaReached: return "moon.zzz"
+        case .quotaReached, .assistantPaused: return "moon.zzz"
         case .paused: return "pause.circle"
         case .notConfigured, .needsConsent, .disabled: return "iphone"
         }

@@ -33,12 +33,16 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
     private let protectedNames: @MainActor () -> [String]
     private let now: () -> Date
     private let calendar: () -> Calendar
+    private let fixedRefusal: (@MainActor (OutOfScopeKind, ConversationContext) -> ConversationReply)?
 
+    /// `fixedRefusal`: the fixed answer of the bank for a request the server says is outside the domain
+    /// (`LocalResponder.scopeReply`). Without it, the fixed sentence of the server itself is shown (still without cards).
     public init(
         api: any OnlineAPI, consent: OnlineConsent, gate: OnlineGate, engine: AssistantEngine,
         items: @escaping @MainActor () -> [OnlineItemSource], history: @escaping @MainActor () -> [OnlineHistoryTurn],
         protectedNames: @escaping @MainActor () -> [String] = { [] }, now: @escaping () -> Date = Date.init,
-        calendar: @escaping () -> Calendar = { Calendar.current }
+        calendar: @escaping () -> Calendar = { Calendar.current },
+        fixedRefusal: (@MainActor (OutOfScopeKind, ConversationContext) -> ConversationReply)? = nil
     ) {
         self.api = api
         self.consent = consent
@@ -49,6 +53,7 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
         self.protectedNames = protectedNames
         self.now = now
         self.calendar = calendar
+        self.fixedRefusal = fixedRefusal
     }
 
     /// `ConversationResponder`: the reply, or an empty one (which the router reads as "keep the local answer").
@@ -117,6 +122,9 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
         from response: OnlineTurnResponse, refs: [String: OnlineItemSource], context: ConversationContext,
         calendar: Calendar
     ) -> ConversationReply? {
+        // Outside the domain: the server decided. Whatever else the answer holds (cards, a question) is never read.
+        if response.meta.scope == .outOfScope { return outOfScopeReply(for: response, context: context) }
+
         // The sentence is shown to the person: it must hold nothing a card could not hold either.
         let sentence = SensitiveDataFilter.tidy(response.reply)
         guard !sentence.isEmpty, SensitiveDataFilter.isSafeToShow(sentence) else { return nil }
@@ -140,6 +148,20 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
             parts.append(.proposal(proposal))
         }
         return ConversationReply(parts: parts, source: .online, asksPrecision: asksPrecision)
+    }
+
+    /// A refusal: a fixed sentence, no card, no question. The kind (closed list) chooses the sentence of the bank; the
+    /// text of the request is never repeated.
+    private func outOfScopeReply(for response: OnlineTurnResponse, context: ConversationContext) -> ConversationReply? {
+        if let fixedRefusal {
+            var reply = fixedRefusal(response.meta.outOfScopeKind ?? .other, context)
+            reply.source = .online
+            reply.isLocalShortcut = false
+            return reply
+        }
+        let sentence = SensitiveDataFilter.tidy(response.reply)
+        guard !sentence.isEmpty, SensitiveDataFilter.isSafeToShow(sentence) else { return nil }
+        return ConversationReply(parts: [.text(sentence)], source: .online)
     }
 
     /// The closed answers: tapping one sends its words as the next sentence. Nil when a label cannot be shown.

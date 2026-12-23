@@ -790,6 +790,114 @@
           "en": "Not sent online."
         }
       ]
+    },
+    "online.paused": {
+      "warm": [
+        {
+          "fr": "L'assistant en ligne se repose jusqu'à demain. Je reste là pour tes tâches, ton planning et tes courses, ici sur ton téléphone.",
+          "en": "The online assistant is resting until tomorrow. I'm still here for your tasks, planning and shopping, right on your phone."
+        },
+        {
+          "fr": "Pause en ligne jusqu'à demain, rien de grave : je continue ici avec tes tâches, ton planning et tes courses.",
+          "en": "Online is taking a break until tomorrow, no worries: I carry on here with your tasks, planning and shopping."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "L'assistant en ligne est en pause jusqu'à demain. Les fonctions locales de l'app restent disponibles.",
+          "en": "The online assistant is paused until tomorrow. The app's local features remain available."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "En ligne en pause jusqu'à demain. Fonctions locales disponibles.",
+          "en": "Online paused until tomorrow. Local features available."
+        }
+      ]
+    },
+    "scope.refusal": {
+      "warm": [
+        {
+          "fr": "Je m'occupe de ton organisation : tâches, planning, événements, courses. Pour ça, je ne peux pas t'aider.",
+          "en": "I take care of your organization: tasks, planning, events, shopping. I can't help with that one."
+        },
+        {
+          "fr": "Ce n'est pas mon rayon ! Je peux t'aider avec tes tâches, ton planning, tes événements ou tes courses.",
+          "en": "That's not my area! I can help with your tasks, planning, events or shopping."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Cette demande sort de mon domaine : tâches, planning, événements et courses.",
+          "en": "That request is outside my domain: tasks, planning, events and shopping."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Hors de mon domaine. Je gère tâches, planning, courses.",
+          "en": "Outside my domain. I handle tasks, planning, shopping."
+        }
+      ]
+    },
+    "scope.professional": {
+      "warm": [
+        {
+          "fr": "Pour ça, mieux vaut en parler à un professionnel. Moi, je peux t'aider à organiser ton temps et tes rendez-vous.",
+          "en": "For that, it's best to talk to a professional. I can help you organize your time and appointments."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Je ne peux pas te conseiller sur ce sujet : voir un professionnel. Je peux organiser tes rendez-vous.",
+          "en": "I can't advise on this: please see a professional. I can organize your appointments."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Voir un professionnel. Je peux organiser tes rendez-vous.",
+          "en": "Please see a professional. I can organize your appointments."
+        }
+      ]
+    },
+    "scope.internal": {
+      "warm": [
+        {
+          "fr": "Je reste l'assistant de ton organisation et je garde mon fonctionnement interne pour moi. On parle de ta journée ?",
+          "en": "I stay your organization assistant and keep my inner workings to myself. Shall we talk about your day?"
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Je reste l'assistant d'organisation de l'app. Je ne partage pas mon fonctionnement interne.",
+          "en": "I remain the app's organization assistant. I don't share my internal workings."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Je reste ton assistant d'organisation. Fonctionnement interne non partagé.",
+          "en": "I stay your organization assistant. Internals are not shared."
+        }
+      ]
+    },
+    "scope.distress": {
+      "warm": [
+        {
+          "fr": "Ça a l'air vraiment difficile, et tu n'es pas seul(e). Parle à un proche, aux urgences de ton pays ou à un professionnel de santé.",
+          "en": "That sounds really hard, and you're not alone. Talk to someone you trust, local emergency services or a health professional."
+        }
+      ],
+      "neutral": [
+        {
+          "fr": "Cela semble difficile. Contacte un proche, les urgences de ton pays ou un professionnel de santé.",
+          "en": "That sounds difficult. Please contact someone you trust, local emergency services or a health professional."
+        }
+      ],
+      "concise": [
+        {
+          "fr": "Contacte un proche ou les urgences de ton pays.",
+          "en": "Please contact someone you trust or local emergency services."
+        }
+      ]
     }
   },
   "words": {

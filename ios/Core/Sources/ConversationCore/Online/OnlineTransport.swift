@@ -114,6 +114,10 @@ public enum OnlineFailure: Error, Equatable, Sendable {
     case consentRequired
     /// The server does not know this version of the contract: the app is too old or too new.
     case unsupportedVersion
+    /// Too many requests outside the domain of the assistant today: the online assistant is paused until tomorrow
+    /// (`429 assistant_paused`). `message` is the fixed sentence of the server (`details.message`), already cleaned;
+    /// nil when it said none or when it could not be shown. The local functions stay available.
+    case paused(message: String?, retryAfter: Int?)
     /// The request was refused as malformed (a bug on our side, never shown as such).
     case rejected
     /// The sentence holds something personal: it never left the phone.
@@ -125,6 +129,7 @@ extension OnlineFailure {
     public var sentenceID: SentenceID {
         switch self {
         case .quota, .rateLimited: return .onlineQuota
+        case .paused: return .onlinePaused
         case .privateContent: return .onlinePrivate
         default: return .onlineUnavailable
         }
@@ -133,12 +138,26 @@ extension OnlineFailure {
 
 private struct WireErrorBody: Decodable {
     struct Inner: Decodable {
+        struct Details: Decodable {
+            let message: String?
+        }
+
         let code: String?
         let retryAfterSeconds: Int?
+        let message: String?
 
         enum CodingKeys: String, CodingKey {
-            case code
+            case code, details
             case retryAfterSeconds = "retry_after_seconds"
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            code = try c.decodeIfPresent(String.self, forKey: .code)
+            retryAfterSeconds = try c.decodeIfPresent(Int.self, forKey: .retryAfterSeconds)
+            // `details` differs from one error to another: anything that is not `{ "message": "..." }` is ignored.
+            let details = try? c.decodeIfPresent(Details.self, forKey: .details)
+            message = details?.message
         }
     }
 
@@ -147,13 +166,25 @@ private struct WireErrorBody: Decodable {
 
 /// The error body of the contract: `{ "error": { "code", "retry_after_seconds" } }`. Everything else is ignored.
 struct OnlineErrorBody {
+    /// The longest fixed sentence of the server we show.
+    static let maxPausedMessage = 240
+
     let code: String?
     let retryAfter: Int?
+    /// `error.details.message`, cleaned and checked: nil when absent, empty, too long or not safe to show.
+    let message: String?
 
     init(data: Data, headers: [String: String]) {
         let wire = try? JSONDecoder().decode(WireErrorBody.self, from: data)
         code = wire?.error?.code
         retryAfter = wire?.error?.retryAfterSeconds ?? headers["retry-after"].flatMap { Int($0) }
+        if let raw = wire?.error?.message {
+            let clean = SensitiveDataFilter.tidy(raw)
+            let usable = !clean.isEmpty && clean.count <= Self.maxPausedMessage && SensitiveDataFilter.isSafeToShow(clean)
+            message = usable ? clean : nil
+        } else {
+            message = nil
+        }
     }
 
     /// What a non-200 answer means.
@@ -164,7 +195,12 @@ struct OnlineErrorBody {
         case 401: return .unauthorized
         case 403: return body.code == "consent_required" ? .consentRequired : .unavailable(retryAfter: nil)
         case 422: return .unsupportedVersion
-        case 429: return body.code == "quota_exceeded" ? .quota : .rateLimited(retryAfter: body.retryAfter)
+        case 429:
+            switch body.code {
+            case "quota_exceeded": return .quota
+            case "assistant_paused": return .paused(message: body.message, retryAfter: body.retryAfter)
+            default: return .rateLimited(retryAfter: body.retryAfter)
+            }
         default: return .unavailable(retryAfter: body.retryAfter)
         }
     }

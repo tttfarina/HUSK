@@ -104,6 +104,8 @@ final class AssistantSession {
         self.online = online
         // The planner never uses more than 80 % of the time available in a day.
         self.engine.planDayBudget = { [weak self] day in self?.planningBudget(for: day) }
+        // A request obviously outside the domain (a poem, code, a general question...) gets a fixed refusal on the phone.
+        self.router.refusal = { [local] kind, context in local.scopeReply(kind, context: context) }
         configureOnline()
     }
 
@@ -115,10 +117,12 @@ final class AssistantSession {
             api: api, consent: online.consent, gate: online.gate, engine: engine,
             items: { [weak self] in self?.onlineItems() ?? [] },
             history: { [weak self] in self?.onlineHistory() ?? [] },
-            protectedNames: { [weak self] in self?.personalNames ?? [] })
+            protectedNames: { [weak self] in self?.personalNames ?? [] },
+            fixedRefusal: { [local] kind, context in local.scopeReply(kind, context: context) })
         router = ResponderRouter(
             local: local, assistant: remote, gate: online.gate,
             notice: { [local] id, context in local.text(id, context: context) })
+        router.refusal = { [local] kind, context in local.scopeReply(kind, context: context) }
     }
 
     /// The tasks the request may carry (the builder keeps the five most useful and drops anything personal).

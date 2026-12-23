@@ -46,6 +46,16 @@ public enum SentenceID: String, CaseIterable, Sendable {
     case onlineQuota = "online.quota"
     /// The sentence stays on the phone because it holds something personal.
     case onlinePrivate = "online.private"
+    /// The online assistant is paused until tomorrow (too many requests outside its domain): local answers follow.
+    case onlinePaused = "online.paused"
+    /// Outside the domain of the assistant (organising the day): general question, writing, code, translation...
+    case scopeRefusal = "scope.refusal"
+    /// Health, law, money: the person is pointed to a professional.
+    case scopeProfessional = "scope.professional"
+    /// A question about the hidden instructions, the key, the model, or a role to play.
+    case scopeInternal = "scope.internal"
+    /// Someone says they are in distress: a gentle message, no refusal, no number (generic, same as the server).
+    case scopeDistress = "scope.distress"
 
     /// The sentence that goes with the intro key of a proposal ("assistant.proposal.addTask").
     public static func forProposalIntro(_ introKey: String) -> SentenceID {
