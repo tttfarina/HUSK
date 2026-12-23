@@ -43,7 +43,7 @@ public enum TurnRequestBuild: Equatable, Sendable {
 }
 
 /// Builds the MINIMAL context of a turn, on the phone: the sentence, the date, time zone, language and tone, at most
-/// five tasks or events (the most useful ones), at most four earlier turns, every text cut short. Anything that looks
+/// five tasks or events (the most useful ones), at most twelve earlier turns, every text cut short. Anything that looks
 /// personal (see `SensitiveDataFilter`) is left out; if it is the sentence itself, nothing is sent at all.
 public struct TurnRequestBuilder: Sendable {
     public let now: Date
@@ -130,7 +130,7 @@ public struct TurnRequestBuilder: Sendable {
         return Array(usable.sorted { rank($0) < rank($1) }.prefix(OnlineLimits.maxItemsSent))
     }
 
-    /// The last four turns that hold nothing personal, each cut short. The current sentence is not repeated.
+    /// The last twelve turns that hold nothing personal, each cut short. The current sentence is not repeated.
     func history(_ turns: [OnlineHistoryTurn], excluding message: String) -> [TurnRequest.HistoryTurn] {
         var kept = turns.compactMap { turn -> TurnRequest.HistoryTurn? in
             let text = SensitiveDataFilter.singleLine(turn.text, limit: OnlineLimits.maxHistoryTextSent)

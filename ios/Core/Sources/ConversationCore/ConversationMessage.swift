@@ -122,16 +122,19 @@ public struct ConversationReply {
     /// The local answer is obviously enough and cheap (a greeting, a thanks, a follow-up on a card, a screen to open):
     /// the router keeps it and never asks the online assistant, which saves a call.
     public var isLocalShortcut: Bool
+    /// The project being prepared, waiting for the answer to the question this reply asks.
+    public var guided: GuidedFlow?
 
     public init(
         parts: [Part], source: Source = .local, isUncertain: Bool = false, asksPrecision: Bool = false,
-        isLocalShortcut: Bool = false
+        isLocalShortcut: Bool = false, guided: GuidedFlow? = nil
     ) {
         self.parts = parts
         self.source = source
         self.isUncertain = isUncertain
         self.asksPrecision = asksPrecision
         self.isLocalShortcut = isLocalShortcut
+        self.guided = guided
     }
 
     /// The proposal of the reply, if it carries one.
@@ -181,6 +184,7 @@ public struct ConversationReply {
 extension ConversationContext {
     /// Notes what a reply did (its proposal, whether it asked a question) and moves to the next turn.
     public mutating func record(_ reply: ConversationReply) {
-        recordTurn(proposal: reply.proposal, askedQuestion: reply.asksPrecision)
+        recordTurn(proposal: reply.proposal, askedQuestion: reply.asksPrecision, guided: reply.guided,
+                   isOnline: reply.source == .online)
     }
 }

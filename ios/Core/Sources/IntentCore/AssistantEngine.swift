@@ -3,6 +3,7 @@ import CaptureCore
 import TaskCore
 import ShoppingCore
 import PrioritizationCore
+import OnboardingCore
 
 /// Understands a request, builds cards, applies them once approved, and undoes the last approved action.
 ///
@@ -65,6 +66,28 @@ public final class AssistantEngine {
         self.now = now
         self.calendar = calendar
         self.makeID = makeID
+    }
+
+    // MARK: Guided conversations
+
+    /// The conversation that prepares what the sentence asks to organise, or nil (see `GuidedFlow`).
+    public func guidedFlow(requestedBy text: String, bank: GuidedBank, language: OnboardingLanguage) -> GuidedFlow? {
+        GuidedFlow.requested(by: text, bank: bank, language: language, now: now(), calendar: calendar)
+    }
+
+    public func guidedFlow(
+        forGoal goal: String?, text: String, bank: GuidedBank, language: OnboardingLanguage
+    ) -> GuidedFlow? {
+        GuidedFlow.forGoal(goal, text: text, bank: bank, language: language, now: now(), calendar: calendar)
+    }
+
+    public func answer(_ text: String, in flow: inout GuidedFlow) -> GuidedFlow.Step {
+        flow.answer(text, now: now(), calendar: calendar)
+    }
+
+    /// The tasks that follow from the answers, as cards to approve.
+    public func proposal(for flow: GuidedFlow) -> Proposal {
+        proposal("assistant.proposal.addTask", flow.cards(now: now(), calendar: calendar, makeID: makeID))
     }
 
     // MARK: Understanding

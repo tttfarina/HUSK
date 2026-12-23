@@ -132,10 +132,9 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
         var asksPrecision = false
 
         if let clarification = response.clarification {
-            // At most three closed questions in a row, like the local ones.
-            if context.canAskPrecision, let replies = quickReplies(for: clarification) {
-                parts.append(.text(clarification.question))
-                parts.append(.quickReplies(replies))
+            // One bubble, as in a real conversation: "Saturday, noted. How many of you?"
+            if context.canAskOnline, let replies = quickReplies(for: clarification) {
+                parts = [.text(sentence + " " + clarification.question), .quickReplies(replies)]
                 asksPrecision = true
             }
         } else if !response.actions.isEmpty {

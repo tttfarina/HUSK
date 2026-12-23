@@ -43,7 +43,14 @@ jobs:
         run: xcodegen generate
 
       - name: Compiler pour iPhone (sans signature)
+        env:
+          # Clé publique (publishable) de Supabase. Absente : l'app reste en mode local.
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.HUSK_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          case "$SUPABASE_PUBLISHABLE_KEY" in
+            "") echo "::warning::Secret HUSK_SUPABASE_PUBLISHABLE_KEY absent : assistant en ligne désactivé dans cet IPA." ;;
+            sb_secret_*) echo "::error::HUSK_SUPABASE_PUBLISHABLE_KEY contient une clé secrète : utiliser la clé publique."; exit 1 ;;
+          esac
           set -o pipefail
           xcodebuild \
             -project HUSK.xcodeproj \
@@ -55,6 +62,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            HUSK_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
             build 2>&1 | tee build.log
 
       - name: Résumer les erreurs de compilation

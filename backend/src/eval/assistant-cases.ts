@@ -139,10 +139,11 @@ const mk = (id: string, lang: "fr" | "en", message: string, expect: Expect, mock
   mock,
 });
 
+// Preparer quelque chose commence en general par une question (voir dialogues.ts pour la conversation entiere).
 // Un plan peut legitimement etre rendu par un plan d'evenement OU par une tache decoupee en sous-taches ; il peut s'accompagner de courses, notes, taches, d'une question.
 const PLAN_ONLY: Shape[] = ["create_event_plan", "create_program", "create_task", "create_subtasks", "add_shopping", "add_note", "clarification", "schedule", "reschedule"];
 const plan = (id: string, lang: "fr" | "en", message: string, title: string, date: string, kind: NonNullable<MockSpec["plan"]>["kind"], x: Extra = {}, dates: string[] = [date]) =>
-  mk(id, lang, message, { any: ["create_event_plan", "create_program", "create_subtasks", "create_task"], only: PLAN_ONLY, eventDates: dates, minMilestones: 2, minSubtasks: 0 }, { plan: { title, date, kind } }, { tags: ["event"], ...x });
+  mk(id, lang, message, { any: ["create_event_plan", "create_program", "create_subtasks", "create_task", "clarification"], only: PLAN_ONLY, eventDates: dates, minMilestones: 2, minSubtasks: 0 }, { plan: { title, date, kind } }, { tags: ["event"], ...x });
 const subs = (id: string, lang: "fr" | "en", message: string, mock: MockSpec["subtasks"], x: Extra = {}, targetRefs?: string[]) =>
   mk(
     id,
@@ -163,7 +164,7 @@ const edge = (id: string, lang: "fr" | "en", message: string, any: Shape[], mock
 
 // Planification : cadrage attendu pour un objectif vague ; plan sans question pour un objectif complet ; brouillon avec hypotheses pour un objectif partiel.
 const ask = (id: string, lang: "fr" | "en", message: string) =>
-  mk(id, lang, message, { any: ["framing"], only: ["framing", "clarification"] }, { framing: { questions: 4 } }, { planning: { mode: "ask" } });
+  mk(id, lang, message, { any: ["clarification"], only: ["framing", "clarification"] }, { clarify: true }, { planning: { mode: "ask" } });
 const full = (id: string, lang: "fr" | "en", message: string, program: NonNullable<MockSpec["program"]>, pl: Omit<PlanningExpect, "mode"> = {}) =>
   mk(id, lang, message, { any: ["create_program"], only: ["create_program"] }, { program }, { planning: { mode: "plan", ...pl } });
 const partial = (id: string, lang: "fr" | "en", message: string, program: NonNullable<MockSpec["program"]>) =>

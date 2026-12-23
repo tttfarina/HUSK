@@ -16,7 +16,8 @@ public protocol ConversationResponder {
 ///    question, medical advice, a role-play...) gets a fixed refusal at once, with no card and no call: nothing leaves the
 ///    phone. Distress gets a gentle fixed message, never a refusal. Only when `refusal` is set (the app sets it);
 /// 1. the local answer when it is obviously enough (a greeting, a thanks, a follow-up on a card, a screen to open, a
-///    quick action): exact, free, instant, and no sentence leaves the phone;
+///    quick action): exact, free, instant, and no sentence leaves the phone. Except right after a question of the
+///    online assistant: the sentence is then the answer to that question;
 /// 2. the online assistant, when EVERY condition holds (see `OnlineGate`: configured, consent given, switched on,
 ///    network, allowance left, service not paused). Its answer is shown with the "online" source;
 /// 3. the local answer otherwise, and whenever the online assistant fails (network, busy, quota, invalid answer):
@@ -65,7 +66,16 @@ public final class ResponderRouter: ConversationResponder {
     public func respond(to text: String, context: ConversationContext) async -> ConversationReply {
         if let refusal, let kind = ScopePrefilter.check(text) { return refusal(kind, context) }
         let first = await local.respond(to: text, context: context)
-        if first.isLocalShortcut { return first }
+        // "Tomorrow" or "the second one" after a question of the online assistant answers that question, not a card.
+        // Only an explicit screen or quick action stays on the phone.
+        let staysLocal = first.parts.contains { part in
+            switch part {
+            case .route, .quickAction: return true
+            default: return false
+            }
+        }
+        let answersOnline = context.awaitsOnlineAnswer && !staysLocal && gate?.canUseOnline == true
+        if first.isLocalShortcut, !answersOnline { return first }
 
         if let assistant, let gate, !first.parts.isEmpty, gate.canUseOnline {
             switch await assistant.respondOnline(to: text, context: context) {

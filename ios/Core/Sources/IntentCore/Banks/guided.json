@@ -1,0 +1,1977 @@
+{
+ "schema_version": 1,
+ "doc": "Guided conversations (GuidedFlow): the assistant asks the few basic questions one by one, in the chat, then proposes tasks. known: words of the first sentence that already answer. at: days from the event (negative = before), start = tomorrow, middle = half way. if: answers that keep the task (unknown = skipped, given = any answer). fr + en, no network, no AI.",
+ "verbs": [
+  "organiser",
+  "organise",
+  "organisons",
+  "organize",
+  "planifier",
+  "planifie",
+  "preparer",
+  "prepare",
+  "prevoir",
+  "prevois",
+  "plan",
+  "planning",
+  "set up"
+ ],
+ "blockers": [
+  "ajoute",
+  "ajouter",
+  "rajoute",
+  "rappelle",
+  "rappeler",
+  "note",
+  "noter",
+  "acheter",
+  "achete",
+  "appeler",
+  "add",
+  "remind",
+  "buy",
+  "call"
+ ],
+ "cancel": [
+  "laisse tomber",
+  "annule",
+  "annuler",
+  "stop",
+  "arrete",
+  "oublie",
+  "non merci",
+  "cancel",
+  "never mind",
+  "nevermind",
+  "forget it"
+ ],
+ "unknown": [
+  "je sais pas",
+  "sais pas",
+  "ne sais pas",
+  "aucune idee",
+  "pas encore",
+  "pas fixe",
+  "on verra",
+  "peu importe",
+  "plus tard",
+  "comme tu veux",
+  "choisis",
+  "passe",
+  "don t know",
+  "not sure",
+  "no idea",
+  "not yet",
+  "whatever",
+  "you choose",
+  "skip"
+ ],
+ "skip": {
+  "fr": "Je ne sais pas encore",
+  "en": "I don't know yet"
+ },
+ "retry": {
+  "fr": "Je n'ai pas bien saisi.",
+  "en": "I didn't quite get that."
+ },
+ "cancelled": {
+  "fr": "Pas de souci, on laisse ça de côté.",
+  "en": "No problem, let's leave it."
+ },
+ "topics": [
+  {
+   "id": "party",
+   "words": [
+    "fete",
+    "soiree",
+    "anniversaire",
+    "apero",
+    "barbecue",
+    "cremaillere",
+    "reveillon",
+    "noel",
+    "nouvel an",
+    "brunch",
+    "pot de depart",
+    "diner avec",
+    "diner entre",
+    "diner de",
+    "repas avec",
+    "repas entre",
+    "repas de",
+    "party",
+    "birthday",
+    "dinner with",
+    "dinner party",
+    "housewarming",
+    "christmas",
+    "new year",
+    "bbq"
+   ],
+   "not": [
+    "ma soiree",
+    "ma propre soiree",
+    "cadeau d anniversaire",
+    "birthday present",
+    "birthday gift"
+   ],
+   "triggers": [
+    "fais une fete",
+    "faire une fete",
+    "faire la fete chez",
+    "fais une soiree",
+    "faire une soiree",
+    "fais un barbecue",
+    "faire un barbecue",
+    "fais un apero",
+    "faire un apero",
+    "recois des amis",
+    "invite des amis",
+    "throw a party",
+    "throwing a party",
+    "have a party",
+    "having a party",
+    "host a party"
+   ],
+   "opening": {
+    "fr": "Chouette, une fête !",
+    "en": "Nice, a party!"
+   },
+   "closing": {
+    "fr": "Voilà ce que je te propose, dans l'ordre :",
+    "en": "Here is what I suggest, in order:"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "C'est prévu pour quand ?",
+      "en": "When is it?"
+     },
+     "options": [
+      {
+       "id": "we",
+       "label": {
+        "fr": "Ce week-end",
+        "en": "This weekend"
+       },
+       "words": []
+      },
+      {
+       "id": "nwe",
+       "label": {
+        "fr": "Le week-end prochain",
+        "en": "Next weekend"
+       },
+       "words": []
+      },
+      {
+       "id": "1m",
+       "label": {
+        "fr": "Dans un mois",
+        "en": "In a month"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "place",
+     "kind": "choice",
+     "text": {
+      "fr": "Ça se passe où ?",
+      "en": "Where will it be?"
+     },
+     "options": [
+      {
+       "id": "home",
+       "label": {
+        "fr": "Chez moi",
+        "en": "At my place"
+       },
+       "words": [
+        "maison",
+        "chez nous",
+        "appart",
+        "jardin",
+        "home",
+        "my house",
+        "garden"
+       ],
+       "known": [
+        "chez moi",
+        "chez nous",
+        "a la maison",
+        "dans mon jardin",
+        "at home",
+        "my place",
+        "my house"
+       ]
+      },
+      {
+       "id": "venue",
+       "label": {
+        "fr": "Un lieu à réserver",
+        "en": "A place to book"
+       },
+       "words": [
+        "salle",
+        "restaurant",
+        "resto",
+        "bar",
+        "reserver",
+        "venue",
+        "restaurant",
+        "room",
+        "book"
+       ],
+       "known": [
+        "salle",
+        "restaurant",
+        "resto",
+        "bar",
+        "venue"
+       ]
+      },
+      {
+       "id": "other",
+       "label": {
+        "fr": "Chez quelqu'un d'autre",
+        "en": "At someone else's"
+       },
+       "words": [
+        "ami",
+        "parent",
+        "famille",
+        "friend",
+        "someone",
+        "family"
+       ],
+       "known": [
+        "chez mes",
+        "chez des",
+        "chez un",
+        "chez une"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "guests",
+     "kind": "count",
+     "text": {
+      "fr": "Vous serez combien, à peu près ?",
+      "en": "Roughly how many people?"
+     },
+     "options": [
+      {
+       "id": "few",
+       "label": {
+        "fr": "Moins de 10",
+        "en": "Fewer than 10"
+       },
+       "words": [
+        "petit comite",
+        "quelques",
+        "a few"
+       ],
+       "max": 9
+      },
+      {
+       "id": "some",
+       "label": {
+        "fr": "10 à 20",
+        "en": "10 to 20"
+       },
+       "words": [],
+       "min": 10,
+       "max": 20
+      },
+      {
+       "id": "many",
+       "label": {
+        "fr": "Plus de 20",
+        "en": "More than 20"
+       },
+       "words": [
+        "beaucoup",
+        "plein",
+        "a lot",
+        "many"
+       ],
+       "min": 21
+      }
+     ],
+     "units": [
+      "personne",
+      "invite",
+      "ami",
+      "copain",
+      "convive",
+      "people",
+      "guest",
+      "friend",
+      "person"
+     ]
+    },
+    {
+     "id": "food",
+     "kind": "choice",
+     "text": {
+      "fr": "Et pour manger, tu imagines quoi ?",
+      "en": "And what about food?"
+     },
+     "options": [
+      {
+       "id": "cook",
+       "label": {
+        "fr": "Je cuisine",
+        "en": "I'll cook"
+       },
+       "words": [
+        "cuisine",
+        "cuisiner",
+        "prepare",
+        "barbecue",
+        "moi",
+        "cook",
+        "bbq"
+       ],
+       "known": [
+        "barbecue",
+        "bbq"
+       ]
+      },
+      {
+       "id": "potluck",
+       "label": {
+        "fr": "Chacun apporte un truc",
+        "en": "Everyone brings something"
+       },
+       "words": [
+        "chacun",
+        "apporte",
+        "apportent",
+        "auberge espagnole",
+        "everyone",
+        "bring",
+        "potluck"
+       ]
+      },
+      {
+       "id": "order",
+       "label": {
+        "fr": "Je commande",
+        "en": "I'll order"
+       },
+       "words": [
+        "commande",
+        "commander",
+        "traiteur",
+        "livraison",
+        "pizza",
+        "order",
+        "caterer",
+        "delivery"
+       ]
+      },
+      {
+       "id": "snacks",
+       "label": {
+        "fr": "Juste l'apéro",
+        "en": "Just snacks"
+       },
+       "words": [
+        "apero",
+        "grignoter",
+        "boisson",
+        "snack",
+        "drink"
+       ],
+       "known": [
+        "apero"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "occasion",
+     "kind": "choice",
+     "text": {
+      "fr": "",
+      "en": ""
+     },
+     "options": [
+      {
+       "id": "birthday",
+       "label": {
+        "fr": "Anniversaire",
+        "en": "Birthday"
+       },
+       "words": [],
+       "known": [
+        "anniversaire",
+        "birthday"
+       ]
+      },
+      {
+       "id": "nye",
+       "label": {
+        "fr": "Fête",
+        "en": "Party"
+       },
+       "words": [],
+       "known": [
+        "noel",
+        "christmas"
+       ]
+      }
+     ],
+     "ask": false
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Choisir la date",
+      "en": "Pick the date"
+     },
+     "minutes": 10,
+     "at": -30,
+     "if": {
+      "when": [
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Réserver le lieu",
+      "en": "Book the place"
+     },
+     "minutes": 30,
+     "at": -28,
+     "if": {
+      "place": [
+       "venue"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Inviter tout le monde",
+      "en": "Invite everyone"
+     },
+     "minutes": 20,
+     "at": -21
+    },
+    {
+     "title": {
+      "fr": "Voir avec l'hôte ce qu'il faut prévoir",
+      "en": "Check with the host what is needed"
+     },
+     "minutes": 15,
+     "at": -10,
+     "if": {
+      "place": [
+       "other"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Demander qui vient et les allergies",
+      "en": "Ask who is coming and about allergies"
+     },
+     "minutes": 10,
+     "at": -7
+    },
+    {
+     "title": {
+      "fr": "Répartir qui apporte quoi",
+      "en": "Agree on who brings what"
+     },
+     "minutes": 15,
+     "at": -6,
+     "if": {
+      "food": [
+       "potluck"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Commander à manger",
+      "en": "Order the food"
+     },
+     "minutes": 20,
+     "at": -5,
+     "if": {
+      "food": [
+       "order"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Commander ou prévoir le gâteau",
+      "en": "Order or plan the cake"
+     },
+     "minutes": 15,
+     "at": -5,
+     "if": {
+      "occasion": [
+       "birthday"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Prévenir les voisins",
+      "en": "Tell the neighbours"
+     },
+     "minutes": 10,
+     "at": -4,
+     "if": {
+      "place": [
+       "home"
+      ],
+      "guests": [
+       "some",
+       "many"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Choisir le menu",
+      "en": "Choose the menu"
+     },
+     "minutes": 20,
+     "at": -5,
+     "if": {
+      "food": [
+       "cook",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Préparer la liste des courses",
+      "en": "Write the shopping list"
+     },
+     "minutes": 15,
+     "at": -3,
+     "if": {
+      "food": [
+       "cook",
+       "snacks",
+       "potluck",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Faire les courses",
+      "en": "Do the shopping"
+     },
+     "minutes": 60,
+     "at": -2,
+     "if": {
+      "food": [
+       "cook",
+       "snacks",
+       "potluck",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Faire le ménage",
+      "en": "Clean the house"
+     },
+     "minutes": 60,
+     "at": -1,
+     "if": {
+      "place": [
+       "home"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Cuisiner ce qui se prépare à l'avance",
+      "en": "Cook what can be made ahead"
+     },
+     "minutes": 60,
+     "at": -1,
+     "if": {
+      "food": [
+       "cook"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Installer la table, la déco et la musique",
+      "en": "Set up the table, decorations and music"
+     },
+     "minutes": 45,
+     "at": 0,
+     "if": {
+      "place": [
+       "home",
+       "venue",
+       "unknown"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "move",
+   "words": [
+    "demenagement",
+    "demenager",
+    "moving house",
+    "move house",
+    "moving to",
+    "new flat",
+    "new house"
+   ],
+   "not": [],
+   "triggers": [
+    "je demenage",
+    "on demenage",
+    "nous demenageons",
+    "i m moving"
+   ],
+   "opening": {
+    "fr": "Un déménagement, on va y aller étape par étape.",
+    "en": "A move: let's take it step by step."
+   },
+   "closing": {
+    "fr": "Voilà les grandes étapes, dans l'ordre :",
+    "en": "Here are the main steps, in order:"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "C'est prévu pour quand ?",
+      "en": "When is it?"
+     },
+     "options": [
+      {
+       "id": "2w",
+       "label": {
+        "fr": "Dans 2 semaines",
+        "en": "In 2 weeks"
+       },
+       "words": []
+      },
+      {
+       "id": "1m",
+       "label": {
+        "fr": "Dans un mois",
+        "en": "In a month"
+       },
+       "words": []
+      },
+      {
+       "id": "3m",
+       "label": {
+        "fr": "Dans 3 mois",
+        "en": "In 3 months"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "help",
+     "kind": "choice",
+     "text": {
+      "fr": "Qui va porter les cartons ?",
+      "en": "Who will carry the boxes?"
+     },
+     "options": [
+      {
+       "id": "friends",
+       "label": {
+        "fr": "Des amis",
+        "en": "Friends"
+       },
+       "words": [
+        "ami",
+        "famille",
+        "moi",
+        "seul",
+        "copain",
+        "friend",
+        "family",
+        "myself"
+       ]
+      },
+      {
+       "id": "pros",
+       "label": {
+        "fr": "Des déménageurs",
+        "en": "Movers"
+       },
+       "words": [
+        "demenageur",
+        "pro",
+        "societe",
+        "entreprise",
+        "mover",
+        "company",
+        "professional"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "home",
+     "kind": "choice",
+     "text": {
+      "fr": "Aujourd'hui, tu es locataire ?",
+      "en": "Are you renting at the moment?"
+     },
+     "options": [
+      {
+       "id": "rent",
+       "label": {
+        "fr": "Oui",
+        "en": "Yes"
+       },
+       "words": [
+        "locataire",
+        "loue",
+        "location",
+        "yes",
+        "yeah",
+        "rent"
+       ]
+      },
+      {
+       "id": "own",
+       "label": {
+        "fr": "Non",
+        "en": "No"
+       },
+       "words": [
+        "proprietaire",
+        "own",
+        "owner"
+       ]
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Choisir la date",
+      "en": "Pick the date"
+     },
+     "minutes": 15,
+     "at": -60,
+     "if": {
+      "when": [
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Envoyer le préavis",
+      "en": "Give notice to the landlord"
+     },
+     "minutes": 30,
+     "at": -60,
+     "if": {
+      "home": [
+       "rent"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Demander des devis de déménageurs",
+      "en": "Get quotes from movers"
+     },
+     "minutes": 45,
+     "at": -45,
+     "if": {
+      "help": [
+       "pros"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Demander à des amis de venir aider",
+      "en": "Ask friends to help"
+     },
+     "minutes": 15,
+     "at": -30,
+     "if": {
+      "help": [
+       "friends",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Réserver un camion",
+      "en": "Book a van"
+     },
+     "minutes": 20,
+     "at": -25,
+     "if": {
+      "help": [
+       "friends",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Trouver des cartons",
+      "en": "Find boxes"
+     },
+     "minutes": 30,
+     "at": -21
+    },
+    {
+     "title": {
+      "fr": "Prévenir de mon changement d'adresse",
+      "en": "Tell everyone about the new address"
+     },
+     "minutes": 45,
+     "at": -14
+    },
+    {
+     "title": {
+      "fr": "Transférer internet et l'électricité",
+      "en": "Move internet and electricity"
+     },
+     "minutes": 45,
+     "at": -14
+    },
+    {
+     "title": {
+      "fr": "Emballer ce qui sert le moins",
+      "en": "Pack what is used least"
+     },
+     "minutes": 90,
+     "at": -10
+    },
+    {
+     "title": {
+      "fr": "Emballer le reste",
+      "en": "Pack the rest"
+     },
+     "minutes": 120,
+     "at": -2
+    },
+    {
+     "title": {
+      "fr": "Préparer un sac pour la première nuit",
+      "en": "Pack a bag for the first night"
+     },
+     "minutes": 20,
+     "at": -1
+    },
+    {
+     "title": {
+      "fr": "Faire l'état des lieux",
+      "en": "Do the check-out inspection"
+     },
+     "minutes": 60,
+     "at": 0,
+     "if": {
+      "home": [
+       "rent"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "trip",
+   "words": [
+    "voyage",
+    "vacances",
+    "sejour",
+    "road trip",
+    "roadtrip",
+    "trip",
+    "vacation",
+    "holiday",
+    "holidays",
+    "week end a",
+    "week end en",
+    "week end au",
+    "weekend a",
+    "weekend en",
+    "weekend in"
+   ],
+   "not": [
+    "liste de voyage"
+   ],
+   "triggers": [
+    "part en vacances",
+    "part en voyage",
+    "part en week end",
+    "partons en vacances",
+    "pars en vacances",
+    "partir en vacances",
+    "pars en voyage",
+    "partir en voyage",
+    "partir en week end",
+    "pars en week end",
+    "go on a trip",
+    "going on a trip",
+    "going on holiday",
+    "going on vacation"
+   ],
+   "opening": {
+    "fr": "Super, un voyage !",
+    "en": "Great, a trip!"
+   },
+   "closing": {
+    "fr": "Voilà de quoi partir tranquille :",
+    "en": "Here is what you need to leave with peace of mind:"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "Tu pars quand ?",
+      "en": "When do you leave?"
+     },
+     "options": [
+      {
+       "id": "we",
+       "label": {
+        "fr": "Ce week-end",
+        "en": "This weekend"
+       },
+       "words": []
+      },
+      {
+       "id": "1m",
+       "label": {
+        "fr": "Dans un mois",
+        "en": "In a month"
+       },
+       "words": []
+      },
+      {
+       "id": "3m",
+       "label": {
+        "fr": "Dans 3 mois",
+        "en": "In 3 months"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "transport",
+     "kind": "choice",
+     "text": {
+      "fr": "Tu y vas comment ?",
+      "en": "How are you getting there?"
+     },
+     "options": [
+      {
+       "id": "train",
+       "label": {
+        "fr": "Train",
+        "en": "Train"
+       },
+       "words": [
+        "train",
+        "train"
+       ],
+       "known": [
+        "en train",
+        "by train"
+       ]
+      },
+      {
+       "id": "plane",
+       "label": {
+        "fr": "Avion",
+        "en": "Plane"
+       },
+       "words": [
+        "avion",
+        "plane",
+        "fly",
+        "flight"
+       ],
+       "known": [
+        "en avion",
+        "by plane"
+       ]
+      },
+      {
+       "id": "car",
+       "label": {
+        "fr": "Voiture",
+        "en": "Car"
+       },
+       "words": [
+        "voiture",
+        "route",
+        "car",
+        "drive"
+       ],
+       "known": [
+        "en voiture",
+        "by car",
+        "road trip",
+        "roadtrip"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "stay",
+     "kind": "choice",
+     "text": {
+      "fr": "Et pour dormir ?",
+      "en": "And where will you sleep?"
+     },
+     "options": [
+      {
+       "id": "book",
+       "label": {
+        "fr": "À réserver",
+        "en": "To book"
+       },
+       "words": [
+        "reserver",
+        "hotel",
+        "airbnb",
+        "trouver",
+        "non",
+        "pas encore",
+        "book",
+        "hotel",
+        "airbnb",
+        "no"
+       ]
+      },
+      {
+       "id": "booked",
+       "label": {
+        "fr": "Déjà réservé",
+        "en": "Already booked"
+       },
+       "words": [
+        "deja",
+        "oui",
+        "fait",
+        "already",
+        "yes",
+        "done"
+       ]
+      },
+      {
+       "id": "friends",
+       "label": {
+        "fr": "Chez des proches",
+        "en": "With friends or family"
+       },
+       "words": [
+        "proche",
+        "ami",
+        "famille",
+        "chez",
+        "friend",
+        "family"
+       ]
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Choisir les dates",
+      "en": "Pick the dates"
+     },
+     "minutes": 15,
+     "at": -60,
+     "if": {
+      "when": [
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Vérifier mes papiers d'identité",
+      "en": "Check my passport or ID"
+     },
+     "minutes": 10,
+     "at": -45,
+     "if": {
+      "transport": [
+       "plane",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Réserver les billets",
+      "en": "Book the tickets"
+     },
+     "minutes": 30,
+     "at": -40,
+     "if": {
+      "transport": [
+       "train",
+       "plane",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Réserver le logement",
+      "en": "Book somewhere to stay"
+     },
+     "minutes": 45,
+     "at": -35,
+     "if": {
+      "stay": [
+       "book",
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Repérer ce que j'ai envie de faire sur place",
+      "en": "List what I want to do there"
+     },
+     "minutes": 30,
+     "at": -14
+    },
+    {
+     "title": {
+      "fr": "Vérifier la voiture et l'itinéraire",
+      "en": "Check the car and the route"
+     },
+     "minutes": 30,
+     "at": -4,
+     "if": {
+      "transport": [
+       "car"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Laver ce que j'emporte",
+      "en": "Wash what I'm taking"
+     },
+     "minutes": 20,
+     "at": -3
+    },
+    {
+     "title": {
+      "fr": "Faire ma valise",
+      "en": "Pack my bag"
+     },
+     "minutes": 45,
+     "at": -1
+    },
+    {
+     "title": {
+      "fr": "Couper l'eau, vider le frigo, sortir les poubelles",
+      "en": "Turn off the water, empty the fridge, take out the bins"
+     },
+     "minutes": 20,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "id": "exam",
+   "words": [
+    "examen",
+    "examens",
+    "concours",
+    "partiel",
+    "partiels",
+    "bac",
+    "brevet",
+    "permis",
+    "code de la route",
+    "revision",
+    "revisions",
+    "reviser",
+    "exam",
+    "exams",
+    "finals",
+    "revise",
+    "study for"
+   ],
+   "not": [],
+   "triggers": [
+    "passe un examen",
+    "passe mon permis",
+    "passe le bac",
+    "have an exam"
+   ],
+   "opening": {
+    "fr": "D'accord, on prépare ça ensemble.",
+    "en": "All right, let's get you ready."
+   },
+   "closing": {
+    "fr": "Voilà un début, à ton rythme :",
+    "en": "Here is a start, at your own pace:"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "C'est quand ?",
+      "en": "When is it?"
+     },
+     "options": [
+      {
+       "id": "2w",
+       "label": {
+        "fr": "Dans 2 semaines",
+        "en": "In 2 weeks"
+       },
+       "words": []
+      },
+      {
+       "id": "1m",
+       "label": {
+        "fr": "Dans un mois",
+        "en": "In a month"
+       },
+       "words": []
+      },
+      {
+       "id": "3m",
+       "label": {
+        "fr": "Dans 3 mois",
+        "en": "In 3 months"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "subject",
+     "kind": "text",
+     "text": {
+      "fr": "Tu dois réviser quoi en premier ?",
+      "en": "What do you need to study first?"
+     },
+     "options": []
+    },
+    {
+     "id": "frequency",
+     "kind": "count",
+     "text": {
+      "fr": "Combien de fois par semaine, sans te mettre la pression ?",
+      "en": "How many times a week, without putting pressure on yourself?"
+     },
+     "options": [
+      {
+       "id": "one",
+       "label": {
+        "fr": "1 fois",
+        "en": "Once"
+       },
+       "words": [
+        "une fois",
+        "once"
+       ],
+       "value": 1
+      },
+      {
+       "id": "two",
+       "label": {
+        "fr": "2 fois",
+        "en": "Twice"
+       },
+       "words": [
+        "deux fois",
+        "twice"
+       ],
+       "value": 2
+      },
+      {
+       "id": "three",
+       "label": {
+        "fr": "3 fois",
+        "en": "3 times"
+       },
+       "words": [
+        "trois fois"
+       ],
+       "value": 3
+      },
+      {
+       "id": "daily",
+       "label": {
+        "fr": "Tous les jours",
+        "en": "Every day"
+       },
+       "words": [
+        "chaque jour",
+        "quotidien",
+        "daily"
+       ],
+       "value": 7
+      }
+     ]
+    },
+    {
+     "id": "minutes",
+     "kind": "minutes",
+     "text": {
+      "fr": "Combien de temps à chaque fois ?",
+      "en": "How long each time?"
+     },
+     "options": [
+      {
+       "id": "m15",
+       "label": {
+        "fr": "15 min",
+        "en": "15 min"
+       },
+       "words": [],
+       "value": 15
+      },
+      {
+       "id": "m30",
+       "label": {
+        "fr": "30 min",
+        "en": "30 min"
+       },
+       "words": [],
+       "value": 30
+      },
+      {
+       "id": "m60",
+       "label": {
+        "fr": "1 h",
+        "en": "1 h"
+       },
+       "words": [],
+       "value": 60
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Rassembler mes cours et lister les chapitres",
+      "en": "Gather my notes and list the chapters"
+     },
+     "minutes": 30,
+     "at": "start"
+    },
+    {
+     "title": {
+      "fr": "Préparer mes affaires",
+      "en": "Get my things ready"
+     },
+     "minutes": 15,
+     "at": -1
+    }
+   ],
+   "sessions": {
+    "title": {
+     "fr": "Réviser : {subject}",
+     "en": "Study: {subject}"
+    },
+    "fallback": {
+     "fr": "Réviser",
+     "en": "Study"
+    }
+   }
+  },
+  {
+   "id": "sport",
+   "words": [
+    "sport",
+    "marathon",
+    "semi marathon",
+    "courir",
+    "course a pied",
+    "musculation",
+    "muscu",
+    "natation",
+    "nager",
+    "yoga",
+    "gym",
+    "fitness",
+    "running",
+    "run",
+    "workout",
+    "swimming",
+    "exercise"
+   ],
+   "not": [],
+   "triggers": [],
+   "opening": {
+    "fr": "Bonne idée, on y va doucement.",
+    "en": "Good idea, let's ease into it."
+   },
+   "closing": {
+    "fr": "Voilà tes premières séances :",
+    "en": "Here are your first sessions:"
+   },
+   "questions": [
+    {
+     "id": "frequency",
+     "kind": "count",
+     "text": {
+      "fr": "Combien de fois par semaine, sans te mettre la pression ?",
+      "en": "How many times a week, without putting pressure on yourself?"
+     },
+     "options": [
+      {
+       "id": "one",
+       "label": {
+        "fr": "1 fois",
+        "en": "Once"
+       },
+       "words": [
+        "une fois",
+        "once"
+       ],
+       "value": 1
+      },
+      {
+       "id": "two",
+       "label": {
+        "fr": "2 fois",
+        "en": "Twice"
+       },
+       "words": [
+        "deux fois",
+        "twice"
+       ],
+       "value": 2
+      },
+      {
+       "id": "three",
+       "label": {
+        "fr": "3 fois",
+        "en": "3 times"
+       },
+       "words": [
+        "trois fois"
+       ],
+       "value": 3
+      },
+      {
+       "id": "daily",
+       "label": {
+        "fr": "Tous les jours",
+        "en": "Every day"
+       },
+       "words": [
+        "chaque jour",
+        "quotidien",
+        "daily"
+       ],
+       "value": 7
+      }
+     ]
+    },
+    {
+     "id": "minutes",
+     "kind": "minutes",
+     "text": {
+      "fr": "Des séances de combien de temps ?",
+      "en": "How long should a session be?"
+     },
+     "options": [
+      {
+       "id": "m15",
+       "label": {
+        "fr": "15 min",
+        "en": "15 min"
+       },
+       "words": [],
+       "value": 15
+      },
+      {
+       "id": "m30",
+       "label": {
+        "fr": "30 min",
+        "en": "30 min"
+       },
+       "words": [],
+       "value": 30
+      },
+      {
+       "id": "m60",
+       "label": {
+        "fr": "1 h",
+        "en": "1 h"
+       },
+       "words": [],
+       "value": 60
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Préparer mes affaires de sport",
+      "en": "Get my sports gear ready"
+     },
+     "minutes": 10,
+     "at": "start"
+    }
+   ],
+   "sessions": {
+    "title": {
+     "fr": "Séance de sport",
+     "en": "Workout"
+    },
+    "fallback": {
+     "fr": "Séance de sport",
+     "en": "Workout"
+    }
+   }
+  },
+  {
+   "id": "learn",
+   "words": [
+    "apprendre",
+    "apprends",
+    "guitare",
+    "piano",
+    "anglais",
+    "espagnol",
+    "learn",
+    "guitar",
+    "spanish",
+    "french"
+   ],
+   "not": [],
+   "triggers": [],
+   "opening": {
+    "fr": "Belle envie !",
+    "en": "Lovely idea!"
+   },
+   "closing": {
+    "fr": "Voilà de quoi commencer en douceur :",
+    "en": "Here is a gentle start:"
+   },
+   "questions": [
+    {
+     "id": "frequency",
+     "kind": "count",
+     "text": {
+      "fr": "Combien de fois par semaine, sans te mettre la pression ?",
+      "en": "How many times a week, without putting pressure on yourself?"
+     },
+     "options": [
+      {
+       "id": "one",
+       "label": {
+        "fr": "1 fois",
+        "en": "Once"
+       },
+       "words": [
+        "une fois",
+        "once"
+       ],
+       "value": 1
+      },
+      {
+       "id": "two",
+       "label": {
+        "fr": "2 fois",
+        "en": "Twice"
+       },
+       "words": [
+        "deux fois",
+        "twice"
+       ],
+       "value": 2
+      },
+      {
+       "id": "three",
+       "label": {
+        "fr": "3 fois",
+        "en": "3 times"
+       },
+       "words": [
+        "trois fois"
+       ],
+       "value": 3
+      },
+      {
+       "id": "daily",
+       "label": {
+        "fr": "Tous les jours",
+        "en": "Every day"
+       },
+       "words": [
+        "chaque jour",
+        "quotidien",
+        "daily"
+       ],
+       "value": 7
+      }
+     ]
+    },
+    {
+     "id": "minutes",
+     "kind": "minutes",
+     "text": {
+      "fr": "Combien de temps à chaque fois ?",
+      "en": "How long each time?"
+     },
+     "options": [
+      {
+       "id": "m15",
+       "label": {
+        "fr": "15 min",
+        "en": "15 min"
+       },
+       "words": [],
+       "value": 15
+      },
+      {
+       "id": "m30",
+       "label": {
+        "fr": "30 min",
+        "en": "30 min"
+       },
+       "words": [],
+       "value": 30
+      },
+      {
+       "id": "m60",
+       "label": {
+        "fr": "1 h",
+        "en": "1 h"
+       },
+       "words": [],
+       "value": 60
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Choisir un cours, une appli ou un livre",
+      "en": "Choose a course, an app or a book"
+     },
+     "minutes": 20,
+     "at": "start"
+    }
+   ],
+   "sessions": {
+    "title": {
+     "fr": "{goal}",
+     "en": "{goal}"
+    },
+    "fallback": {
+     "fr": "M'entraîner",
+     "en": "Practise"
+    }
+   }
+  },
+  {
+   "id": "cleaning",
+   "words": [
+    "grand menage",
+    "menage",
+    "rangement",
+    "ranger la maison",
+    "ranger mon appart",
+    "spring cleaning",
+    "declutter",
+    "cleaning"
+   ],
+   "not": [],
+   "triggers": [
+    "faire un grand menage",
+    "faire le grand menage",
+    "faire du tri",
+    "do a big clean"
+   ],
+   "opening": {
+    "fr": "On s'y met sans se noyer.",
+    "en": "Let's do it without getting overwhelmed."
+   },
+   "closing": {
+    "fr": "Voilà un ordre simple :",
+    "en": "Here is a simple order:"
+   },
+   "questions": [
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "Tu veux faire ça quand ?",
+      "en": "When do you want to do it?"
+     },
+     "options": [
+      {
+       "id": "tom",
+       "label": {
+        "fr": "Demain",
+        "en": "Tomorrow"
+       },
+       "words": []
+      },
+      {
+       "id": "we",
+       "label": {
+        "fr": "Ce week-end",
+        "en": "This weekend"
+       },
+       "words": []
+      },
+      {
+       "id": "nwe",
+       "label": {
+        "fr": "Le week-end prochain",
+        "en": "Next weekend"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "rooms",
+     "kind": "text",
+     "text": {
+      "fr": "Quelle pièce te pèse le plus ?",
+      "en": "Which room bothers you most?"
+     },
+     "options": []
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "Vérifier qu'il y a les produits et les sacs",
+      "en": "Check I have the products and bags"
+     },
+     "minutes": 10,
+     "at": -1
+    },
+    {
+     "title": {
+      "fr": "Commencer par : {rooms}",
+      "en": "Start with: {rooms}"
+     },
+     "minutes": 60,
+     "at": 0,
+     "if": {
+      "rooms": [
+       "given"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Faire le reste du ménage",
+      "en": "Clean the rest"
+     },
+     "minutes": 90,
+     "at": 0
+    },
+    {
+     "title": {
+      "fr": "Déposer ce que je ne garde pas",
+      "en": "Drop off what I'm not keeping"
+     },
+     "minutes": 30,
+     "at": 2
+    }
+   ]
+  },
+  {
+   "id": "generic",
+   "words": [],
+   "not": [],
+   "triggers": [],
+   "opening": {
+    "fr": "D'accord, on regarde ça ensemble.",
+    "en": "All right, let's look at it together."
+   },
+   "closing": {
+    "fr": "Voilà un début tout simple :",
+    "en": "Here is a very simple start:"
+   },
+   "questions": [
+    {
+     "id": "goal",
+     "kind": "text",
+     "text": {
+      "fr": "Tu veux organiser quoi ?",
+      "en": "What do you want to organise?"
+     },
+     "options": []
+    },
+    {
+     "id": "when",
+     "kind": "date",
+     "text": {
+      "fr": "C'est pour quand ?",
+      "en": "When is it for?"
+     },
+     "options": [
+      {
+       "id": "we",
+       "label": {
+        "fr": "Ce week-end",
+        "en": "This weekend"
+       },
+       "words": []
+      },
+      {
+       "id": "nw",
+       "label": {
+        "fr": "La semaine prochaine",
+        "en": "Next week"
+       },
+       "words": []
+      },
+      {
+       "id": "1m",
+       "label": {
+        "fr": "Dans un mois",
+        "en": "In a month"
+       },
+       "words": []
+      }
+     ]
+    },
+    {
+     "id": "first",
+     "kind": "text",
+     "text": {
+      "fr": "Quelle serait la première petite chose à faire ?",
+      "en": "What would be the first small thing to do?"
+     },
+     "options": []
+    },
+    {
+     "id": "minutes",
+     "kind": "minutes",
+     "text": {
+      "fr": "Combien de temps tu peux y consacrer à chaque fois ?",
+      "en": "How much time can you give it each time?"
+     },
+     "options": [
+      {
+       "id": "m15",
+       "label": {
+        "fr": "15 min",
+        "en": "15 min"
+       },
+       "words": [],
+       "value": 15
+      },
+      {
+       "id": "m30",
+       "label": {
+        "fr": "30 min",
+        "en": "30 min"
+       },
+       "words": [],
+       "value": 30
+      },
+      {
+       "id": "m60",
+       "label": {
+        "fr": "1 h",
+        "en": "1 h"
+       },
+       "words": [],
+       "value": 60
+      }
+     ]
+    }
+   ],
+   "tasks": [
+    {
+     "title": {
+      "fr": "{first}",
+      "en": "{first}"
+     },
+     "minutes": 0,
+     "at": "start",
+     "if": {
+      "first": [
+       "given"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Lister les étapes : {goal}",
+      "en": "List the steps: {goal}"
+     },
+     "minutes": 15,
+     "at": "start",
+     "if": {
+      "first": [
+       "unknown"
+      ]
+     }
+    },
+    {
+     "title": {
+      "fr": "Avancer : {goal}",
+      "en": "Make progress: {goal}"
+     },
+     "minutes": 0,
+     "at": "middle"
+    },
+    {
+     "title": {
+      "fr": "Terminer : {goal}",
+      "en": "Finish: {goal}"
+     },
+     "minutes": 0,
+     "at": 0,
+     "if": {
+      "when": [
+       "given"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -13,7 +13,7 @@ public enum OnlineLimits {
     public static let maxMessageChars = 1000
     public static let maxItemsSent = 5
     public static let maxItemTitleSent = 60
-    public static let maxHistorySent = 4
+    public static let maxHistorySent = 12
     public static let maxHistoryTextSent = 300
 
     // What the app accepts.

@@ -117,7 +117,8 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
   }
 
   let jwks: JsonWebKey[] | undefined;
-  const rawJwks = str("SUPABASE_JWKS", "AUTH_JWKS");
+  // Le reglage explicite d'abord : Supabase injecte sa propre SUPABASE_JWKS dans les fonctions, au contenu different.
+  const rawJwks = str("AUTH_JWKS", "SUPABASE_JWKS");
   if (rawJwks) {
     try {
       const parsed = JSON.parse(rawJwks) as { keys?: JsonWebKey[] } | JsonWebKey[];

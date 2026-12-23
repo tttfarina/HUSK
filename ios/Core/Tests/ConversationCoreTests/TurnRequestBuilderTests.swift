@@ -152,10 +152,10 @@ final class TurnRequestBuilderTests: XCTestCase {
 
     // MARK: History
 
-    func testAtMostFourTurnsAreSentEachCutShort() throws {
-        let turns = (1...7).map { OnlineHistoryTurn(role: $0 % 2 == 0 ? .assistant : .user, text: "tour \($0)") }
+    func testAtMostTwelveTurnsAreSentEachCutShort() throws {
+        let turns = (1...15).map { OnlineHistoryTurn(role: $0 % 2 == 0 ? .assistant : .user, text: "tour \($0)") }
         let (request, _) = try ready(builder().build(message: "et ensuite ?", items: [], history: turns))
-        XCTAssertEqual(try XCTUnwrap(request.history).map(\.text), ["tour 4", "tour 5", "tour 6", "tour 7"])
+        XCTAssertEqual(try XCTUnwrap(request.history).map(\.text), (4...15).map { "tour \($0)" })
         let long = [OnlineHistoryTurn(role: .assistant, text: String(repeating: "a", count: 500))]
         let (cut, _) = try ready(builder().build(message: "ok", items: [], history: long))
         XCTAssertEqual(cut.history?.first?.text.count, OnlineLimits.maxHistoryTextSent)

@@ -369,4 +369,45 @@ final class LocalResponderTests: XCTestCase {
         XCTAssertFalse(reply.hasQuickAction)
         XCTAssertEqual(reply.cardKinds(), [.createTask, .createTask])
     }
+
+    // MARK: Preparing something in the conversation
+
+    func testAPartyIsPreparedInTheConversationOneQuestionAtATime() throws {
+        let talk = try Conversation()
+        let first = talk.say("Organiser une fete chez moi")
+        XCTAssertNil(first.route, "no other screen")
+        XCTAssertNil(first.proposal)
+        XCTAssertEqual(first.texts, ["Chouette, une fête ! C'est prévu pour quand ?"])
+        XCTAssertFalse(first.isLocalShortcut, "the online assistant may prepare it better")
+        XCTAssertEqual(talk.say("Dans un mois").texts, ["Vous serez combien, à peu près ?"])
+        XCTAssertEqual(talk.say("une quinzaine").texts, ["Et pour manger, tu imagines quoi ?"])
+        let last = talk.say("Je cuisine")
+        XCTAssertTrue(last.isLocalShortcut)
+        XCTAssertNotNil(last.proposal)
+        XCTAssertNil(talk.context.guided)
+        XCTAssertTrue(try talk.titles().isEmpty, "nothing is written before the approval")
+    }
+
+    func testAnUnclearAnswerIsAskedOnceMoreThenSkipped() throws {
+        let talk = try Conversation()
+        talk.say("Organiser une fete chez moi")
+        XCTAssertEqual(talk.say("blabla").texts, ["Je n'ai pas bien saisi. C'est prévu pour quand ?"])
+        XCTAssertEqual(talk.say("blabla").texts, ["Vous serez combien, à peu près ?"])
+    }
+
+    func testAnotherRequestLeavesTheProject() throws {
+        let talk = try Conversation()
+        talk.say("Organiser une fete chez moi")
+        let reply = talk.say("Ajoute appeler le dentiste")
+        XCTAssertEqual(reply.cardKinds(), [.createTask])
+        XCTAssertNil(talk.context.guided)
+    }
+
+    func testAnyGoalStaysInTheConversation() throws {
+        for text in ["Je veux faire un marathon", "Crée un plan pour apprendre la guitare"] {
+            let reply = try Conversation().say(text)
+            XCTAssertNil(reply.route, text)
+            XCTAssertNotNil(reply.guided, text)
+        }
+    }
 }

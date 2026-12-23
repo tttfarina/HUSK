@@ -14,8 +14,8 @@ export const MAX_ITEMS_ACCEPTED = 10;
 export const MAX_ITEMS_SENT = 5;
 export const MAX_ITEM_TITLE_ACCEPTED = 200;
 export const MAX_ITEM_TITLE_SENT = 60;
-export const MAX_HISTORY_ACCEPTED = 8;
-export const MAX_HISTORY_SENT = 4;
+export const MAX_HISTORY_ACCEPTED = 16;
+export const MAX_HISTORY_SENT = 12;
 export const MAX_HISTORY_TEXT_ACCEPTED = 600;
 export const MAX_HISTORY_TEXT_SENT = 300;
 
@@ -210,7 +210,7 @@ const truncate = (s: string, n: number): string => {
 
 /**
  * Minimisation : retire les elements et tours d'historique qui contiennent un lien, un e-mail ou un numero,
- * garde les 5 elements les plus utiles (non termines d'abord) et les 4 derniers tours, tronque les textes.
+ * garde les 5 elements les plus utiles (non termines d'abord) et les 12 derniers tours, tronque les textes.
  */
 export function normalizeTurnRequest(r: TurnRequest): TurnInput {
   const rawItems = r.context.items ?? [];

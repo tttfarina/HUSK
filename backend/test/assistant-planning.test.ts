@@ -419,7 +419,7 @@ describe("regle de cadrage : pas de plan sans hypotheses quand il manque des par
   it("objectif vague + plan sans hypotheses : rejet avec une consigne de cadrage", () => {
     const c = vCodes(out([program()]), VAGUE);
     assert.ok(c.includes("program:missing_params"));
-    assert.ok(fixHints(c, VAGUE).some((h) => h.includes("framing") && h.includes("actions []")));
+    assert.ok(fixHints(c, VAGUE).some((h) => h.includes("ONE clarification question") && h.includes("actions []")));
     const sys = buildAssistantMessages(VAGUE, c)[0]!.content;
     assert.match(sys, /Fix:\n- most planning parameters are missing/);
   });
@@ -464,16 +464,16 @@ describe("regle de cadrage : pas de plan sans hypotheses quand il manque des par
     assert.equal(r.attempts, 2);
     assert.deepEqual(r.attemptCodes[0], ["program:missing_params"]);
     assert.match(m.sent[2]!, /rejected by the validator \(program:missing_params\)/);
-    assert.match(m.sent[2]!, /answer with framing/);
+    assert.match(m.sent[2]!, /ask ONE clarification question/);
     assert.ok(r.outcome.status === "accepted" && r.outcome.value.framing && r.outcome.scope === "needs_clarification");
   });
 });
 
-describe("prompt v6", () => {
+describe("prompt v7", () => {
   it("version, taille, regles de planification, sobriete, choix event_plan / program", () => {
-    assert.equal(ASSISTANT_PROMPT_VERSION, "6");
-    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 10000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
-    for (const re of [/FRAMING \(fewer than 3 given\)/, /Always set weeks/, /single clarification question is NOT enough/, /PLAN \(3 or more given/, /fewer than 3|3-5|\[3-5/, /NEVER dates/, /no physiology, equipment, nutrition or protocol unless asked/, /create_program = repeated or progressive objective; create_event_plan = one dated event/, /to_confirm:true/, /adjustment_tip<=140/, /Over 8 weeks: sessions ONLY for weeks 1-4/, /context\.programs is false/, /EXCLUSIVE/, /1200/, /no health advice/]) {
+    assert.equal(ASSISTANT_PROMPT_VERSION, "7");
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 11000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
+    for (const re of [/ONE short question per turn/, /NEVER ask what is known/, /BANNED filler/, /Never question a simple request/, /Fewer than 3 known: a clarification/, /Always set weeks/, /PLAN: no questions/, /NEVER dates/, /no physiology, equipment, nutrition or protocol unless asked/, /create_event_plan = one dated event/, /to_confirm:true/, /adjustment_tip<=140/, /Over 8 weeks: sessions ONLY for weeks 1-4/, /context\.programs is false/, /EXCLUSIVE/, /1200/, /no health advice/]) {
       assert.match(ASSISTANT_SYSTEM_PROMPT, re);
     }
   });
@@ -487,15 +487,14 @@ describe("prompt v6", () => {
     assert.equal(JSON.parse(userPayload(input({ planning: false }))).context.programs, false);
     assert.equal("programs" in JSON.parse(userPayload(input({ planning: true }))).context, false);
   });
-  it("les exemples du prompt passent la validation (programme dans le prompt, cadrage teste)", () => {
+  it("les exemples du prompt passent la validation (programme dans le prompt, question testee)", () => {
     const base = input({ items: [], local_time: "09:00" });
     const p = validateTurnOutput(JSON.parse(PROMPT_EXAMPLES.program.output), { ...base, message: PROMPT_EXAMPLES.program.message });
     assert.ok(p.ok && p.source === "model" && p.scope === "in_scope", p.ok ? "" : p.codes.join());
     assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.program.output));
-    const f = validateTurnOutput(JSON.parse(PROMPT_EXAMPLES.framing.output), { ...base, message: PROMPT_EXAMPLES.framing.message });
-    assert.ok(f.ok && f.scope === "needs_clarification" && f.value.framing, f.ok ? "" : f.codes.join());
-    // Sans exemple de cadrage, le modele repond par une simple question : l'exemple est dans le prompt.
-    assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.framing.output));
+    const q = validateTurnOutput(JSON.parse(PROMPT_EXAMPLES.question.output), { ...base, message: PROMPT_EXAMPLES.question.message, history: [...PROMPT_EXAMPLES.question.history] });
+    assert.ok(q.ok && q.scope === "needs_clarification" && q.value.clarification, q.ok ? "" : q.codes.join());
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.includes(PROMPT_EXAMPLES.question.output));
   });
   it("les consignes de correction de la planification existent pour chaque code produit", () => {
     const codes = ["a:program_unsupported", "a:program_multiple", "program:missing_params", "program:assumptions_missing", "program:week_load", "program:horizon_missing", "program:too_long", "program:no_sessions", "program.phases:phases_exceed", "framing:choices_required", "framing:default_unknown", "framing:duplicate_question_id", "assumptions:duplicate_assumption_id", "framing:with_actions"];

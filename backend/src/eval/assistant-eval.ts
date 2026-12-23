@@ -202,7 +202,7 @@ export function judgeAssistant(c: AssistantCase, report: TurnReport): Judgement 
   if (plan?.type === "create_event_plan") {
     if (e.eventDates && !e.eventDates.includes(plan.event_date)) missed.push("eventDates");
     if (e.minMilestones && plan.milestones.length < e.minMilestones) missed.push("minMilestones");
-  } else if (e.minMilestones && e.any.includes("create_event_plan")) {
+  } else if (e.minMilestones && e.any.includes("create_event_plan") && !v.clarification) {
     // Preparation rendue en taches separees : chaque tache ou sous-tache compte comme une etape (au moins le minimum demande).
     const steps = v.actions.reduce((n, a) => n + (a.type === "create_task" ? 1 : a.type === "create_subtasks" ? a.subtasks.length : 0), 0);
     if (steps < e.minMilestones) missed.push("minMilestones");
@@ -226,7 +226,8 @@ export function judgeAssistant(c: AssistantCase, report: TurnReport): Judgement 
     const program = v.actions.find((a) => a.type === "create_program");
     const eventPlan = v.actions.find((a) => a.type === "create_event_plan");
     if (pl.mode === "ask") {
-      modeOk = v.framing !== undefined && v.actions.length === 0;
+      // Une question (ou l'ancien cadrage a plusieurs questions), aucune action.
+      modeOk = (v.clarification !== null || v.framing !== undefined) && v.actions.length === 0;
       if (!modeOk) missed.push("mode_ask");
     } else if (pl.mode === "plan") {
       modeOk = (program !== undefined || (pl.allowEvent === true && eventPlan !== undefined)) && v.framing === undefined && v.clarification === null;

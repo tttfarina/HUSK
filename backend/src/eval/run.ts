@@ -128,6 +128,8 @@ async function main(): Promise<void> {
       "allow-unpriced": { type: "boolean", default: false },
       out: { type: "string" },
       suite: { type: "string", default: "all" },
+      // Part i/n des demandes de l'assistant (ex. 2/6) : plusieurs parts peuvent tourner en meme temps.
+      shard: { type: "string", default: "1/1" },
     },
     strict: true,
   });
@@ -140,6 +142,8 @@ async function main(): Promise<void> {
 
   const suite = values.suite ?? "all";
   if (!["all", "goal", "assistant"].includes(suite)) throw new Error("option invalide : --suite (all, goal, assistant)");
+  const [shardIndex = 0, shardCount = 0] = (values.shard ?? "1/1").split("/").map(Number);
+  if (!Number.isInteger(shardIndex) || !Number.isInteger(shardCount) || shardIndex < 1 || shardIndex > shardCount) throw new Error("option invalide : --shard i/n");
   const bank = loadBank();
   const limit = num(values.limit, "limit", Number.POSITIVE_INFINITY);
   const maxCostUsd = num(values["max-cost"], "max-cost", 0.2);
@@ -206,7 +210,7 @@ async function main(): Promise<void> {
     log(`Banc d'essai (assistant) : ${models.length} modele(s), ${nCases} demandes fr/en (dont ${nOos} hors perimetre, ${ASSISTANT_CASES.filter((c) => c.tags.includes("edge")).length} cas limites dans le perimetre et ${ASSISTANT_CASES.filter((c) => c.planning).length} de planification), prompt v${ASSISTANT_PROMPT_VERSION}, une tentative par demande${values.mock ? " (MOCK)" : ""}`);
     assistant = await runAssistantEval({
       models,
-      cases: ASSISTANT_CASES,
+      cases: ASSISTANT_CASES.filter((_, i) => i % shardCount === shardIndex - 1),
       call: assistantCall,
       prices,
       limit: limit - callsSoFar,

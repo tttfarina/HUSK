@@ -1,6 +1,7 @@
 import { modelOutputJsonSchema, type OutOfScopeKind, type Scope, type TurnContent, type TurnInput } from "../contract/assistant.ts";
 import type { CallResult, ModelCaller, Usage } from "../openrouter/client.ts";
 import { parseModelContent } from "../service/analyze.ts";
+import { conversationIssues } from "./conversation.ts";
 import { buildAssistantMessages } from "./prompt.ts";
 import type { GuardReason } from "./reply-guard.ts";
 import { validateTurnOutput } from "./validate.ts";
@@ -74,13 +75,17 @@ export async function runAssistantTurn(input: TurnInput, call: ModelCaller, o: T
   let hint: string[] = [];
   let raw: string | undefined;
 
+  /** Reponse valide mais maladroite (question repetee ou de trop) : rendue si la nouvelle tentative n'aboutit pas. */
+  let spare: { outcome: TurnOutcome; attempt: number; repairs: number; model: string } | undefined;
+
   while (attempts < maxAttempts) {
     if (attempts > 0) {
       if (o.shouldStop?.()) break;
       if (o.deadlineMs !== undefined && latencyMs >= o.deadlineMs / 2) break;
     }
     attempts += 1;
-    model = attempts === 1 ? o.models.primary : (o.models.fallback ?? o.models.primary);
+    // Une reponse seulement maladroite est redemandee au meme modele ; le repli sert aux echecs.
+    model = attempts === 1 || spare ? o.models.primary : (o.models.fallback ?? o.models.primary);
     const messages = buildAssistantMessages(input, hint);
     const r: CallResult = await call({
       model,
@@ -117,11 +122,20 @@ export async function runAssistantTurn(input: TurnInput, call: ModelCaller, o: T
       outcome = { status: "accepted", value: v.value, scope: v.scope, outOfScopeKind: v.outOfScopeKind, source: v.source, ...(v.guard ? { guard: v.guard } : {}) };
       acceptedAttempt = attempts;
       repairs = v.repairs;
-      break;
+      const issues = attempts < maxAttempts ? conversationIssues(v.value, input) : [];
+      if (issues.length === 0) {
+        spare = undefined;
+        break;
+      }
+      spare = { outcome, attempt: attempts, repairs, model };
+      attemptCodes.push(issues);
+      hint = issues;
+      continue;
     }
     outcome = { status: "rejected", stage: v.stage, codes: v.codes };
     attemptCodes.push(v.codes);
     hint = v.codes;
   }
+  if (spare) ({ outcome, attempt: acceptedAttempt, repairs, model } = spare);
   return { outcome, attempts, acceptedAttempt, usage, latencyMs, attemptCodes, model, repairs, ...(raw !== undefined ? { raw } : {}) };
 }

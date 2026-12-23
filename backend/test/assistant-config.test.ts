@@ -43,6 +43,12 @@ describe("configuration", () => {
     assert.equal(a.config.ai.fallbackModel, "f/m");
     assert.equal(a.config.ai.baseUrl, "https://o.example/v1");
   });
+  it("cles des jetons : le reglage explicite passe avant la variable injectee par Supabase", () => {
+    const set = (kid: string) => JSON.stringify({ keys: [{ kty: "EC", kid }] });
+    const kid = (env: Record<string, string>) => (loadConfig(env).secrets.jwks?.[0] as { kid?: string } | undefined)?.kid;
+    assert.equal(kid({ SUPABASE_JWKS: set("injectee"), AUTH_JWKS: set("reglee") }), "reglee");
+    assert.equal(kid({ SUPABASE_JWKS: set("injectee") }), "injectee");
+  });
   it("les erreurs citent le nom des variables, jamais leur valeur", () => {
     const secretish = "valeur-secrete-xyz";
     try {

@@ -417,10 +417,51 @@ final class ScopeConversationTests: XCTestCase {
         let outcome = await remote(conversation, api: api, gate: makeGate(consent: makeConsent(api: api)))
             .respondOnline(to: "organise mon voyage", context: conversation.context)
         guard let reply = answer(outcome) else { return }
-        XCTAssertEqual(reply.texts, ["Il me manque un détail.", "Pour quelle date ?"])
+        XCTAssertEqual(reply.texts, ["Il me manque un détail. Pour quelle date ?"], "one bubble")
         XCTAssertEqual(reply.quickReplies.count, 2)
         XCTAssertTrue(reply.asksPrecision)
         XCTAssertNil(reply.proposal)
+    }
+
+    // MARK: A project talked through, one question at a time
+
+    private func onlineQuestion(_ text: String) -> ConversationReply {
+        let answer = QuickReply(id: "a", label: .verbatim("Demain"), action: .send("Demain"))
+        return ConversationReply(parts: [.text(text), .quickReplies([answer])], source: .online, asksPrecision: true)
+    }
+
+    func testTheAnswerToAnOnlineQuestionGoesOnlineEvenWhenItLooksLikeALocalShortcut() async throws {
+        let conversation = try Conversation()
+        let spy = SpyOnline(.reply(onlineQuestion("Vous serez combien ?")))
+        let router = router(conversation, spy: spy, gate: makeGate(consent: makeConsent()))
+        var context = conversation.context
+        _ = await router.respond(to: "Merci", context: context)
+        XCTAssertEqual(spy.calls, 0, "a thanks alone stays on the phone")
+        context.record(onlineQuestion("C'est pour quand ?"))
+        XCTAssertTrue(context.awaitsOnlineAnswer)
+        let reply = await router.respond(to: "Merci", context: context)
+        XCTAssertEqual(spy.calls, 1)
+        XCTAssertEqual(reply.source, .online)
+        context.record(ConversationReply(parts: [.text("Voilà.")], source: .online))
+        XCTAssertFalse(context.awaitsOnlineAnswer)
+    }
+
+    func testTheOnlineAssistantMayAskMoreThanThreeQuestionsInARow() async throws {
+        let conversation = try Conversation()
+        let api = FakeAPI()
+        let question: [String: Any] = [
+            "question": "Qui vient t'aider ?", "choices": [["id": "a", "label": "Des amis"], ["id": "b", "label": "Personne"]]
+        ]
+        api.turnResults = [.success(try turn(
+            ["scope": "needs_clarification"], reply: "C'est noté.", clarification: question))]
+        var context = conversation.context
+        for _ in 0..<4 { context.record(onlineQuestion("Et ensuite ?")) }
+        XCTAssertFalse(context.canAskPrecision)
+        let outcome = await remote(conversation, api: api, gate: makeGate(consent: makeConsent(api: api)))
+            .respondOnline(to: "Le 16 janvier", context: context)
+        guard let reply = answer(outcome) else { return }
+        XCTAssertEqual(reply.texts, ["C'est noté. Qui vient t'aider ?"])
+        XCTAssertEqual(reply.quickReplies.count, 2)
     }
 
     func testAnInScopeAnswerStillGivesItsCards() async throws {

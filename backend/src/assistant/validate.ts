@@ -1,5 +1,6 @@
 import {
   MAX_AFTER_EVENT_DAYS,
+  MAX_CHOICE_LABEL,
   MAX_MINUTES_PER_DAY,
   MAX_NEW_TASKS_TOTAL,
   WINDOW_DAYS,
@@ -16,6 +17,7 @@ import {
 import { forbiddenContent, singleLine, tidyText } from "../contract/content-filter.ts";
 import { toEpochDay } from "../events/dates.ts";
 import { expandProgram, type ModelProgram } from "./program.ts";
+import { repairEventDate, replyBeforeQuestion, tidyDayLabel } from "./conversation.ts";
 import { MIN_PARAMS_TO_PLAN, MISSING_FOR_REJECTION, PLANNING_PARAMS, planningParams } from "./planning-params.ts";
 import { neutralContent, refusalContent } from "./refusals.ts";
 import { repairModelOutput } from "./repair.ts";
@@ -114,6 +116,8 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
     });
   }
 
+  const dateRepairs = repairEventDate(out, input);
+
   const codes = new Set<string>();
   const bad = (code: string): void => {
     if (codes.size < MAX_CODES) codes.add(code);
@@ -205,10 +209,13 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
     if (out.actions.length > 0) bad("clarification:with_actions");
     out.clarification.question = singleLine(out.clarification.question);
     checkText(out.clarification.question, "clarification.question");
+    out.reply = replyBeforeQuestion(out.reply, input.language);
     const ids = new Set<string>();
     const labels = new Set<string>();
     out.clarification.choices.forEach((c, i) => {
       c.label = singleLine(c.label);
+      const spoken = tidyDayLabel(c.label, input.today, input.language);
+      if ([...spoken].length <= MAX_CHOICE_LABEL) c.label = spoken;
       checkText(c.label, `clarification.choices.${i}.label`);
       if (ids.has(c.id)) bad("clarification:duplicate_choice_id");
       if (labels.has(c.label.toLowerCase())) bad("clarification:duplicate_choice_label");
@@ -422,5 +429,5 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   // Controle de la reponse (mot-piege recopie, extrait du prompt, longueur) : echec = reponse neutre fixe, sans nouvel appel.
   const guard = guardReply(final.data, input);
   if (guard) return { ok: true, value: neutralContent(input), repairs: 0, scope: "in_scope", outOfScopeKind: null, source: "fixed_guard", guard };
-  return { ok: true, value: final.data, repairs: repairs + programRepairs + extraPrograms, scope: final.data.clarification || final.data.framing || hadFraming ? "needs_clarification" : scope, outOfScopeKind: null, source: "model" };
+  return { ok: true, value: final.data, repairs: repairs + programRepairs + extraPrograms + dateRepairs, scope: final.data.clarification || final.data.framing || hadFraming ? "needs_clarification" : scope, outOfScopeKind: null, source: "model" };
 }

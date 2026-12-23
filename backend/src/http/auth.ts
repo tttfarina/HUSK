@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { createHmac, createPublicKey, timingSafeEqual, verify, type KeyObject } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export interface AuthIdentity {
   /** Identifiant stable de l'installation / du compte : claim `sub` d'un jeton VERIFIE, jamais le corps de la requete. */
@@ -23,6 +23,11 @@ export interface JwtAuthOptions {
 }
 
 const b64urlDecode = (s: string): Buffer => Buffer.from(s, "base64url");
+const IMPORT = {
+  ES256: { name: "ECDSA", namedCurve: "P-256" },
+  RS256: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+} as const;
+const VERIFY = { ES256: { name: "ECDSA", hash: "SHA-256" }, RS256: { name: "RSASSA-PKCS1-v1_5" } } as const;
 const MAX_TOKEN_CHARS = 4096;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,12 +49,16 @@ function parseJson(buf: Buffer): Record<string, unknown> | null {
 export function createJwtAuthenticator(opts: JwtAuthOptions): Authenticator {
   const audience = opts.audience ?? "authenticated";
   const skew = opts.clockSkewSeconds ?? 30;
-  const keys: { kid: string | undefined; alg: "ES256" | "RS256"; key: KeyObject }[] = [];
+  // Signatures asymetriques par WebCrypto, pas `node:crypto` : sous les Deno 2.0 a 2.4 (Edge Functions), `verify` refuse
+  // des signatures ES256 pourtant valides (constate en ligne et reproduit).
+  const keys: { kid: string | undefined; alg: "ES256" | "RS256"; key: Promise<CryptoKey | null> }[] = [];
   for (const jwk of opts.jwks ?? []) {
-    const alg = jwk.kty === "EC" ? "ES256" : jwk.kty === "RSA" ? "RS256" : null;
+    const alg = jwk.kty === "EC" && jwk.crv === "P-256" ? "ES256" : jwk.kty === "RSA" ? "RS256" : null;
     if (!alg) continue;
-    const { d: _d, p: _p, q: _q, dp: _dp, dq: _dq, qi: _qi, ...pub } = jwk as JsonWebKey & Record<string, unknown>;
-    keys.push({ kid: (jwk as { kid?: string }).kid, alg, key: createPublicKey({ key: pub as JsonWebKey, format: "jwk" }) });
+    // Seulement les champs publics utiles : jamais la partie privee, ni `key_ops` / `use` qui varient d'un moteur a l'autre.
+    const pub: JsonWebKey = alg === "ES256" ? { kty: "EC", crv: "P-256", x: jwk.x!, y: jwk.y! } : { kty: "RSA", n: jwk.n!, e: jwk.e! };
+    // Cle illisible : ignoree, donc jetons refuses (jamais acceptes).
+    keys.push({ kid: (jwk as { kid?: string }).kid, alg, key: crypto.subtle.importKey("jwk", pub, IMPORT[alg], false, ["verify"]).catch(() => null) });
   }
   const secret = opts.hs256Secret ? Buffer.from(opts.hs256Secret, "utf8") : null;
 
@@ -75,8 +84,8 @@ export function createJwtAuthenticator(opts: JwtAuthOptions): Authenticator {
         const candidates = keys.filter((k) => k.alg === alg && (kid === undefined || k.kid === undefined || k.kid === kid));
         for (const k of candidates) {
           try {
-            const ok = k.alg === "ES256" ? verify("sha256", data, { key: k.key, dsaEncoding: "ieee-p1363" }, sig) : verify("sha256", data, k.key, sig);
-            if (ok) {
+            const key = await k.key;
+            if (key && (await crypto.subtle.verify(VERIFY[k.alg], key, new Uint8Array(sig), new Uint8Array(data)))) {
               valid = true;
               break;
             }

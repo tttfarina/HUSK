@@ -17,10 +17,12 @@ public final class LocalResponder: ConversationResponder {
 
     private let engine: AssistantEngine
     private let bank: ConversationBank
+    private let guidedBank: GuidedBank?
 
     public init(engine: AssistantEngine, bank: ConversationBank) {
         self.engine = engine
         self.bank = bank
+        self.guidedBank = try? GuidedBank.loadBundled()
     }
 
     public func respond(to text: String, context: ConversationContext) async -> ConversationReply {
@@ -33,6 +35,8 @@ public final class LocalResponder: ConversationResponder {
     public func reply(to text: String, context: ConversationContext) -> ConversationReply {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return ConversationReply(parts: []) }
+        // An answer to the question just asked about a project comes before anything else.
+        if let flow = context.guided, let answered = reply(to: trimmed, in: flow, context: context) { return answered }
         if let parsed = FollowUpParser.parse(
             trimmed, resolver: engine.resolver, hasPending: context.pendingProposal != nil) {
             var result = reply(forParse: parsed, context: context)
@@ -107,6 +111,7 @@ public final class LocalResponder: ConversationResponder {
     // MARK: A request
 
     private func request(_ text: String, context: ConversationContext, preferShopping: Bool) -> ConversationReply {
+        if let guided = guidedStart(text, context: context) { return guided }
         if let several = severalTasks(in: text, context: context) { return several }
         var outcome = engine.handle(text)
         // "Also add bread" right after a shopping proposal means the shopping list: no need to ask.
@@ -194,6 +199,53 @@ public final class LocalResponder: ConversationResponder {
         }
     }
 
+    // MARK: Preparing a project, question by question
+
+    /// "Organise a party at my place": the first question, in the conversation. Nil when the sentence is not that.
+    /// Not a shortcut: the online assistant, when it is available, prepares it better.
+    private func guidedStart(_ text: String, context: ConversationContext) -> ConversationReply? {
+        guard let guidedBank, MultiIntentSplitter.split(text).segments.count < 3,
+              !engine.resolver.isSituation(text),
+              let flow = engine.guidedFlow(requestedBy: text, bank: guidedBank, language: context.language) else { return nil }
+        return next(in: flow, prefix: flow.opening)
+    }
+
+    /// The next question with its answers to tap, or the tasks once everything useful is known.
+    private func next(in flow: GuidedFlow, prefix: String? = nil, isShortcut: Bool = false) -> ConversationReply {
+        if let question = flow.questionText {
+            let replies = flow.suggestions.enumerated().map { index, label in
+                QuickReply(id: "guided\(index)", label: .verbatim(label), action: .send(label))
+            }
+            let text = [prefix, question].compactMap { $0 }.joined(separator: " ")
+            var parts: [ConversationReply.Part] = [.text(text)]
+            if !replies.isEmpty { parts.append(.quickReplies(replies)) }
+            return ConversationReply(parts: parts, isLocalShortcut: isShortcut, guided: flow)
+        }
+        return ConversationReply(
+            parts: [.text(flow.closing), .proposal(engine.proposal(for: flow))], isLocalShortcut: isShortcut)
+    }
+
+    /// Nil when the sentence is another request: the project is then left, and the sentence is read as usual.
+    private func reply(to text: String, in flow: GuidedFlow, context: ConversationContext) -> ConversationReply? {
+        var flow = flow
+        switch engine.answer(text, in: &flow) {
+        case .advanced:
+            return next(in: flow, isShortcut: true)
+        case .cancelled:
+            return ConversationReply(parts: [.text(flow.cancelledText)], isLocalShortcut: true)
+        case .unclear:
+            // A vague goal is not a new request: it may just be an answer that was not understood.
+            if case .intent(let intent) = engine.resolver.resolve(text), intent.kind != .createPlan { return nil }
+            // Asked again once, then the conversation goes on without the answer.
+            if flow.hasRetried {
+                flow.skip()
+                return next(in: flow, isShortcut: true)
+            }
+            flow.markRetried()
+            return next(in: flow, prefix: flow.retryText, isShortcut: true)
+        }
+    }
+
     // MARK: What the engine decided
 
     private func reply(for outcome: AssistantOutcome, original: String, context: ConversationContext) -> ConversationReply {
@@ -206,7 +258,14 @@ public final class LocalResponder: ConversationResponder {
             // Opening a screen or starting a quick action is exact and free locally. A plan for a goal is the one route
             // the online assistant can do better (dated steps), so it is not a shortcut.
             var isPlan = false
-            if case .createPlan = route { isPlan = true }
+            if case .createPlan(let goal, _) = route {
+                isPlan = true
+                // Preparing something is talked through here, never on another screen.
+                if let guidedBank, let flow = engine.guidedFlow(
+                    forGoal: goal, text: original, bank: guidedBank, language: context.language) {
+                    return next(in: flow, prefix: flow.opening)
+                }
+            }
             if case .quickAction(let kind, let minutes) = route {
                 return ConversationReply(parts: [.quickAction(kind, minutes: minutes)], isLocalShortcut: true)
             }

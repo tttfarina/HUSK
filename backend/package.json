@@ -14,6 +14,8 @@
     "fixtures:completion": "node test/fixtures/build-completion-cases.ts",
     "fixtures:events": "node test/fixtures/build-events-cases.ts",
     "eval:assistant": "node --env-file-if-exists=.env src/eval/run.ts --suite assistant",
+    "check:live": "node src/eval/live-check.ts",
+    "eval:dialogues": "node --env-file-if-exists=.env src/eval/dialogues.ts",
     "eval:assistant:mock": "node src/eval/run.ts --mock --suite assistant",
     "dev": "node --env-file-if-exists=.env src/http/node-server.ts"
   },
