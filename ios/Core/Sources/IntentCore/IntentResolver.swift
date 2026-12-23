@@ -46,6 +46,13 @@ public struct IntentResolver: Sendable {
 
         if isAboutTheAssistant(a, core) { return .aboutAssistant }
 
+        // "I'm wiped out, lighten my day", "my train is late": what the person lives comes before the commands.
+        let situation = SituationReader(bank: bank.situations).read(
+            a.text, consumed: a.consumed, durationRange: a.durationRange, day: a.day)
+        if case .found(let kind) = situation {
+            return .intent(ResolvedIntent(kind: kind, parameters: IntentParameters(minutes: a.minutes)))
+        }
+
         // "I want to ...": what follows is read again; if it is no command it is a goal.
         var start = 0
         var goalStyle = false
@@ -60,6 +67,8 @@ public struct IntentResolver: Sendable {
         let container = findContainer(a, core, from: start)
         var candidates: [Candidate] = []
         for (order, intent) in bank.intents.enumerated() {
+            // "I'm not tired", "add: handle the surprise": the words are there, the situation is not.
+            if situation == .ruledOut, SituationReader.kinds.contains(intent.kind) { continue }
             if let candidate = makeCandidate(for: intent, order: order, a, core, start, container) {
                 candidates.append(candidate)
             }
@@ -107,6 +116,8 @@ public struct IntentResolver: Sendable {
         var consumed: [Bool]
         var day: DayReference?
         var minutes: Int?
+        /// The words of the duration, when one was read.
+        var durationRange: ClosedRange<Int>?
 
         init(_ text: IntentText, light: Set<String>) {
             self.text = text
@@ -284,6 +295,7 @@ public struct IntentResolver: Sendable {
         func take(_ minutes: Int, _ range: ClosedRange<Int>) -> Bool {
             guard TaskLimits.validMinutes.contains(minutes) else { return false }
             a.minutes = minutes
+            a.durationRange = range
             a.consume(range)
             let before = range.lowerBound - 1
             if before >= 0, !a.consumed[before], bank.durationPrefixes.contains(a.tokens[before].word) {
@@ -737,5 +749,11 @@ extension IntentResolver {
         return bank.courtesy.contains { phrase in
             phrase.count == core.count && phraseStart(phrase, a, core, from: 0, anchored: true) == 0
         }
+    }
+
+    /// True when the text says how the day goes ("I'm wiped out", "my train is late"): something to adapt to, not to do.
+    public func isSituation(_ text: String) -> Bool {
+        guard case .intent(let intent) = resolve(text) else { return false }
+        return SituationReader.kinds.contains(intent.kind)
     }
 }

@@ -45,25 +45,3 @@ struct AssistantHomeBackdrop: View {
             .accessibilityHidden(true)
     }
 }
-
-/// The three quick answers to a difficult day, under the field of the empty screen only.
-struct AssistantQuickRow: View {
-    let assistant: AssistantSession
-    let onSend: (String) -> Void
-
-    var body: some View {
-        let language = AppLanguage.current
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DSSpace.s) {
-                ForEach(assistant.quickChips, id: \.id) { chip in
-                    Button { onSend(chip.text[language]) } label: {
-                        Chip(verbatim: L10n.string("quick.\(chip.id)"))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, DSSpace.l)
-        }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-    }
-}

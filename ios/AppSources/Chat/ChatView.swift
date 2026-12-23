@@ -97,11 +97,6 @@ struct ChatView: View {
                 .padding(.horizontal, DSSpace.l)
                 .padding(.vertical, DSSpace.s)
             if isHome {
-                if !focused && text.isEmpty {
-                    AssistantQuickRow(assistant: assistant, onSend: send)
-                        .padding(.top, DSSpace.s)
-                        .transition(.opacity)
-                }
                 Spacer(minLength: 0)
                 // Twice below, once above: the field sits a little over the middle, where the eye is.
                 if !focused { Spacer(minLength: 0) }
@@ -230,11 +225,11 @@ struct ChatView: View {
     // MARK: Notices
 
     private var approveAllBar: some View {
-        SoftButton(
-            title: "chat.approveAll \(assistant.pendingApprovalCount)", systemImage: "checkmark.circle", kind: .primary
-        ) {
-            assistant.approveAll()
+        Button { assistant.approveAll() } label: {
+            CompactActionLabel(title: "chat.approveAll \(assistant.pendingApprovalCount)")
         }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, DSSpace.l)
         .padding(.top, DSSpace.s)
     }

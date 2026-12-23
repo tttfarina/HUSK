@@ -646,20 +646,20 @@
     "followup.useButton": {
       "warm": [
         {
-          "fr": "Pour valider, touche « Approuver » sous les cartes. Je ne fais rien sans ton accord.",
-          "en": "To confirm, tap “Approve” under the cards. I never do anything without your say-so."
+          "fr": "Pour valider, touche « Valider » sous la liste. Je ne fais rien sans ton accord.",
+          "en": "To confirm, tap “Confirm” under the list. I never do anything without your say-so."
         }
       ],
       "neutral": [
         {
-          "fr": "Pour valider, utilise le bouton « Approuver ».",
-          "en": "To confirm, use the “Approve” button."
+          "fr": "Pour valider, utilise le bouton « Valider ».",
+          "en": "To confirm, use the “Confirm” button."
         }
       ],
       "concise": [
         {
-          "fr": "Touche « Approuver ».",
-          "en": "Tap “Approve”."
+          "fr": "Touche « Valider ».",
+          "en": "Tap “Confirm”."
         }
       ]
     },

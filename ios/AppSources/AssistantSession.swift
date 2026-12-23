@@ -58,8 +58,6 @@ final class AssistantSession {
     @ObservationIgnored private let adaptation: AdaptationServices?
     /// The quick action waiting for an answer, if any.
     @ObservationIgnored private var quickFlow: QuickActionFlow?
-    /// The reorganisations shown in the thread, by the id of their proposal (for the before / after).
-    @ObservationIgnored private var reorganizations: [UUID: ReorganizationProposal] = [:]
     /// The hours of the profile, used to know how much time is left in the day. Set by the root view.
     @ObservationIgnored var timeline: TimelineRange = .default
     /// Names that must never be sent (the person's own name). Set by the root view.
@@ -161,11 +159,6 @@ final class AssistantSession {
         look = newValue
         context.tone = newValue.tone
     }
-
-    // MARK: Suggestions
-
-    /// The three pills "Tired", "Short on time", "Something came up".
-    var quickChips: [IntentChip] { StarterChips.quickChips(bank: bank) }
 
     var honestyText: String { AssistantHonesty.text(language: AppLanguage.current) }
 
@@ -400,14 +393,8 @@ final class AssistantSession {
             return [.text(adaptationText(id))]
         case .plan(let plan):
             let item = ReorganizationProposal(plan: plan)
-            reorganizations[item.proposal.id] = item
             return [.text(adaptationText(item.plan.introMessageID)), .proposal(item.proposal)]
         }
-    }
-
-    /// The before / after of a reorganisation card, nil for any other proposal.
-    func reorganization(for proposal: Proposal) -> ReorganizationProposal? {
-        reorganizations[proposal.id]
     }
 
     /// Minutes the planner may still add to `day` (80 % of the available time, minus what is planned). Nil when the
@@ -468,7 +455,6 @@ final class AssistantSession {
         thread.clear()
         context.reset()
         quickFlow = nil
-        reorganizations = [:]
         changeCount += 1
     }
 }

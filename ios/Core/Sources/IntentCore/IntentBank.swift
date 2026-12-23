@@ -35,6 +35,33 @@ struct BankIntent: Sendable {
     let containerAsLead: Bool
 }
 
+/// What the person may say about their day in free words ("I'm wiped out", "my train is late"). See `SituationReader`.
+/// Light words are kept in these phrases: "suis à la bourre" is not "suis bourre".
+struct BankSituations: Sendable {
+    let tired: [PhraseKeys]
+    let shortOnTime: [PhraseKeys]
+    let unexpected: [PhraseKeys]
+    /// Right before a duration, they make it the time left ("il me reste 2 h").
+    let timeLeftBefore: [PhraseKeys]
+    /// Right after a duration ("2 hours left").
+    let timeLeftAfter: [PhraseKeys]
+    /// "Not tired", "no surprise": the opposite of a situation.
+    let denials: [PhraseKeys]
+    let fillers: [PhraseKeys]
+    /// Words that make the sentence an explicit order, wherever they are.
+    let orders: Set<String>
+    /// The same, only at the start of a clause.
+    let clauseOrders: Set<String>
+    /// Infinitives that ask to adapt the day: not an order about something else.
+    let adaptVerbs: Set<String>
+    /// "Move ...": an order, unless what is moved is the whole day (`moveObjects`).
+    let moveVerbs: Set<String>
+    let moveObjects: Set<String>
+    let dutyLeads: [PhraseKeys]
+    let hypotheticals: Set<String>
+    let joiners: Set<String>
+}
+
 struct BankAmbiguity: Sendable {
     let phrases: [PhraseKeys]
     let questionKey: String
@@ -82,6 +109,7 @@ public struct IntentBank: Sendable {
     let containerPrepositions: Set<String>
     let trailingConnectors: Set<String>
     let intents: [BankIntent]
+    let situations: BankSituations
     let ambiguities: [BankAmbiguity]
     public let examples: [IntentExample]
     public let chips: [IntentChip]
@@ -174,6 +202,27 @@ public struct IntentBank: Sendable {
         guard seen.count == IntentKind.allCases.count else { throw IntentBankError.badIntentList }
         self.intents = intents
 
+        let situations = file.situations
+        func keySet(_ lists: LangLists) -> Set<String> {
+            Set(lists.all.map { CompletionText.stem(CompletionText.fold($0)) })
+        }
+        self.situations = BankSituations(
+            tired: try compile(situations.tired, dropLight: false),
+            shortOnTime: try compile(situations.shortOnTime, dropLight: false),
+            unexpected: try compile(situations.unexpected, dropLight: false),
+            timeLeftBefore: try compile(situations.timeLeftBefore, dropLight: false),
+            timeLeftAfter: try compile(situations.timeLeftAfter, dropLight: false),
+            denials: try compile(situations.denials, dropLight: false),
+            fillers: try compile(situations.fillers, dropLight: false),
+            orders: keySet(situations.orders),
+            clauseOrders: keySet(situations.clauseOrders),
+            adaptVerbs: keySet(situations.adaptVerbs),
+            moveVerbs: keySet(situations.moveVerbs),
+            moveObjects: keySet(situations.moveObjects),
+            dutyLeads: try compile(situations.dutyLeads, dropLight: false),
+            hypotheticals: keySet(situations.hypotheticals),
+            joiners: keySet(situations.joiners))
+
         self.ambiguities = try file.ambiguous.map { dto -> BankAmbiguity in
             let options = try dto.options.map { id -> IntentKind in
                 guard let kind = IntentKind(rawValue: id) else { throw IntentBankError.badReference }
@@ -234,6 +283,7 @@ private struct BankFile: Decodable {
     let containerPrepositions: LangLists
     let trailingConnectors: LangLists
     let intents: [IntentDTO]
+    let situations: SituationsDTO
     let ambiguous: [AmbiguousDTO]
     let examples: [ExampleDTO]
     let chips: [ChipDTO]
@@ -251,7 +301,36 @@ private struct BankFile: Decodable {
         case shoppingArticles = "shopping_articles"
         case containerPrepositions = "container_prepositions"
         case trailingConnectors = "trailing_connectors"
-        case intents, ambiguous, examples, chips
+        case intents, situations, ambiguous, examples, chips
+    }
+}
+
+private struct SituationsDTO: Decodable {
+    let tired: LangLists
+    let shortOnTime: LangLists
+    let unexpected: LangLists
+    let timeLeftBefore: LangLists
+    let timeLeftAfter: LangLists
+    let denials: LangLists
+    let fillers: LangLists
+    let orders: LangLists
+    let clauseOrders: LangLists
+    let adaptVerbs: LangLists
+    let moveVerbs: LangLists
+    let moveObjects: LangLists
+    let dutyLeads: LangLists
+    let hypotheticals: LangLists
+    let joiners: LangLists
+
+    private enum CodingKeys: String, CodingKey {
+        case tired, shortOnTime, unexpected, denials, fillers, orders, hypotheticals, joiners
+        case timeLeftBefore = "time_left_before"
+        case timeLeftAfter = "time_left_after"
+        case clauseOrders = "clause_orders"
+        case adaptVerbs = "adapt_verbs"
+        case moveVerbs = "move_verbs"
+        case moveObjects = "move_objects"
+        case dutyLeads = "duty_leads"
     }
 }
 

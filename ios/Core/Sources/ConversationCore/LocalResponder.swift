@@ -144,7 +144,8 @@ public final class LocalResponder: ConversationResponder {
         }
 
         var intents: [ResolvedIntent] = []
-        for segment in split.segments where !resolver.isCourtesyOnly(segment) {
+        // "I'm wiped out, call Paul and buy bread": how the person feels is not a thing to do.
+        for segment in split.segments where !resolver.isCourtesyOnly(segment) && !resolver.isSituation(segment) {
             guard let intent = taskIntent(for: segment) else { return nil }
             intents.append(intent)
         }

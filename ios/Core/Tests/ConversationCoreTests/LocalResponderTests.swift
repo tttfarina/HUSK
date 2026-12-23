@@ -346,4 +346,27 @@ final class LocalResponderTests: XCTestCase {
         XCTAssertEqual(second.cards[0].minutes, 30)
         XCTAssertNil(first.cards[0].minutes)
     }
+
+    // MARK: Situations in free words
+
+    func testASituationWithSeveralClausesStartsTheQuickAction() throws {
+        for text in [
+            "Je suis crevé ce soir, allège ma journée",
+            "J'ai un imprévu, je dois emmener mon fils chez le médecin",
+            "Changement de dernière minute, il faut tout revoir"
+        ] {
+            let talk = try Conversation()
+            let reply = talk.say(text)
+            XCTAssertTrue(reply.hasQuickAction, text)
+            XCTAssertTrue(reply.isLocalShortcut, text)
+            XCTAssertTrue(try talk.titles().isEmpty, text)
+        }
+    }
+
+    func testThingsToDoAreKeptAndTheMoodIsNotATask() throws {
+        let talk = try Conversation()
+        let reply = talk.say("Je suis crevé, appeler Paul et finir le rapport")
+        XCTAssertFalse(reply.hasQuickAction)
+        XCTAssertEqual(reply.cardKinds(), [.createTask, .createTask])
+    }
 }

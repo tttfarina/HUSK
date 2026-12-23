@@ -9,14 +9,20 @@ struct QuickReplyList: View {
     let onChoose: (QuickReply) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DSSpace.s) {
-            ForEach(replies) { reply in
-                Button { onChoose(reply) } label: {
-                    Chip(verbatim: label(reply))
-                }
-                .buttonStyle(.plain)
-            }
+        // Short answers ("30 min", "1 h", "2 h") on one line; long ones under each other.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DSSpace.s) { pills }
+            VStack(alignment: .leading, spacing: DSSpace.s) { pills }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var pills: some View {
+        ForEach(replies) { reply in
+            Button { onChoose(reply) } label: {
+                Chip(verbatim: label(reply))
+            }
+            .buttonStyle(.plain)
+        }
     }
 }

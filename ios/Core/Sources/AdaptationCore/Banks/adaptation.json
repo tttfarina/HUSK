@@ -85,8 +85,8 @@
       "en": "Nothing to move: your day already fits."
     },
     { "id": "ask.timeLeft", "fr": "Combien de temps te reste-t-il ?", "en": "How much time do you have left?" },
-    { "id": "ask.duration", "fr": "Combien de temps dure l'imprévu ?", "en": "How long will it last?" },
-    { "id": "ask.start", "fr": "Il commence quand ?", "en": "When does it start?" },
+    { "id": "ask.duration", "fr": "Combien de temps ça va te prendre ?", "en": "How much time will it take?" },
+    { "id": "ask.start", "fr": "C'est pour quand ?", "en": "When is it?" },
     { "id": "felt.question", "fr": "Comment c'était ?", "en": "How was it?" },
     {
       "id": "learned.proposal",

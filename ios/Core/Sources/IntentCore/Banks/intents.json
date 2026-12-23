@@ -999,6 +999,68 @@
       }
     }
   ],
+  "situations": {
+    "doc": "What the person says about their day, in free words, anywhere in a sentence (SituationReader). Light words are KEPT here. Fillers may appear inside a phrase. A sentence that also gives an explicit order is left to the other rules.",
+    "tired": {
+      "fr": ["suis fatigue", "suis fatiguee", "suis epuise", "suis epuisee", "suis creve", "suis crevee", "suis claque", "suis claquee", "suis hs", "suis ko", "suis lessive", "suis lessivee", "suis vanne", "suis vannee", "suis extenue", "suis extenuee", "suis ereinte", "suis ereintee", "suis naze", "suis rince", "suis rincee", "suis malade", "suis souffrant", "suis souffrante", "suis a plat", "suis mort de fatigue", "suis morte de fatigue", "me sens fatigue", "me sens fatiguee", "me sens epuise", "me sens epuisee", "me sens creve", "me sens crevee", "me sens claque", "me sens claquee", "me sens hs", "me sens ko", "me sens lessive", "me sens lessivee", "me sens vanne", "me sens vannee", "me sens extenue", "me sens extenuee", "me sens ereinte", "me sens ereintee", "me sens naze", "me sens rince", "me sens rincee", "me sens malade", "me sens souffrant", "me sens souffrante", "me sens a plat", "me sens mort de fatigue", "me sens morte de fatigue", "suis si fatigue", "suis si fatiguee", "je fatigue", "tres fatigue", "trop fatigue", "tellement fatigue", "plus en plus fatigue", "coup de barre", "coup de fatigue", "coup de mou", "mal dormi", "peu dormi", "pas dormi", "pas beaucoup dormi", "pas bien dormi", "pas assez dormi", "ai fait une nuit blanche", "dors debout", "pas d energie", "plus d energie", "manque d energie", "plus de force", "pas la force", "pas en forme", "pas la forme", "besoin de souffler", "besoin de repos", "besoin de me reposer", "ai mal a la tete"],
+      "en": ["m tired", "am tired", "feel tired", "feeling tired", "m exhausted", "am exhausted", "feel exhausted", "feeling exhausted", "m drained", "am drained", "feel drained", "feeling drained", "m worn out", "am worn out", "feel worn out", "feeling worn out", "m wiped out", "am wiped out", "feel wiped out", "feeling wiped out", "m knackered", "am knackered", "feel knackered", "feeling knackered", "m shattered", "am shattered", "feel shattered", "feeling shattered", "m sleepy", "am sleepy", "feel sleepy", "feeling sleepy", "m burned out", "am burned out", "feel burned out", "feeling burned out", "m burnt out", "am burnt out", "feel burnt out", "feeling burnt out", "m sick", "am sick", "feel sick", "feeling sick", "m ill", "am ill", "feel ill", "feeling ill", "m unwell", "am unwell", "feel unwell", "feeling unwell", "slept badly", "slept poorly", "didn t sleep", "barely slept", "hardly slept", "no energy", "low energy", "low on energy", "out of energy", "need a rest", "need some rest", "need to rest", "have a headache"]
+    },
+    "shortOnTime": {
+      "fr": ["manque de temps", "manque le temps", "temps me manque", "pas le temps", "pas assez de temps", "pas beaucoup de temps", "plus beaucoup de temps", "ai plus le temps", "ai plus de temps", "aurai plus le temps", "peu de temps", "suis deborde", "suis debordee", "suis surcharge", "suis surchargee", "suis submerge", "suis submergee", "suis sous l eau", "suis a la bourre", "suis presse", "suis pressee", "trop de choses a faire", "trop de trucs a faire", "trop de taches", "trop de travail", "trop de boulot", "trop a faire", "trop de choses aujourd hui", "journee trop chargee", "journee trop remplie", "journee est trop chargee", "journee est trop remplie", "journee surchargee", "journee est surchargee", "arriverai pas a tout faire", "pourrai pas tout faire", "peux pas tout faire", "vais pas pouvoir tout faire"],
+      "en": ["short on time", "short of time", "not enough time", "no time", "don t have time", "don t have the time", "don t have enough time", "don t have much time", "won t have time", "won t have enough time", "out of time", "pressed for time", "m swamped", "am swamped", "m overwhelmed", "am overwhelmed", "m overloaded", "am overloaded", "too much to do", "too much work", "too many tasks", "too many things", "day is too full", "day is too busy", "day is packed", "in a rush", "in a hurry", "can t do everything", "can t finish everything", "won t finish everything"]
+    },
+    "unexpected": {
+      "fr": ["un imprevu", "des imprevus", "gros imprevu", "petit imprevu", "contretemps", "empechement", "derniere minute", "changement de programme", "changement de plan", "changement de planning", "changement d horaire", "changement d emploi du temps", "programme a change", "planning a change", "emploi du temps a change", "journee a change", "tout a change", "plans ont change", "suis en retard", "etre en retard", "serai en retard", "arriver en retard", "arriverai en retard", "est en retard", "sont en retard", "ai du retard", "ai de retard", "pris du retard", "pris de retard", "a du retard", "a de retard", "aura du retard", "un retard", "suis coince", "suis coincee", "suis bloque", "suis bloquee", "coince dans", "coincee dans", "bloque dans", "bloquee dans", "rate mon train", "rate mon bus", "rate mon avion", "une urgence", "je dois partir en urgence", "je dois partir plus tot", "dois m absenter", "plus long que prevu", "plus longtemps que prevu", "voiture en panne", "tombe en panne", "tombee en panne", "est malade", "quelque chose est arrive", "truc est tombe", "truc qui tombe", "truc s est rajoute", "chose s est rajoutee", "s est ajoute"],
+      "en": ["something came up", "something has come up", "something s come up", "something unexpected", "unexpected", "last minute", "change of plan", "change of plans", "plans changed", "plans have changed", "plan has changed", "schedule changed", "schedule has changed", "everything changed", "a setback", "m late", "am late", "be late", "is late", "running late", "running behind", "behind schedule", "m delayed", "am delayed", "is delayed", "been delayed", "a delay", "held up", "stuck in traffic", "stuck at work", "stuck at the office", "missed my train", "missed my bus", "missed my flight", "an emergency", "i have to leave early", "i need to leave early", "longer than expected", "longer than planned", "car broke down", "is sick"]
+    },
+    "time_left_before": {
+      "fr": ["me reste", "il reste", "ai que", "ai qu", "ai plus que", "ai plus qu", "ai seulement", "ai juste"],
+      "en": ["only have", "have only", "just have", "have just", "only got", "only have about"]
+    },
+    "time_left_after": {
+      "fr": ["devant moi", "de libre", "de dispo", "de disponible", "de temps"],
+      "en": ["left", "to spare", "of free time"]
+    },
+    "denials": {
+      "fr": ["pas fatigue", "pas creve", "pas epuise", "plus fatigue", "moins fatigue", "jamais fatigue", "pas d imprevu", "pas un imprevu", "aucun imprevu", "sans imprevu", "pas en retard", "plus en retard"],
+      "en": ["not tired", "less tired", "not exhausted", "no longer tired", "nothing unexpected", "not late"]
+    },
+    "fillers": {
+      "fr": ["vraiment", "trop", "super", "hyper", "completement", "totalement", "tellement", "tres", "assez", "encore", "deja", "bien", "un peu", "carrement", "toujours", "quand meme", "aussi", "extremement"],
+      "en": ["really", "very", "so", "too", "pretty", "completely", "totally", "a bit", "a little", "still", "just", "quite", "absolutely", "already", "also", "extremely"]
+    },
+    "orders": {
+      "fr": ["ajoute", "ajouter", "rajoute", "rajouter", "rappelle", "rappeler", "rappel", "minuteur", "semaine"],
+      "en": ["add", "remind", "reminder", "timer", "week"]
+    },
+    "clause_orders": {
+      "fr": ["note", "cree", "achete", "appelle", "planifie", "programme", "prepare", "lance", "demarre", "mets", "dis", "ecris", "envoie", "previens", "prendre", "faire", "rendre", "dire", "ecrire", "mettre", "tache"],
+      "en": ["note", "create", "buy", "call", "plan", "schedule", "prepare", "start", "set", "put", "tell", "text", "write", "send", "email", "message", "task", "todo", "cancel", "ask"]
+    },
+    "adapt_verbs": {
+      "fr": ["alleger", "reorganiser", "adapter", "ajuster", "liberer", "modifier", "aider", "simplifier"]
+    },
+    "move_verbs": {
+      "fr": ["decale", "decaler", "reporte", "reporter", "deplace", "deplacer", "repousse", "repousser", "annule", "annuler", "avance", "avancer"],
+      "en": ["move", "postpone", "reschedule", "push", "shift", "cancel"]
+    },
+    "move_objects": {
+      "fr": ["taches", "tout", "reste", "journee", "planning", "programme"],
+      "en": ["tasks", "everything", "rest", "day", "schedule", "things", "stuff"]
+    },
+    "duty_leads": {
+      "fr": ["je dois", "il faut", "faut", "je devrais"],
+      "en": ["i have to", "i need to", "i must", "i should", "i ve got to"]
+    },
+    "hypotheticals": {
+      "fr": ["si", "s", "quand", "lorsque"],
+      "en": ["if", "when", "whenever", "unless"]
+    },
+    "joiners": {
+      "fr": ["et", "mais", "donc", "puis", "alors", "car"],
+      "en": ["and", "but", "then", "because"]
+    }
+  },
   "ambiguous": [
     {
       "id": "organise",
