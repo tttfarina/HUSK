@@ -3,47 +3,53 @@ import UIKit
 import ProfileCore
 
 // Design system, part 1: colours. This file is the only place where a colour value is written.
-// Washi paper, sumi ink and one organic accent (pine). Same values as design/tokens.css: change both together.
+// Palette of the Figma file "App Iphone", Page 1: cream paper, aubergine, powder rose. The dark values are derived from
+// it. Same values as design/tokens.css: change both together.
 // Every named colour has a light and a dark variant. The app follows the iPhone setting (nothing forces a scheme).
 // Contrast: text at least 4.5:1 on every surface and wash, outline of controls at least 3:1.
 // Red is never used to say "late" or "wrong".
 
 enum DSColor {
     // MARK: Surfaces and text
-    static let background = Color(light: 0xF9F9F7, dark: 0x1A1A19)
-    static let surface = Color(light: 0xFFFFFF, dark: 0x232321)
+    static let background = Color(light: 0xFCF8F4, dark: 0x1B1119)
+    static let surface = Color(light: 0xFFFFFF, dark: 0x281A25)
     /// A slightly deeper surface, for fields and tracks.
-    static let surfaceMuted = Color(light: 0xF1F0EC, dark: 0x2C2C29)
-    static let textPrimary = Color(light: 0x222220, dark: 0xEDECE6)
-    static let textSecondary = Color(light: 0x5F5E58, dark: 0xB5B3AA)
+    static let surfaceMuted = Color(light: 0xF6EEE9, dark: 0x33232F)
+    static let textPrimary = Color(light: 0x2A1825, dark: 0xF8EEF2)
+    static let textSecondary = Color(light: 0x6F5D69, dark: 0xC5B2BE)
     /// Hairlines and empty tracks: decoration only.
-    static let separator = Color(light: 0xDFDFDC, dark: 0x383836)
+    static let separator = Color(light: 0xEBDDDC, dark: 0x45323F)
     /// The outline of something that can be ticked or chosen.
-    static let control = Color(light: 0x85837B, dark: 0x85837B)
+    static let control = Color(light: 0x8A7583, dark: 0x95818E)
 
     // MARK: Accent
-    static let accent = Color(light: 0x4A6350, dark: 0xA9C2A9)
+    static let accent = Color(light: 0x351B30, dark: 0xFFD0DF)
     /// Text or icon placed on `accent`.
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x1A211B)
-    static let accentSoft = Color(light: 0xE8EDE6, dark: 0x2C352D)
+    static let onAccent = Color(light: 0xFFFFFF, dark: 0x2A1527)
+    static let accentSoft = Color(light: 0xF7E4EB, dark: 0x402838)
     /// Accent used as text on the background, the surface or `accentSoft`.
-    static let accentText = Color(light: 0x3F5745, dark: 0xB9CFB8)
+    static let accentText = Color(light: 0x83334F, dark: 0xF7B9CD)
     /// A quiet "done", for checked tasks (never a warning colour).
-    static let done = accent
+    static let done = houseworkInk
+
+    /// The star on an `accent` disc: rose on aubergine, or aubergine on rose at night.
+    static let star = Color(light: 0xFFD0DF, dark: 0x351B30)
 
     // MARK: Categories: an ink (line, icon, word) and a wash (fill, text on top is `textPrimary`)
-    static let shoppingInk = Color(light: 0x80571F, dark: 0xD9B57E)
-    static let houseworkInk = Color(light: 0x3F6276, dark: 0x9DBDCF)
-    static let workInk = Color(light: 0x6C5470, dark: 0xCBB0CE)
-    static let otherInk = Color(light: 0x64625B, dark: 0xBAB8AE)
-    static let clayInk = Color(light: 0x8A4F3D, dark: 0xDDAA98)
-    static let celadonInk = Color(light: 0x3A6661, dark: 0x9CC5BF)
-    static let indigoInk = Color(light: 0x4F5B7C, dark: 0xAEB9D8)
+    static let slateInk = Color(light: 0x35566E, dark: 0xA5C4DA)
+    static let stoneInk = Color(light: 0x625A5F, dark: 0xC2B8BE)
+    static let shoppingInk = Color(light: 0x684C28, dark: 0xE6C691)
+    static let houseworkInk = Color(light: 0x365741, dark: 0xABD0B2)
+    static let workInk = Color(light: 0x58437A, dark: 0xCDBBF2)
+    static let otherInk = Color(light: 0x83334F, dark: 0xF7B9CD)
+    static let clayInk = Color(light: 0x8A4330, dark: 0xEDB09D)
+    static let celadonInk = Color(light: 0x2C5F62, dark: 0x9CCBCB)
+    static let indigoInk = Color(light: 0x3D4C80, dark: 0xB4BFEA)
 
-    static let shopping = Color(light: 0xF5EEE1, dark: 0x35302A)
-    static let housework = Color(light: 0xE8EEF1, dark: 0x29323A)
-    static let work = Color(light: 0xF0EBF0, dark: 0x342E36)
-    static let other = Color(light: 0xEFEEE9, dark: 0x2F2F2C)
+    static let shopping = Color(light: 0xF7ECD9, dark: 0x3B2E22)
+    static let housework = Color(light: 0xE4EEE3, dark: 0x26352B)
+    static let work = Color(light: 0xEEE7F9, dark: 0x352B47)
+    static let other = Color(light: 0xF7E4EB, dark: 0x402838)
 
     // MARK: Moments of the day
     static let morning = shopping

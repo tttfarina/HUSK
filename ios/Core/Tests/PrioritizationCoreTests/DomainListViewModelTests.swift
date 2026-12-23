@@ -135,4 +135,21 @@ final class DomainListViewModelTests: XCTestCase {
         model.delete(try XCTUnwrap(model.visible.first))
         XCTAssertTrue(model.allTasks.isEmpty)
     }
+
+    func testListsSplitTheTasksWhateverTheFilter() throws {
+        let (model, _) = try makeModel()
+        model.filter = .work
+        XCTAssertTrue(model.create(title: "A", domain: .other, quadrant: .now, minutes: 25))
+        XCTAssertTrue(model.create(title: "B", domain: .shopping))
+        XCTAssertTrue(model.create(title: "C", domain: .housework))
+        XCTAssertTrue(model.create(title: "D", domain: .housework))
+        XCTAssertEqual(model.open(in: .todo).map(\.title), ["A", "B"])
+        XCTAssertEqual(model.open(in: .todo).first?.estimatedMinutes, 25)
+        XCTAssertEqual(model.open(in: .work).count, 0)
+        for task in model.open(in: .home) { model.toggleDone(task) }
+        XCTAssertEqual(model.open(in: .home).count, 0)
+        XCTAssertEqual(model.done(in: .home).map(\.title), ["D", "C"])
+        XCTAssertEqual(model.done(in: .home, limit: 1).map(\.title), ["D"])
+        XCTAssertEqual(model.done(in: .mind).count, 0)
+    }
 }

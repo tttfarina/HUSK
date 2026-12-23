@@ -29,14 +29,14 @@ extension BlockIcon {
 extension BlockColor {
     var color: Color {
         switch self {
-        case .blue: return DSColor.houseworkInk
+        case .blue: return DSColor.slateInk
         case .teal: return DSColor.celadonInk
-        case .green: return DSColor.accent
+        case .green: return DSColor.houseworkInk
         case .orange: return DSColor.shoppingInk
-        case .pink: return DSColor.clayInk
+        case .pink: return DSColor.otherInk
         case .purple: return DSColor.workInk
         case .indigo: return DSColor.indigoInk
-        case .gray: return DSColor.otherInk
+        case .gray: return DSColor.stoneInk
         }
     }
 

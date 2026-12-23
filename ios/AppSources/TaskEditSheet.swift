@@ -25,14 +25,15 @@ struct TaskEditSheet: View {
 
     private static let quickMinutes = [5, 15, 30, 60]
 
-    init(model: TodayViewModel, task: TaskItem?) {
+    /// `newTaskDate` is the day proposed for a new task.
+    init(model: TodayViewModel, task: TaskItem?, newTaskDate: Date = Date()) {
         self.model = model
         self.task = task
         _title = State(initialValue: task?.title ?? "")
         _minutes = State(initialValue: task?.estimatedMinutes ?? TaskLimits.defaultMinutes)
-        // New task: planned today by default. Existing task: keep its own choice.
+        // New task: planned by default. Existing task: keep its own choice.
         _hasDate = State(initialValue: task == nil ? true : task?.plannedDate != nil)
-        _date = State(initialValue: task?.plannedDate ?? Date())
+        _date = State(initialValue: task?.plannedDate ?? newTaskDate)
         _steps = State(initialValue: (task?.orderedSteps ?? []).map {
             StepField(stepID: $0.id, title: $0.title, isDone: $0.isDone)
         })

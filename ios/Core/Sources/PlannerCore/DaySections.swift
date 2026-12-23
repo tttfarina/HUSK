@@ -24,6 +24,22 @@ public enum DayPeriod: String, CaseIterable, Sendable, Identifiable {
         else if startMinute < Self.eveningStart { self = .afternoon }
         else { self = .evening }
     }
+
+    /// The start proposed for something added to this part of the day. `minute` is the present time when the day is
+    /// today: nothing is proposed in the past as long as the part is not over. Nil = no start time.
+    public func suggestedStart(notBefore minute: Int? = nil) -> Int? {
+        let usual: Int
+        let end: Int
+        switch self {
+        case .anytime: return nil
+        case .morning: (usual, end) = (9 * 60, Self.afternoonStart)
+        case .afternoon: (usual, end) = (14 * 60, Self.eveningStart)
+        case .evening: (usual, end) = (19 * 60, PlannerLogic.minutesPerDay - 60)
+        }
+        guard let minute, minute > usual else { return usual }
+        let next = (minute + 14) / 15 * 15
+        return next < end ? next : usual
+    }
 }
 
 /// Pure rules of the "Day" tab (week strip and sections). No UI code.

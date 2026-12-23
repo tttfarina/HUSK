@@ -39,6 +39,17 @@ public final class DomainListViewModel {
         Prioritizer.tasks(in: quadrant, from: allTasks, domain: filter)
     }
 
+    /// Open tasks of one list, in display order, whatever the filter.
+    public func open(in list: TodoList) -> [TaskItem] {
+        Prioritizer.ordered(allTasks.filter { list.domains.contains($0.domain) })
+    }
+
+    /// The last finished tasks of one list, most recent first.
+    public func done(in list: TodoList, limit: Int = 20) -> [TaskItem] {
+        let done = allTasks.filter { $0.state == .done && list.domains.contains($0.domain) }
+        return Array(done.sorted { ($0.modifiedAt, $0.title) > ($1.modifiedAt, $1.title) }.prefix(limit))
+    }
+
     /// The "To sort" box.
     public var toClassify: [TaskItem] { Prioritizer.toClassify(allTasks, domain: filter) }
 
@@ -53,8 +64,14 @@ public final class DomainListViewModel {
     // MARK: Actions
 
     @discardableResult
-    public func create(title: String, domain: TaskDomain, quadrant: PriorityQuadrant = .unclassified, room: HouseRoom? = nil) -> Bool {
-        run { try store.createOrganized(title: title, domain: domain, quadrant: quadrant, room: room) }
+    public func create(
+        title: String, domain: TaskDomain, quadrant: PriorityQuadrant = .unclassified, room: HouseRoom? = nil,
+        minutes: Int = TaskLimits.defaultMinutes
+    ) -> Bool {
+        run {
+            try store.createOrganized(
+                title: title, domain: domain, quadrant: quadrant, room: room, estimatedMinutes: minutes)
+        }
     }
 
     public func classify(_ task: TaskItem, as quadrant: PriorityQuadrant) {

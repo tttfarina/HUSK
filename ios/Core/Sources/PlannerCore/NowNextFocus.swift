@@ -5,7 +5,7 @@ import Foundation
 public enum FocusLevel: String, CaseIterable, Identifiable, Sendable {
     /// One thing, one step.
     case low
-    /// Now, next and a few tasks of today.
+    /// The next few things of the day.
     case gentle
     /// Everything.
     case full
@@ -13,20 +13,23 @@ public enum FocusLevel: String, CaseIterable, Identifiable, Sendable {
     public static let `default`: FocusLevel = .gentle
     public var id: String { rawValue }
 
-    /// How many upcoming blocks are listed under "Next".
-    public var nextLimit: Int { self == .full ? 3 : 1 }
-
-    /// How many other tasks of today are listed. Nil = all of them.
-    public var todayLimit: Int? {
+    /// How many open tasks of today are listed. Nil = all of them.
+    public var dayLimit: Int? {
         switch self {
-        case .low: return 0
-        case .gentle: return 3
+        case .low: return 1
+        case .gentle: return 6
         case .full: return nil
         }
     }
 
-    /// The tasks that are not for today (priorities, to sort).
-    public var showsLater: Bool { self == .full }
+    /// The open things of the day this level shows: what runs or comes next first, then what has no time, then the
+    /// blocks whose time has passed. `untimed` are the open tasks without a start time, in display order.
+    public func visibleIDs(blocks: [PlannerBlock], untimed: [UUID], atMinute minute: Int) -> Set<UUID> {
+        let open = PlannerLogic.sorted(blocks.filter { !$0.isDone && !$0.needsReplanning })
+        let ordered = open.filter { $0.endMinute > minute }.map(\.id) + untimed
+            + open.filter { $0.endMinute <= minute }.map(\.id)
+        return Set(ordered.prefix(dayLimit ?? ordered.count))
+    }
 
     /// Positions of the steps to show. With low energy, only the first one left (none once all are done).
     public func visibleSteps(isDone: [Bool]) -> [Int] {

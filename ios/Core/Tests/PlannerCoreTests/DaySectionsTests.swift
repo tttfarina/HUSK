@@ -83,4 +83,19 @@ final class DaySectionsTests: XCTestCase {
         let week = DaySections.week(containing: sunday, calendar: calendar)
         XCTAssertEqual(week[6], calendar.startOfDay(for: sunday))
     }
+
+    func testSuggestedStartStaysInThePartOfTheDay() {
+        XCTAssertNil(DayPeriod.anytime.suggestedStart(notBefore: 600))
+        XCTAssertEqual(DayPeriod.allCases.map { $0.suggestedStart() }, [nil, 540, 840, 1140])
+        XCTAssertEqual(DayPeriod.morning.suggestedStart(notBefore: 601), 615)
+        XCTAssertEqual(DayPeriod.morning.suggestedStart(notBefore: 480), 540)
+        XCTAssertEqual(DayPeriod.morning.suggestedStart(notBefore: 715), 540, "The part is over: the usual time")
+        XCTAssertEqual(DayPeriod.afternoon.suggestedStart(notBefore: 900), 900)
+        XCTAssertEqual(DayPeriod.evening.suggestedStart(notBefore: 1439), 1140)
+        for period in DayPeriod.allCases {
+            for minute in stride(from: 0, to: 1440, by: 7) {
+                XCTAssertEqual(DayPeriod(startMinute: period.suggestedStart(notBefore: minute)), period)
+            }
+        }
+    }
 }

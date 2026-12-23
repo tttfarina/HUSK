@@ -3,7 +3,7 @@ import OnboardingCore
 import ProfileCore
 import ProgressCore
 
-/// The "Progress" tab: something small and alive that grows with the days you were active. It never wilts and
+/// The progress screen (a sheet): something small and alive that grows with the days you were active. It never wilts and
 /// never goes back; days without action take nothing away (at worst it rests). Under it, three simple numbers.
 struct ProgressionView: View {
     let progress: ProgressServices
@@ -21,6 +21,7 @@ struct ProgressionView: View {
     @SwiftUI.AppStorage("progress.lastSeenStage") private var lastSeenStage = -1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dismiss) private var dismiss
 
     private var state: ProgressState { progress.state }
     private var look: AssistantLook { assistant?.look ?? profileSession.profile.assistantLook }
@@ -43,7 +44,10 @@ struct ProgressionView: View {
             .background(DSColor.background.ignoresSafeArea())
             .navigationTitle(Text("tab.progress"))
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("assistant.close") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showsMore = true } label: {
                         Image(systemName: "gearshape")
                             .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
@@ -51,7 +55,6 @@ struct ProgressionView: View {
                     .accessibilityLabel(Text("progress.gear"))
                 }
             }
-            .assistantToolbar()
         }
         .sheet(isPresented: $showsMore) {
             MeView(

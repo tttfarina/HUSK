@@ -50,13 +50,16 @@ struct ProposalCardInline: View {
     }
 
     private var pending: some View {
-        VStack(alignment: .leading, spacing: DSSpace.xs) {
+        VStack(alignment: .leading, spacing: DSSpace.s) {
             VStack(alignment: .leading, spacing: 0) {
+                Eyebrow(text: Text("chat.card.eyebrow"))
+                    .padding(.top, DSSpace.m)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(visibleCards) { card in
                     if card.id != visibleCards.first?.id { line }
                     ProposalCardRow(
                         proposal: proposal, card: card, showsCheck: proposal.cards.count > 1,
-                        showsKind: Set(proposal.cards.map(\.kind)).count > 1,
+                        showsKind: proposal.cards.count == 1 || Set(proposal.cards.map(\.kind)).count > 1,
                         onEdit: { onEdit(CardEditTarget(proposal: proposal, card: card)) })
                 }
                 if isFolded {
@@ -70,11 +73,14 @@ struct ProposalCardInline: View {
                     }
                     .buttonStyle(.plain)
                 }
+                actions
             }
             .padding(.horizontal, DSSpace.l)
-            .padding(.vertical, DSSpace.xs)
-            .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surface))
-            actions
+            .padding(.bottom, DSSpace.s)
+            .dsPaper(radius: DSRadius.l)
+            Label("chat.card.promise", systemImage: "checkmark")
+                .font(DSFont.footnote)
+                .foregroundStyle(DSColor.done)
         }
     }
 
@@ -86,7 +92,8 @@ struct ProposalCardInline: View {
         HStack(spacing: DSSpace.l) {
             Button { assistant.approve(proposal) } label: {
                 CompactActionLabel(
-                    title: proposal.approveCount > 1 ? "chat.card.confirm \(proposal.approveCount)" : "chat.card.confirm")
+                    title: proposal.approveCount > 1 ? "chat.card.confirm \(proposal.approveCount)" : "chat.card.confirm",
+                    systemImage: "checkmark")
             }
             .buttonStyle(.plain)
             .disabled(proposal.approveCount == 0)
@@ -136,16 +143,20 @@ struct ProposalCardInline: View {
 /// The main action under a proposal: a small filled capsule, with a full-size touch area.
 struct CompactActionLabel: View {
     let title: LocalizedStringKey
+    var systemImage: String?
 
     var body: some View {
-        Text(title)
-            .font(DSFont.subheadline.weight(.semibold))
-            .foregroundStyle(DSColor.onAccent)
-            .padding(.horizontal, DSSpace.l)
-            .padding(.vertical, DSSpace.s)
-            .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.accent))
-            .frame(minHeight: DSMetrics.minTap)
-            .contentShape(Rectangle())
+        HStack(spacing: DSSpace.s) {
+            Text(title)
+            if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+        }
+        .font(DSFont.subheadline.weight(.semibold))
+        .foregroundStyle(DSColor.onAccent)
+        .padding(.horizontal, DSSpace.l)
+        .padding(.vertical, DSSpace.s)
+        .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.accent))
+        .frame(minHeight: DSMetrics.minTap)
+        .contentShape(Rectangle())
     }
 }
 
@@ -156,7 +167,7 @@ private struct ProposalCardRow: View {
     let card: ActionCard
     /// With a single line there is nothing to choose: the button is enough.
     let showsCheck: Bool
-    /// A small symbol, only when the proposal mixes tasks, shopping and notes.
+    /// The symbol of the kind: for a single line, or when the proposal mixes tasks, shopping and notes.
     let showsKind: Bool
     let onEdit: () -> Void
 
@@ -196,9 +207,7 @@ private struct ProposalCardRow: View {
     private var content: some View {
         HStack(spacing: DSSpace.s) {
             if showsKind {
-                Image(systemName: card.kind.symbol)
-                    .font(DSFont.footnote)
-                    .foregroundStyle(DSColor.textSecondary)
+                IconTile(systemImage: card.kind.symbol)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DSSpace.m) {

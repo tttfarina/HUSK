@@ -12,7 +12,7 @@ struct QuickReplyList: View {
         FlowLayout(spacing: DSSpace.s) {
             ForEach(replies) { reply in
                 Button { onChoose(reply) } label: {
-                    Chip(verbatim: label(reply))
+                    Chip(verbatim: label(reply), tint: DSColor.accentSoft)
                 }
                 .buttonStyle(.plain)
             }

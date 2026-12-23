@@ -1,39 +1,29 @@
 import SwiftUI
+import ConversationCore
 import ProfileCore
 
-/// The assistant screen: close, one small menu, and the conversation. The settings (voice, replies, online) are in
-/// "More", not here.
+/// The assistant: the head of the screen, with one small menu, and the conversation. The settings (voice, replies,
+/// online) are in the personal space, not here.
 struct AssistantView: View {
     let assistant: AssistantSession
     let profileSession: ProfileSession
-    let start: AssistantStart
+    @Binding var start: AssistantStart
 
     @State private var showsEditor = false
     @State private var showsCapabilities = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            ChatView(assistant: assistant, personName: profileSession.profile.displayName, start: start)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(.hidden, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button { dismiss() } label: {
-                            Image(systemName: "chevron.down")
-                                .foregroundStyle(DSColor.textPrimary)
-                                .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
-                        }
-                        .accessibilityLabel(Text("assistant.close"))
-                    }
-                    ToolbarItem(placement: .primaryAction) { menu }
-                }
-                .sheet(isPresented: $showsEditor) {
-                    AssistantEditorView(assistant: assistant, profileSession: profileSession)
-                }
-                .sheet(isPresented: $showsCapabilities) {
-                    CapabilitiesView(onTry: { assistant.submit($0) }, onHow: { assistant.showHonesty() })
-                }
+        ChatView(assistant: assistant, start: $start, onShowCapabilities: { showsCapabilities = true }) {
+            HStack {
+                Spacer(minLength: 0)
+                menu
+            }
+        }
+        .sheet(isPresented: $showsEditor) {
+            AssistantEditorView(assistant: assistant, profileSession: profileSession)
+        }
+        .sheet(isPresented: $showsCapabilities) {
+            CapabilitiesView(onTry: { assistant.submit($0) }, onHow: { assistant.showHonesty() })
         }
     }
 
@@ -51,8 +41,10 @@ struct AssistantView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
+                .font(.system(.title3, weight: .semibold))
                 .foregroundStyle(DSColor.textPrimary)
-                .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("assistant.menu"))
     }

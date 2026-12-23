@@ -151,7 +151,7 @@ struct ShoppingView: View {
 }
 
 /// Edit the name and the quantity of one article.
-private struct ShoppingItemSheet: View {
+struct ShoppingItemSheet: View {
     let model: ShoppingViewModel
     let item: ShoppingItem
     @State private var name: String

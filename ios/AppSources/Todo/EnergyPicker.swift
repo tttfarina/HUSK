@@ -73,9 +73,9 @@ extension FocusLevel {
 
     var ink: Color {
         switch self {
-        case .low: return DSColor.houseworkInk
+        case .low: return DSColor.workInk
         case .gentle: return DSColor.shoppingInk
-        case .full: return DSColor.accent
+        case .full: return DSColor.houseworkInk
         }
     }
 }

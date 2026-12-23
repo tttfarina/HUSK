@@ -1,14 +1,26 @@
 import SwiftUI
 
 // Design system, part 2: typography, spacing, shapes and motion. Sizes come from Dynamic Type styles only
-// (never a fixed point size). Hierarchy comes from size and space: big text is light, small titles are semibold.
+// (never a fixed point size). Big titles are in Playfair Display, everything else in the system font.
 // Spacing sits on a 4 / 8 pt grid.
 
 enum DSFont {
-    static let largeTitle = Font.system(.largeTitle, weight: .light)
-    static let title = Font.system(.title, weight: .light)
-    static let title2 = Font.system(.title2, weight: .regular)
-    static let title3 = Font.system(.title3, weight: .regular)
+    /// Playfair Display (bundled, SIL Open Font License) for big titles. It follows Dynamic Type; if the file could
+    /// not be read, iOS falls back to the system font.
+    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        .custom("PlayfairDisplay-Regular", size: size, relativeTo: style)
+    }
+
+    /// The greeting and the title of a screen.
+    static let screenTitle = display(40, relativeTo: .largeTitle)
+    static let largeTitle = display(34, relativeTo: .largeTitle)
+    static let title = display(28, relativeTo: .title)
+    static let title2 = display(24, relativeTo: .title2)
+    static let title3 = Font.system(.title3, weight: .semibold)
+    /// The title of a part of a screen ("Your day").
+    static let section = Font.system(.title3, weight: .bold)
+    /// The small capitals above a title.
+    static let eyebrow = Font.system(.caption2, weight: .bold)
     static let headline = Font.system(.subheadline, weight: .semibold)
     static let body = Font.system(.body)
     static let bodyEmphasis = Font.system(.body, weight: .semibold)
@@ -34,9 +46,10 @@ enum DSSpace {
 }
 
 enum DSRadius {
-    static let s: CGFloat = 6
-    static let m: CGFloat = 10
-    static let l: CGFloat = 16
+    static let s: CGFloat = 10
+    static let m: CGFloat = 12
+    static let l: CGFloat = 14
+    static let xl: CGFloat = 20
 }
 
 enum DSMetrics {

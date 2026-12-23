@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 import CaptureCore
 import ProfileCore
@@ -49,11 +50,11 @@ struct AppStorage {
     let plannerModel: PlannerViewModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
-    /// Nil when the assistant bank cannot be read: the app then works without the command bar.
+    /// Nil when the assistant bank cannot be read: the app then works without it.
     let assistant: AssistantSession?
     /// Nil when the adaptation bank cannot be read: the app then works without the adaptation features.
     let adaptation: AdaptationServices?
-    /// The growth counter of the Progress tab.
+    /// The growth counter of the progress screen.
     let progress: ProgressServices
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
@@ -99,8 +100,8 @@ struct AppStorage {
     }
 }
 
-/// The short welcome until the profile is completed, then the four tabs (To do, Calendar, Timer, Progress), the
-/// assistant's avatar at the top right of each and the command bar above the tabs.
+/// The short welcome until the profile is completed, then the three places of the app: the lists, the assistant (in the
+/// middle of the bar) and the day. Everything else is in the personal space, one tap from the lists and the day.
 struct RootView: View {
     let model: NoteListViewModel
     let todayModel: TodayViewModel
@@ -111,18 +112,18 @@ struct RootView: View {
     let adaptation: AdaptationServices?
     let progress: ProgressServices
 
-    private enum AppTab: Hashable { case todo, calendar, timer, progress }
-
-    @State private var tab: AppTab = .todo
+    @State private var tab: AppTab = .day
     /// The first-action task to run in the timer right after the welcome ("Start").
     @State private var timerTask: TaskItem?
-    /// The assistant screen and how it opens; nil when it is closed.
-    @State private var assistantStart: AssistantStart?
+    /// How the assistant opens next (keyboard, microphone). It goes back to `.home` by itself.
+    @State private var assistantStart: AssistantStart = .home
     @State private var activeRoute: RouteItem?
-    /// A route asked from inside the assistant sheet: shown once the sheet is closed.
-    @State private var pendingRoute: AssistantRoute?
+    @State private var showsSpace = false
+    @State private var showsTimer = false
     @State private var focusMinutes: Int?
+    @State private var isKeyboardShown = false
     @State private var showsDayEnd = false
+    @State private var lastActiveDay = Date()
     /// Set when the introduction is over, even if its "seen" mark could not be saved (it must not loop).
     @State private var introductionOver = false
     @Environment(\.scenePhase) private var scenePhase
@@ -179,48 +180,46 @@ struct RootView: View {
         }
         .onChange(of: plannerRange) { _, newValue in assistant?.timeline = newValue }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { checkDayEnd() }
+            guard phase == .active else { return }
+            // Opened again on another day: the day shown follows.
+            if !Calendar.current.isDateInToday(lastActiveDay) { plannerModel.showToday() }
+            lastActiveDay = Date()
+            reloadAll()
+            checkDayEnd()
         }
         .tint(DSColor.accent)
         .environment(\.adaptation, adaptation)
         .environment(\.progress, progress)
-        .environment(\.assistantEntry, assistantEntry)
-    }
-
-    /// The avatar button at the top right of each screen. Nil when the assistant is not available.
-    private var assistantEntry: AssistantEntry? {
-        assistant.map { value in
-            AssistantEntry(look: value.look, name: value.displayName, open: { assistantStart = .home })
-        }
     }
 
     // MARK: Tabs
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            withBar(TodoView(services: organizer, onChanged: reloadAll))
-                .tabItem { tabLabel("tab.todo", "checkmark.circle", .todo) }
-                .tag(AppTab.todo)
-            withBar(DayView(
-                plannerModel: plannerModel, todayModel: todayModel,
-                greetingName: profileSession.profile.displayName, baseRange: plannerRange,
-                assistant: assistant, onOpenAssistant: { assistantStart = .home }))
-                .tabItem { tabLabel("tab.calendar", "calendar", .calendar) }
-                .tag(AppTab.calendar)
-            withBar(FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes))
-                .tabItem { tabLabel("tab.timer", "timer", .timer) }
-                .tag(AppTab.timer)
-            withBar(ProgressionView(
-                progress: progress, assistant: assistant, profileSession: profileSession, services: organizer,
-                onPlanChanged: reloadAll))
-                .tabItem { tabLabel("tab.progress", "leaf", .progress) }
-                .tag(AppTab.progress)
-        }
-        .tint(DSColor.accent)
-        .sheet(item: $assistantStart, onDismiss: presentPendingRoute) { start in
+            withBar(ListsView(services: organizer, onOpenSpace: { showsSpace = true }, onChanged: reloadAll))
+                .tag(AppTab.lists)
             if let assistant {
-                AssistantView(assistant: assistant, profileSession: profileSession, start: start)
+                withBar(AssistantView(assistant: assistant, profileSession: profileSession, start: $assistantStart))
+                    .tag(AppTab.assistant)
             }
+            withBar(DayView(
+                plannerModel: plannerModel, todayModel: todayModel, baseRange: plannerRange,
+                onOpenSpace: { showsSpace = true }, onChanged: reloadAll))
+                .tag(AppTab.day)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            isKeyboardShown = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            isKeyboardShown = false
+        }
+        .sheet(isPresented: $showsSpace, onDismiss: reloadAll) {
+            PersonalSpaceView(
+                services: organizer, profileSession: profileSession, assistant: assistant, progress: progress,
+                baseRange: plannerRange, onChanged: reloadAll)
+        }
+        .sheet(isPresented: $showsTimer, onDismiss: reloadAll) {
+            FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes)
         }
         .sheet(isPresented: $showsDayEnd, onDismiss: reloadAll) {
             if let adaptation {
@@ -235,27 +234,16 @@ struct RootView: View {
         }
     }
 
-    /// The icon is filled for the active tab (a variant of the same symbol when the system has one).
-    private func tabLabel(_ key: LocalizedStringKey, _ symbol: String, _ value: AppTab) -> some View {
-        Label(key, systemImage: symbol)
-            .environment(\.symbolVariants, tab == value ? .fill : .none)
-    }
-
-    /// The command bar floats above the tab bar, on every tab.
-    @ViewBuilder
+    /// The bar of the app replaces the one of the system. It steps aside while the keyboard is open.
     private func withBar<Content: View>(_ content: Content) -> some View {
-        if let assistant {
-            content
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    CommandBar(assistantName: assistant.displayName) { assistantStart = $0 }
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !isKeyboardShown {
+                    AppBar(
+                        selection: $tab, assistantName: assistant?.displayName, onTalk: { assistantStart = .voice })
                 }
-                .toolbarBackground(DSColor.surface, for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
-        } else {
-            content
-                .toolbarBackground(DSColor.surface, for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
-        }
+            }
+            .toolbar(.hidden, for: .tabBar)
     }
 
     // MARK: Assistant wiring
@@ -271,7 +259,8 @@ struct RootView: View {
     private func checkDayEnd() {
         guard let adaptation, !profileSession.needsOnboarding else { return }
         adaptation.dayEnd.refresh(bedtimeMinute: bedtimeMinute)
-        guard adaptation.dayEnd.layout != .none, assistantStart == nil, activeRoute == nil, timerTask == nil,
+        guard adaptation.dayEnd.layout != .none, tab != .assistant, !showsSpace, !showsTimer,
+              activeRoute == nil, timerTask == nil,
               adaptation.shouldPromptDayEnd(now: Date(), bedtimeMinute: bedtimeMinute) else { return }
         adaptation.markDayEndPrompted(now: Date(), bedtimeMinute: bedtimeMinute)
         showsDayEnd = true
@@ -289,21 +278,8 @@ struct RootView: View {
     private func handle(_ route: AssistantRoute) {
         if case .timer(let minutes) = route {
             focusMinutes = minutes
-            tab = .timer
-            assistantStart = nil
-            return
-        }
-        if assistantStart != nil {
-            pendingRoute = route
-            assistantStart = nil
+            showsTimer = true
         } else {
-            activeRoute = RouteItem(route: route)
-        }
-    }
-
-    private func presentPendingRoute() {
-        if let route = pendingRoute {
-            pendingRoute = nil
             activeRoute = RouteItem(route: route)
         }
     }
@@ -313,6 +289,7 @@ struct RootView: View {
         plannerModel.reload()
         organizer.domainModel.reload()
         organizer.noteModel.reload()
+        organizer.shoppingModel.reload()
     }
 }
 

@@ -2,7 +2,7 @@ import SwiftUI
 import PlannerCore
 import TaskCore
 
-/// The one thing to do now: its category, its small steps, one main action. The other choices stay under "Adjust".
+/// One task, opened: its category, its small steps, one main action. The other choices stay under "Adjust".
 struct NowCard: View {
     struct Actions {
         let start: () -> Void
@@ -11,10 +11,11 @@ struct NowCard: View {
         let adjustMinutes: (Int) -> Void
         let shiftNext: () -> Void
         let notToday: () -> Void
+        let restore: () -> Void
     }
 
     let task: TaskItem
-    /// Nil when the task has no time: its estimated duration is shown instead.
+    /// Set while the block is running.
     let minutesRemaining: Int?
     let level: FocusLevel
     /// A next block exists and can be moved a little later.
@@ -32,7 +33,7 @@ struct NowCard: View {
     var body: some View {
         Card(padding: DSSpace.xl) {
             VStack(alignment: .leading, spacing: DSSpace.m) {
-                TitleAndDetail(title: "planner.now") { timeText }
+                TitleAndDetail(title: minutesRemaining == nil ? "todo.detail.title" : "planner.now") { timeText }
                 CategoryLabel(domain: task.domain)
                 Text(task.title)
                     .font(DSFont.title2)
@@ -50,7 +51,7 @@ struct NowCard: View {
                     HStack(spacing: DSSpace.s) { mainButtons }
                     VStack(spacing: DSSpace.s) { mainButtons }
                 }
-                adjust
+                if task.state != .done && !task.needsReplanning { adjust }
             }
         }
         .accessibilityElement(children: .contain)
@@ -60,7 +61,10 @@ struct NowCard: View {
         if let minutesRemaining {
             return Text("planner.now.remaining \(PlannerFormat.minutes(minutesRemaining))")
         }
-        return Text("task.row.minutes \(task.estimatedMinutes)")
+        let minutes = PlannerFormat.minutes(task.estimatedMinutes)
+        guard let start = task.startMinuteOfDay else { return Text(verbatim: minutes) }
+        let time = PlannerFormat.time(PlannerLogic.date(on: Date(), atMinute: start, calendar: .current))
+        return Text(verbatim: "\(time) · \(minutes)")
     }
 
     private func stepRow(_ step: TaskStep) -> some View {
@@ -85,8 +89,15 @@ struct NowCard: View {
 
     @ViewBuilder
     private var mainButtons: some View {
-        SoftButton(title: "timer.start", systemImage: "play", action: actions.start)
-        SoftButton(title: "todo.done", systemImage: "checkmark", kind: .secondary, action: actions.done)
+        if task.state == .done {
+            SoftButton(title: "task.undone", systemImage: "arrow.uturn.backward", kind: .secondary, action: actions.done)
+        } else if task.needsReplanning {
+            SoftButton(title: "planner.action.restore", systemImage: "calendar", action: actions.restore)
+            SoftButton(title: "todo.done", systemImage: "checkmark", kind: .secondary, action: actions.done)
+        } else {
+            SoftButton(title: "timer.start", systemImage: "play", action: actions.start)
+            SoftButton(title: "todo.done", systemImage: "checkmark", kind: .secondary, action: actions.done)
+        }
     }
 
     @ViewBuilder

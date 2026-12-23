@@ -9,6 +9,19 @@ struct TypingIndicator: View {
     @State private var lifted = false
 
     var body: some View {
+        HStack(alignment: .top, spacing: DSSpace.s) {
+            StarBadge()
+            dots
+                .padding(.horizontal, DSSpace.l)
+                .padding(.vertical, DSSpace.m)
+                .dsPaper(radius: DSRadius.l)
+        }
+        .onAppear { lifted = true }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("chat.typing \(name)"))
+    }
+
+    private var dots: some View {
         HStack(spacing: DSSpace.xs + 2) {
             ForEach(0..<3, id: \.self) { index in
                 Circle()
@@ -22,9 +35,6 @@ struct TypingIndicator: View {
                         value: lifted)
             }
         }
-        .padding(.vertical, DSSpace.m)
-        .onAppear { lifted = true }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("chat.typing \(name)"))
+        .padding(.vertical, DSSpace.xs)
     }
 }

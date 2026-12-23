@@ -1,7 +1,7 @@
 import SwiftUI
 import TaskCore
 
-/// The "Timer" tab: set the duration on a round dial with a finger (or the buttons), optionally pick a task,
+/// The timer (a sheet): set the duration on a round dial with a finger (or the buttons), optionally pick a task,
 /// and start the existing visual timer.
 struct FocusView: View {
     let store: TaskStore
@@ -12,6 +12,7 @@ struct FocusView: View {
     private static let presets = [5, 10, 15, 25, 45, 60]
 
     @State private var minutes = 25
+    @Environment(\.dismiss) private var dismiss
     @State private var chosenTask: TaskItem?
     @State private var running: RunningTimer?
     @State private var tasks: [TaskItem] = []
@@ -49,7 +50,11 @@ struct FocusView: View {
             .background(DSColor.background.ignoresSafeArea())
             .navigationTitle(Text("tab.timer"))
             .navigationBarTitleDisplayMode(.inline)
-            .assistantToolbar()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("assistant.close") { dismiss() }
+                }
+            }
         }
         .onAppear { reloadTasks(); applyRequested() }
         .onChange(of: requestedMinutes) { applyRequested() }

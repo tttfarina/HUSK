@@ -1,43 +1,43 @@
-/* HUSK design tokens: washi, sumi, ma.
+/* HUSK design tokens: cream, aubergine, powder rose (Figma "App Iphone", Page 1).
    Same values as ios/AppSources/Design/DSColor.swift and DSMetrics.swift. Change both together.
    Sizes are in rem: they follow the browser font size, the zoom and the system text size. */
 :root {
   color-scheme: light dark;
 
-  /* Surfaces: washi paper */
-  --bg: #F9F9F7;
+  /* Surfaces: cream paper */
+  --bg: #FCF8F4;
   --surface: #FFFFFF;
-  --surface-muted: #F1F0EC;
-  /* Ink: sumi */
-  --ink: #222220;
-  --ink-2: #5F5E58;
+  --surface-muted: #F6EEE9;
+  /* Ink */
+  --ink: #2A1825;
+  --ink-2: #6F5D69;
   /* Hairlines. --control is the visible outline of a control (at least 3:1). */
-  --line: rgb(34 34 32 / .12);
-  --control: #85837B;
-  /* One organic accent: pine */
-  --accent: #4A6350;
+  --line: #EBDDDC;
+  --control: #8A7583;
+  /* One accent: aubergine (powder rose at night) */
+  --accent: #351B30;
   --on-accent: #FFFFFF;
-  --accent-soft: #E8EDE6;
-  --accent-ink: #3F5745;
+  --accent-soft: #F7E4EB;
+  --accent-ink: #83334F;
   --scrim: rgb(34 34 32 / .28);
 
   /* Categories: an ink (line, icon, text) and a wash (fill). Always shown with an icon and a word. */
-  --shopping: #80571F;   --shopping-wash: #F5EEE1;  /* ochre */
-  --housework: #3F6276;  --housework-wash: #E8EEF1; /* indigo water */
-  --work: #6C5470;       --work-wash: #F0EBF0;      /* faded plum */
-  --other: #64625B;      --other-wash: #EFEEE9;     /* stone */
+  --shopping: #684C28;   --shopping-wash: #F7ECD9;  /* amber */
+  --housework: #365741;  --housework-wash: #E4EEE3; /* green */
+  --work: #58437A;       --work-wash: #EEE7F9;      /* lavender */
+  --other: #83334F;      --other-wash: #F7E4EB;     /* rose */
 
   /* Energy levels: how much is shown, never a judgement */
-  --energy-low: #3F6276;
-  --energy-gentle: #80571F;
-  --energy-full: #4A6350;
+  --energy-low: #58437A;
+  --energy-gentle: #684C28;
+  --energy-full: #365741;
 
   /* Space: ma (4 / 8 grid) */
   --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem;
   --s-5: 1.5rem; --s-6: 2rem;  --s-7: 3rem;   --s-8: 4rem;
 
   /* Radii: soft, never bubbly */
-  --r-s: .375rem; --r-m: .625rem; --r-l: 1rem; --r-full: 999px;
+  --r-s: .625rem; --r-m: .75rem; --r-l: .875rem; --r-full: 999px;
 
   /* Type: 6 sizes, 3 weights */
   --font: "Hiragino Sans", "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
@@ -58,30 +58,30 @@
 /* Sumi night. Follows the system unless data-theme says otherwise. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1A1A19; --surface: #232321; --surface-muted: #2C2C29;
-    --ink: #EDECE6; --ink-2: #B5B3AA;
-    --line: rgb(237 236 230 / .14); --control: #85837B;
-    --accent: #A9C2A9; --on-accent: #1A211B; --accent-soft: #2C352D; --accent-ink: #B9CFB8;
+    --bg: #1B1119; --surface: #281A25; --surface-muted: #33232F;
+    --ink: #F8EEF2; --ink-2: #C5B2BE;
+    --line: #45323F; --control: #95818E;
+    --accent: #FFD0DF; --on-accent: #2A1527; --accent-soft: #402838; --accent-ink: #F7B9CD;
     --scrim: rgb(0 0 0 / .5);
-    --shopping: #D9B57E; --shopping-wash: #35302A;
-    --housework: #9DBDCF; --housework-wash: #29323A;
-    --work: #CBB0CE; --work-wash: #342E36;
-    --other: #BAB8AE; --other-wash: #2F2F2C;
-    --energy-low: #9DBDCF; --energy-gentle: #D9B57E; --energy-full: #A9C2A9;
+    --shopping: #E6C691; --shopping-wash: #3B2E22;
+    --housework: #ABD0B2; --housework-wash: #26352B;
+    --work: #CDBBF2; --work-wash: #352B47;
+    --other: #F7B9CD; --other-wash: #402838;
+    --energy-low: #CDBBF2; --energy-gentle: #E6C691; --energy-full: #ABD0B2;
   }
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1A1A19; --surface: #232321; --surface-muted: #2C2C29;
-  --ink: #EDECE6; --ink-2: #B5B3AA;
-  --line: rgb(237 236 230 / .14); --control: #85837B;
-  --accent: #A9C2A9; --on-accent: #1A211B; --accent-soft: #2C352D; --accent-ink: #B9CFB8;
+  --bg: #1B1119; --surface: #281A25; --surface-muted: #33232F;
+  --ink: #F8EEF2; --ink-2: #C5B2BE;
+  --line: #45323F; --control: #95818E;
+  --accent: #FFD0DF; --on-accent: #2A1527; --accent-soft: #402838; --accent-ink: #F7B9CD;
   --scrim: rgb(0 0 0 / .5);
-  --shopping: #D9B57E; --shopping-wash: #35302A;
-  --housework: #9DBDCF; --housework-wash: #29323A;
-  --work: #CBB0CE; --work-wash: #342E36;
-  --other: #BAB8AE; --other-wash: #2F2F2C;
-  --energy-low: #9DBDCF; --energy-gentle: #D9B57E; --energy-full: #A9C2A9;
+  --shopping: #E6C691; --shopping-wash: #3B2E22;
+  --housework: #ABD0B2; --housework-wash: #26352B;
+  --work: #CDBBF2; --work-wash: #352B47;
+  --other: #F7B9CD; --other-wash: #402838;
+  --energy-low: #CDBBF2; --energy-gentle: #E6C691; --energy-full: #ABD0B2;
 }
 @media (prefers-reduced-motion: reduce) { :root { --d-fast: 0ms; --d-base: 0ms; } }

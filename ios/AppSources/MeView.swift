@@ -2,7 +2,7 @@ import SwiftUI
 import ProfileCore
 import ProgressCore
 
-/// The gear of the Progress tab (opens as a sheet): profile, plans, events (coming), archives, growth settings,
+/// The settings of the personal space (opens as a sheet): profile, plans, events (coming), archives, growth settings,
 /// the online assistant (state, consent), other settings, mood (coming).
 struct MeView: View {
     let profileSession: ProfileSession

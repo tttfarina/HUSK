@@ -56,9 +56,23 @@ final class NowNextFocusTests: XCTestCase {
     }
 
     func testLevelsShowMoreAndMore() {
-        XCTAssertEqual(FocusLevel.allCases.map(\.nextLimit), [1, 1, 3])
-        XCTAssertEqual(FocusLevel.allCases.map(\.todayLimit), [0, 3, nil])
-        XCTAssertEqual(FocusLevel.allCases.map(\.showsLater), [false, false, true])
+        XCTAssertEqual(FocusLevel.allCases.map(\.dayLimit), [1, 6, nil])
+    }
+
+    func testVisibleIDsStartWithWhatComesNext() {
+        let past = block(500, 30), running = block(600, 45), next = block(700, 30)
+        let done = block(650, 10, done: true), aside = block(660, 10, replan: true)
+        let untimed = UUID()
+        let blocks = [next, past, running, done, aside]
+        XCTAssertEqual(FocusLevel.low.visibleIDs(blocks: blocks, untimed: [untimed], atMinute: 620), [running.id])
+        XCTAssertEqual(FocusLevel.low.visibleIDs(blocks: [past], untimed: [untimed], atMinute: 620), [untimed])
+        XCTAssertEqual(
+            FocusLevel.full.visibleIDs(blocks: blocks, untimed: [untimed], atMinute: 620),
+            [past.id, running.id, next.id, untimed])
+        let many = (0..<8).map { block(700 + $0 * 30, 20) }
+        XCTAssertEqual(
+            FocusLevel.gentle.visibleIDs(blocks: [past] + many, untimed: [untimed], atMinute: 620),
+            Set(many.prefix(6).map(\.id)))
     }
 
     func testLowEnergyShowsOnlyTheFirstStepLeft() {

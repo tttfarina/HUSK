@@ -2,19 +2,20 @@ import SwiftUI
 import ConversationCore
 import IntentCore
 
-/// The conversation with the assistant. Empty: a greeting with the field under it, in the middle of the screen. As soon
-/// as something is said, the field goes to the foot and the conversation takes the screen. While the microphone is
-/// open, `VoiceListeningView` covers everything. Nothing is written in the app before "Approve".
+/// The conversation with the assistant. The head of the screen scrolls with the messages; the field stays at the foot.
+/// While the microphone is open, `VoiceListeningView` covers everything. Nothing is written in the app before "Confirm".
 @MainActor
-struct ChatView: View {
+struct ChatView<Header: View>: View {
     let assistant: AssistantSession
-    let personName: String
-    let start: AssistantStart
+    /// What to do as soon as the screen is there (keyboard, microphone). Set back to `.home` once done.
+    @Binding var start: AssistantStart
+    let onShowCapabilities: () -> Void
+    @ViewBuilder let header: () -> Header
 
     @State private var text = ""
     @State private var editing: CardEditTarget?
     @State private var showsConsent = false
-    @State private var hasStarted = false
+    @State private var askedConsent = false
     @State private var speaker = SpokenReplyService()
     @State private var dictation = DictationController.make(maxLength: MultiIntentSplitter.maxInputLength)
     @FocusState private var focused: Bool
@@ -24,9 +25,9 @@ struct ChatView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    private static let bottomID = "chat.bottom"
+    private static var bottomID: String { "chat.bottom" }
     /// The keyboard and the microphone wait for the end of the opening of the screen.
-    private static let openingDelay: Duration = .milliseconds(400)
+    private static var openingDelay: Duration { .milliseconds(400) }
 
     private var messages: [ConversationMessage] { assistant.thread.messages }
     private var isHome: Bool { messages.isEmpty && !assistant.isTyping }
@@ -46,6 +47,7 @@ struct ChatView: View {
                 speaker.stop()
                 dictation.screenLeft()
             }
+            .onChange(of: start) { if !showsConsent { begin() } }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { dictation.sceneChanged(isBackground: phase == .background) }
             }
@@ -60,10 +62,8 @@ struct ChatView: View {
     /// What is drawn, with its transitions (the events are in `body`).
     private var screen: some View {
         layout
-            .background { if isHome { AssistantHomeBackdrop().transition(.opacity) } }
             .dsScreenBackground()
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: isHome)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: focused)
+            .animation(reduceMotion ? nil : DSMotion.calm, value: isHome)
             .accessibilityHidden(isListening)
             .overlay {
                 if isListening {
@@ -72,36 +72,49 @@ struct ChatView: View {
                 }
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isListening)
-            .toolbar(isListening ? .hidden : .visible, for: .navigationBar)
             .sensoryFeedback(.impact(weight: .light), trigger: assistant.sentCount)
             .sensoryFeedback(.selection, trigger: isListening)
     }
 
-    /// The field keeps the same place in this stack in both states, so it glides from the middle to the foot and the
-    /// keyboard stays open.
     private var layout: some View {
         VStack(spacing: 0) {
-            if isHome {
-                Spacer(minLength: 0)
-                AssistantHomeGreeting(assistant: assistant, personName: personName, isCompact: focused)
-                    .padding(.bottom, DSSpace.xl)
-                    .transition(.opacity)
-            } else {
-                conversation
-                    .transition(.opacity)
-            }
+            header()
+                .padding(.horizontal, DSSpace.l)
+                .padding(.top, DSSpace.s)
+            conversation
             notices
             ChatComposer(
                 text: $text, assistantName: assistant.displayName, returnSends: returnSends,
                 dictation: dictation, focused: $focused, onSend: sendTyped)
                 .padding(.horizontal, DSSpace.l)
-                .padding(.vertical, DSSpace.s)
+                .padding(.top, DSSpace.s)
+                // Room for the star, which rises above the bar (hidden while the keyboard is open).
+                .padding(.bottom, focused ? DSSpace.s : DSSpace.xl)
+        }
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The title of the screen and, before the first message, three things to try.
+    private var intro: some View {
+        VStack(alignment: .leading, spacing: DSSpace.l) {
+            ScreenIntro(
+                eyebrow: Text("chat.intro.eyebrow"), title: Text("chat.intro.title \(assistant.displayName)"),
+                subtitle: Text("chat.intro.subtitle"))
             if isHome {
-                Spacer(minLength: 0)
-                // Twice below, once above: the field sits a little over the middle, where the eye is.
-                if !focused { Spacer(minLength: 0) }
+                FlowLayout(spacing: DSSpace.s) {
+                    starter("chat.starter.plan") { assistant.submit(L10n.string("capabilities.planning.example1")) }
+                    starter("chat.starter.lighten") { assistant.proposeLighten(day: Date()) }
+                    starter("assistant.capabilities", action: onShowCapabilities)
+                }
             }
         }
+        .padding(.vertical, DSSpace.m)
+    }
+
+    private func starter(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Chip(title, tint: DSColor.accentSoft) }
+            .buttonStyle(.plain)
     }
 
     /// What sometimes shows above the field: several cards to approve, the online assistant unavailable, the voice of
@@ -122,21 +135,22 @@ struct ChatView: View {
         dictation.onText = { text = $0 }
         dictation.onSend = { sendTyped() }
         // Asked once, before the first sentence could be sent: never in the middle of a conversation.
-        if !hasStarted, assistant.online?.shouldAskConsent == true {
+        if !askedConsent, assistant.online?.shouldAskConsent == true {
+            askedConsent = true
             showsConsent = true
         } else {
             begin()
         }
     }
 
-    /// Opens the keyboard or the microphone when the screen was opened for that. Once.
+    /// Opens the keyboard or the microphone when the screen was opened for that.
     private func begin() {
-        guard !hasStarted else { return }
-        hasStarted = true
-        guard start != .home else { return }
+        let wanted = start
+        guard wanted != .home else { return }
+        start = .home
         Task { @MainActor in
             try? await Task.sleep(for: Self.openingDelay)
-            switch start {
+            switch wanted {
             case .home: break
             case .typing: focused = true
             case .voice: if !dictation.state.isBusy { dictation.tapMicrophone(currentText: text) }
@@ -154,8 +168,9 @@ struct ChatView: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: DSSpace.s) {
+                    intro
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
-                        row(message, endsGroup: assistant.thread.layout(at: index).endsGroup)
+                        row(message, layout: assistant.thread.layout(at: index))
                             .id(message.id)
                     }
                     if assistant.isTyping { TypingIndicator(name: assistant.displayName) }
@@ -165,6 +180,8 @@ struct ChatView: View {
                 .padding(.vertical, DSSpace.m)
             }
             .scrollDismissesKeyboard(.interactively)
+            // The bar of the app is hidden while the keyboard is open: a touch on the page brings it back.
+            .onTapGesture { focused = false }
             .onChange(of: assistant.changeCount) { scrollToBottom(reader) }
             .onChange(of: assistant.isTyping) { scrollToBottom(reader) }
             .onAppear { reader.scrollTo(Self.bottomID, anchor: .bottom) }
@@ -179,21 +196,22 @@ struct ChatView: View {
         }
     }
 
-    private func row(_ message: ConversationMessage, endsGroup: Bool) -> some View {
-        content(of: message)
-            .padding(.bottom, endsGroup ? DSSpace.m : 0)
+    private func row(_ message: ConversationMessage, layout: ConversationThread.Layout) -> some View {
+        content(of: message, startsGroup: layout.startsGroup)
+            .padding(.bottom, layout.endsGroup ? DSSpace.m : 0)
     }
 
     @ViewBuilder
-    private func content(of message: ConversationMessage) -> some View {
+    private func content(of message: ConversationMessage, startsGroup: Bool) -> some View {
         switch message.content {
         case .user(let value):
             ChatBubble(
-                role: .user, text: value, accessibilityText: spoken(author: L10n.string("chat.author.you"), value))
+                role: .user, author: L10n.string("chat.author.you"), showsAuthor: startsGroup, text: value,
+                accessibilityText: spoken(author: L10n.string("chat.author.you"), value))
         case .assistantText(let value):
             let isOnline = assistant.onlineIDs.contains(message.id)
             ChatBubble(
-                role: .assistant, text: value,
+                role: .assistant, author: assistant.displayName, showsAuthor: startsGroup, text: value,
                 accessibilityText: spoken(author: assistant.displayName, value, online: isOnline),
                 animated: assistant.animatedIDs.contains(message.id), isOnline: isOnline)
                 .onAppear { announce(value, id: message.id) }
