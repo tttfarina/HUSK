@@ -86,7 +86,7 @@ struct WelcomeView: View {
             HStack(spacing: 8) {
                 ForEach(OnboardingStep.allCases, id: \.self) { step in
                     Circle()
-                        .fill(step == flow.step ? Color.accentColor : Color.secondary.opacity(0.35))
+                        .fill(step == flow.step ? DSColor.accent : Color.secondary.opacity(0.35))
                         .frame(width: step == flow.step ? 10 : 7, height: step == flow.step ? 10 : 7)
                 }
             }
@@ -378,18 +378,18 @@ private struct SuggestionRow: View {
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color(.tertiarySystemFill)))
+                        .background(Capsule().fill(DSColor.surfaceMuted))
                 }
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? DSColor.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground))
+                RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous)
+                    .fill(isSelected ? DSColor.accent.opacity(0.15) : DSColor.surfaceMuted)
             )
             .contentShape(Rectangle())
         }

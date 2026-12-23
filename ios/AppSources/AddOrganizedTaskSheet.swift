@@ -54,6 +54,7 @@ struct AddOrganizedTaskSheet: View {
                     }
                 }
             }
+            .dsScreenBackground()
             .navigationTitle(Text("task.form.new.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

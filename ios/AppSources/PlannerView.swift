@@ -17,6 +17,7 @@ struct PlannerView: View {
     @State private var showPlaceable = false
     @State private var timerTask: TaskItem?
     @State private var createStart = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @ViewBuilder
     private var stackOrContent: some View {
@@ -107,6 +108,12 @@ struct PlannerView: View {
             }
             if model.blocks.isEmpty {
                 PlannerEmptyView(onAdd: startCreating)
+            } else if typeSize.isAccessibilitySize {
+                // A scaled timeline would cut the titles: the same blocks, one under the other.
+                PlannerAgendaView(
+                    model: model, now: now,
+                    onOpen: { block, status in open(block, status: status) },
+                    onEdit: { blockBeingEdited = $0 })
             } else {
                 PlannerTimelineView(
                     model: model, now: now,
@@ -169,6 +176,7 @@ struct PlannerView: View {
 private struct NowNextBanner: View {
     let snapshot: NowSnapshot
     let isToday: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if isToday {
@@ -186,19 +194,21 @@ private struct NowNextBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+            .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
             .accessibilityElement(children: .combine)
         }
     }
 
     private func line(icon: String, title: String, caption: Text, header: LocalizedStringKey) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).frame(width: 24).accessibilityHidden(true)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DSSpace.xs)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Image(systemName: icon).font(DSFont.icon).frame(minWidth: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 Text(header).font(.caption).foregroundStyle(.secondary)
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                Text(title).font(DSFont.body)
             }
-            Spacer(minLength: 8)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
             caption.font(.subheadline).foregroundStyle(.secondary)
         }
     }
@@ -213,7 +223,7 @@ private struct DayProgressBar: View {
         if let minute = model.nowMinute(at: now) {
             ProgressView(value: PlannerLogic.dayProgress(atMinute: minute, in: model.visibleRange))
                 .progressViewStyle(.linear)
-                .tint(.secondary)
+                .tint(DSColor.accent)
                 .accessibilityLabel(Text("planner.progress"))
         }
     }
@@ -230,7 +240,6 @@ private struct ReplanCard: View {
             ForEach(model.toReplan.prefix(maxRows)) { block in
                 Label(block.title, systemImage: block.icon.systemName)
                     .font(.subheadline)
-                    .lineLimit(1)
             }
             if model.toReplan.count > maxRows {
                 Text("planner.replan.more \(model.toReplan.count - maxRows)")
@@ -246,7 +255,7 @@ private struct ReplanCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
     }
 }
 
@@ -287,7 +296,7 @@ private struct UndoBar: View {
                 .buttonStyle(.bordered)
         }
         .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous))
         .padding(.horizontal)
         .padding(.bottom, 8)
         .task(id: model.pendingDeletionID) {

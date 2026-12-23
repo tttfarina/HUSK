@@ -6,7 +6,7 @@ import SwiftUI
 
 // MARK: - Card
 
-/// A very rounded surface that holds one idea.
+/// A flat paper surface that holds one idea.
 struct Card<Content: View>: View {
     private let tint: Color?
     private let padding: CGFloat
@@ -22,9 +22,7 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(tint ?? DSColor.surface))
-            .dsShadow()
+            .dsPaper(tint ?? DSColor.surface)
     }
 }
 
@@ -33,7 +31,7 @@ struct Card<Content: View>: View {
 enum SoftButtonKind {
     /// Filled with the accent colour: the one main action of a screen.
     case primary
-    /// Soft fill, for the other actions.
+    /// Paper with a hairline, for the other actions.
     case secondary
 }
 
@@ -41,26 +39,24 @@ struct SoftButtonStyle: ButtonStyle {
     let kind: SoftButtonKind
     var fillsWidth = true
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous) }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(DSFont.bodyEmphasis)
+            .font(kind == .primary ? DSFont.bodyEmphasis : DSFont.body)
             .multilineTextAlignment(.center)
-            .foregroundStyle(kind == .primary ? DSColor.onAccent : DSColor.accentText)
-            .padding(.horizontal, DSSpace.xl)
-            .padding(.vertical, DSSpace.m)
-            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 48)
-            .background(
-                Capsule().fill(kind == .primary ? DSColor.accent : DSColor.accentSoft))
-            .opacity(isEnabled ? 1 : 0.45)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.3), value: configuration.isPressed)
-            .contentShape(Capsule())
+            .foregroundStyle(kind == .primary ? DSColor.onAccent : DSColor.textPrimary)
+            .padding(.horizontal, DSSpace.l)
+            .padding(.vertical, DSSpace.s)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: DSMetrics.minTap)
+            .background(shape.fill(kind == .primary ? DSColor.accent : DSColor.surface))
+            .overlay(shape.strokeBorder(DSColor.separator, lineWidth: kind == .primary ? 0 : DSMetrics.hairline))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+            .contentShape(shape)
     }
 }
 
-/// A rounded, soft button with an optional symbol.
+/// A quiet button with an optional symbol.
 struct SoftButton: View {
     let title: LocalizedStringKey
     var systemImage: String?
@@ -82,7 +78,7 @@ struct SoftButton: View {
 
 // MARK: - Chip
 
-/// A capsule label: a filter, a quick answer, a tag. Put it in a `Button` when it can be tapped.
+/// A small label: a filter, a quick answer, a tag. Put it in a `Button` when it can be tapped.
 struct Chip: View {
     private let label: Text
     private let systemImage: String?
@@ -115,20 +111,19 @@ struct Chip: View {
         .padding(.horizontal, DSSpace.l - 2)
         .padding(.vertical, DSSpace.s)
         .frame(minHeight: DSMetrics.minTap)
-        .background(Capsule().fill(isSelected ? DSColor.accent : (tint ?? DSColor.surface)))
-        .overlay(Capsule().stroke(DSColor.separator, lineWidth: isSelected ? 0 : 1))
-        .contentShape(Capsule())
+        .dsPaper(isSelected ? DSColor.accent : (tint ?? DSColor.surface), radius: DSRadius.m)
+        .contentShape(Rectangle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 // MARK: - ProgressRing
 
-/// A circular progress with something in the middle. Fills with a soft spring, or at once with "Reduce motion".
+/// A circular progress with something in the middle. Fills calmly, or at once with "Reduce motion".
 /// With `label` set, it is one element for VoiceOver (label + value); without, the centre content is read as is.
 struct ProgressRing<Center: View>: View {
     let fraction: Double
-    var lineWidth: CGFloat = 14
+    var lineWidth: CGFloat = 5
     var tint: Color = DSColor.accent
     var track: Color = DSColor.separator
     var animation: Animation? = .smooth(duration: 0.6)
@@ -138,7 +133,7 @@ struct ProgressRing<Center: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
-        fraction: Double, lineWidth: CGFloat = 14, tint: Color = DSColor.accent, track: Color = DSColor.separator,
+        fraction: Double, lineWidth: CGFloat = 5, tint: Color = DSColor.accent, track: Color = DSColor.separator,
         animation: Animation? = .smooth(duration: 0.6), label: LocalizedStringKey? = nil, value: Text? = nil,
         @ViewBuilder center: () -> Center
     ) {
@@ -180,7 +175,7 @@ struct ProgressRing<Center: View>: View {
 }
 
 extension ProgressRing where Center == EmptyView {
-    init(fraction: Double, lineWidth: CGFloat = 14, tint: Color = DSColor.accent) {
+    init(fraction: Double, lineWidth: CGFloat = 5, tint: Color = DSColor.accent) {
         self.init(fraction: fraction, lineWidth: lineWidth, tint: tint) { EmptyView() }
     }
 }
@@ -192,12 +187,13 @@ struct SectionHeader: View {
     let title: LocalizedStringKey
     var systemImage: String?
     var count: Int?
-    var tint: Color = DSColor.accentText
+    var tint: Color = DSColor.textSecondary
 
     var body: some View {
         HStack(spacing: DSSpace.s) {
             if let systemImage {
                 Image(systemName: systemImage)
+                    .font(DSFont.icon)
                     .foregroundStyle(tint)
                     .accessibilityHidden(true)
             }
@@ -210,9 +206,6 @@ struct SectionHeader: View {
                 Text("\(count)")
                     .font(DSFont.footnote.monospacedDigit())
                     .foregroundStyle(DSColor.textSecondary)
-                    .padding(.horizontal, DSSpace.s)
-                    .padding(.vertical, DSSpace.xs)
-                    .background(Capsule().fill(DSColor.surfaceMuted))
             }
         }
         .frame(minHeight: DSMetrics.minTap - DSSpace.s, alignment: .leading)

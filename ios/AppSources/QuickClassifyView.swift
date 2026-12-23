@@ -51,7 +51,7 @@ struct QuickClassifyView: View {
                 .font(.title2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
                 .accessibilityElement(children: .combine)
                 .accessibilityAction(named: Text("quadrant.now")) { model.classify(.now) }
                 .accessibilityAction(named: Text("quadrant.plan")) { model.classify(.plan) }

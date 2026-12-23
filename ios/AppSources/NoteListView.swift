@@ -49,13 +49,14 @@ struct NoteListView: View {
                         Button { model.convertToTask(note) } label: {
                             Label("note.convert", systemImage: "checkmark.circle")
                         }
-                        .tint(.green)
+                        .tint(DSColor.accent)
                     }
                     .accessibilityAction(named: Text("note.edit")) { noteBeingEdited = note }
                     .accessibilityAction(named: Text("note.convert")) { model.convertToTask(note) }
                     .accessibilityAction(named: Text("note.delete")) { model.delete(note) }
             }
         }
+        .dsScreenBackground()
         // Keeps the last rows clear of the floating button.
         .safeAreaPadding(.bottom, 80)
     }
@@ -66,7 +67,7 @@ struct NoteListView: View {
                 .font(.title.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(width: 64, height: 64)
-                .background(Circle().fill(Color.accentColor))
+                .background(Circle().fill(DSColor.accent))
                 .shadow(radius: 4, y: 2)
         }
         .padding(20)
@@ -114,7 +115,7 @@ private struct UndoBanner: View {
                 .bold()
         }
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous))
         // Disappears by itself; a new deletion restarts the timer.
         .task(id: model.lastDeleted?.id) {
             try? await Task.sleep(for: .seconds(6))

@@ -14,9 +14,7 @@ struct OrganizedTaskRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { model.toggleDone(task) } label: {
-                Image(systemName: "circle")
-                    .font(.title2)
-                    .foregroundStyle(Color.secondary)
+                CheckMark(isDone: false)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
@@ -24,21 +22,19 @@ struct OrganizedTaskRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.title)
-                HStack(spacing: 8) {
+                    .font(DSFont.body)
+                    .foregroundStyle(DSColor.textPrimary)
+                FlowLayout(spacing: DSSpace.m) {
                     if showsDomain {
-                        Label(task.domain.titleKey, systemImage: task.domain.systemImage)
+                        CategoryLabel(domain: task.domain)
                     }
                     if let room = task.room {
                         Label(room.titleKey, systemImage: room.systemImage)
                     }
-                    Label {
-                        Text("task.row.minutes \(task.estimatedMinutes)")
-                    } icon: {
-                        Image(systemName: "clock")
-                    }
+                    Text("task.row.minutes \(task.estimatedMinutes)")
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(DSFont.footnote)
+                .foregroundStyle(DSColor.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
@@ -50,8 +46,9 @@ struct OrganizedTaskRow: View {
             Menu {
                 sortMenu
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title3)
+                Image(systemName: "ellipsis")
+                    .font(DSFont.icon)
+                    .foregroundStyle(DSColor.textSecondary)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(Text("task.sort.menu"))

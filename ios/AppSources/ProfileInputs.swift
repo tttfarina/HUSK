@@ -100,15 +100,15 @@ private struct ChoiceRow: View {
                     .multilineTextAlignment(.leading)
                 Spacer()
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? DSColor.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground))
+                RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous)
+                    .fill(isSelected ? DSColor.accent.opacity(0.15) : DSColor.surfaceMuted)
             )
             .contentShape(Rectangle())
         }
@@ -241,6 +241,6 @@ private struct FixedHoursEditor: View {
             DatePicker("profile.hours.end", selection: end, displayedComponents: .hourAndMinute)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
     }
 }

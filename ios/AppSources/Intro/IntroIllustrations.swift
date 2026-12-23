@@ -112,7 +112,6 @@ private struct AssistantIllustration: View {
         inner()
             .frame(width: width, height: height)
             .background(RoundedRectangle(cornerRadius: DSRadius.s, style: .continuous).fill(DSColor.surface))
-            .dsShadow()
     }
 
     private func step(_ w: CGFloat, done: Bool) -> some View {
@@ -158,7 +157,6 @@ private struct CalmDayIllustration: View {
                 .frame(width: w * 0.2, height: w * 0.2)
                 .padding(w * 0.02)
                 .background(Circle().fill(DSColor.surface))
-                .dsShadow()
                 .offset(x: w * 0.3, y: -w * 0.18)
                 .floating(3, delay: 0.4)
             }
@@ -272,7 +270,6 @@ private struct YourDataIllustration: View {
                                     .frame(width: w * 0.02, height: w * 0.06)
                                     .rotationEffect(.degrees(40))
                                     .offset(x: w * 0.012, y: w * 0.004)))
-                    .dsShadow()
                     .offset(x: -w * 0.18)
 
                 // The optional online assistant: a cloud behind a dashed line and a switch that is yours.
@@ -303,7 +300,6 @@ private struct YourDataIllustration: View {
             Circle()
                 .fill(DSColor.surface)
                 .padding(w * 0.01)
-                .dsShadow()
         }
         .frame(width: w * 0.2, height: w * 0.11)
         .overlay(Capsule().stroke(DSColor.separator, lineWidth: w * 0.01))

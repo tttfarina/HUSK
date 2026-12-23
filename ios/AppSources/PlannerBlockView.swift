@@ -9,21 +9,24 @@ struct PlannerBlockView: View {
     let endText: String
     let isCompact: Bool
     let isLifted: Bool
+    /// True in the plain list used with the largest text sizes: the title is never cut.
+    var wraps = false
 
     private var isMuted: Bool { status == .done || status == .toReplan }
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: block.icon.systemName)
-                .font(.body)
+                .font(DSFont.icon)
                 .foregroundStyle(block.color.color)
-                .frame(width: 24)
+                .frame(minWidth: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(block.title)
-                    .font(.subheadline.weight(.semibold))
-                    .strikethrough(status == .done)
-                    .lineLimit(isCompact ? 1 : 3)
+                    .font(DSFont.subheadline)
+                    .foregroundStyle(DSColor.textPrimary)
+                    .lineLimit(wraps ? nil : (isCompact ? 2 : 3))
+                    .minimumScaleFactor(isCompact ? 0.85 : 1)
                 if !isCompact {
                     Text("planner.block.times \(startText) \(endText)")
                         .font(.caption)
@@ -44,33 +47,32 @@ struct PlannerBlockView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, isCompact ? 0 : 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(block.color.color.opacity(isMuted ? 0.08 : 0.2))
+        .background(block.color.color.opacity(isMuted ? 0.04 : 0.1))
         .overlay(alignment: .leading) {
-            Rectangle().fill(block.color.color).frame(width: 4)
+            Rectangle().fill(block.color.color).frame(width: 3)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: DSRadius.s))
         .overlay {
             if status == .toReplan {
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [4]))
+                RoundedRectangle(cornerRadius: DSRadius.s)
+                    .strokeBorder(DSColor.control, style: StrokeStyle(lineWidth: 1, dash: [4]))
             } else if status == .current {
-                RoundedRectangle(cornerRadius: 8).strokeBorder(.primary, lineWidth: 2)
+                RoundedRectangle(cornerRadius: DSRadius.s).strokeBorder(block.color.color, lineWidth: 1)
             }
         }
-        .opacity(status == .done ? 0.65 : 1)
-        .shadow(radius: isLifted ? 6 : 0)
-        .scaleEffect(isLifted ? 1.02 : 1)
+        // Opaque while dragged, so the hours behind do not mix with the text.
+        .background(isLifted ? DSColor.surface : Color.clear, in: RoundedRectangle(cornerRadius: DSRadius.s))
     }
 
     @ViewBuilder
     private var statusIcon: some View {
         switch status {
         case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: "checkmark").foregroundStyle(DSColor.done).accessibilityHidden(true)
         case .toReplan:
             Image(systemName: "arrow.uturn.forward.circle").foregroundStyle(.secondary).accessibilityHidden(true)
         case .current:
-            Image(systemName: "play.circle.fill").foregroundStyle(.primary).accessibilityHidden(true)
+            Image(systemName: "play").foregroundStyle(DSColor.textPrimary).accessibilityHidden(true)
         case .upcoming:
             EmptyView()
         }

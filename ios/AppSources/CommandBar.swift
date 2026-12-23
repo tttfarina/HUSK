@@ -12,7 +12,7 @@ struct CommandBar: View {
                 Text("commandbar.placeholder \(assistantName)")
                     .font(DSFont.body)
                     .foregroundStyle(DSColor.textSecondary)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: DSMetrics.minTap, alignment: .leading)
                     .padding(.leading, DSSpace.l)
                     .contentShape(Rectangle())
@@ -20,7 +20,7 @@ struct CommandBar: View {
             .buttonStyle(.plain)
             Button { onOpen(.voice) } label: {
                 Image(systemName: "mic")
-                    .font(.body.weight(.medium))
+                    .font(DSFont.icon)
                     .foregroundStyle(DSColor.textPrimary)
                     .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                     .contentShape(Rectangle())
@@ -29,9 +29,7 @@ struct CommandBar: View {
             .accessibilityLabel(Text("voice.talk \(assistantName)"))
         }
         .padding(.trailing, DSSpace.xs)
-        .background(Capsule().fill(DSColor.surface))
-        .overlay(Capsule().stroke(DSColor.separator, lineWidth: 1))
-        .dsShadow()
+        .dsPaper(radius: DSRadius.m)
         .padding(.horizontal, DSSpace.l)
         .padding(.vertical, DSSpace.s)
     }

@@ -30,6 +30,7 @@ struct PlansView: View {
                         row(record)
                     }
                 }
+                .dsScreenBackground()
             }
         }
         .navigationTitle(Text("plans.title"))
@@ -199,6 +200,7 @@ private struct NewPlanSheet: View {
                         .disabled(trimmed.isEmpty)
                     }
                 }
+                .dsScreenBackground()
                 .navigationTitle(Text("plans.new"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

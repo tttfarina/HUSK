@@ -50,6 +50,7 @@ struct MyProfileView: View {
                 }
                 dataSection
             }
+            .dsScreenBackground()
             .navigationTitle(Text("profile.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

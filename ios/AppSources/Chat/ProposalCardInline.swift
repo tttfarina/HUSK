@@ -143,7 +143,7 @@ struct CompactActionLabel: View {
             .foregroundStyle(DSColor.onAccent)
             .padding(.horizontal, DSSpace.l)
             .padding(.vertical, DSSpace.s)
-            .background(Capsule().fill(DSColor.accent))
+            .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.accent))
             .frame(minHeight: DSMetrics.minTap)
             .contentShape(Rectangle())
     }

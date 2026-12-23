@@ -31,7 +31,7 @@ struct DayLoadView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                Image(systemName: icon).foregroundStyle(DSColor.accent).accessibilityHidden(true)
                 Text(levelKey).font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
             }
@@ -54,7 +54,7 @@ struct DayLoadView: View {
             }
         }
         .padding(12)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+        .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
         .padding(.horizontal)
         .padding(.bottom, 6)
         .accessibilityElement(children: .contain)

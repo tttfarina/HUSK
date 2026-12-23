@@ -74,7 +74,6 @@ struct ProgressionView: View {
             moment: DSDayMoment(hour: Calendar.current.component(.hour, from: Date())),
             settled: !growing)
             .accessibilityLabel(Text(sceneDescription(element: element, stage: stage, pose: pose)))
-            .dsShadow()
 
         VStack(spacing: DSSpace.xs) {
             Text(LocalizedStringKey("progress.stage.\(stage.rawValue)"))
@@ -96,7 +95,7 @@ struct ProgressionView: View {
         return Card {
             HStack(spacing: DSSpace.l) {
                 ProgressRing(
-                    fraction: info.fraction, lineWidth: 12, tint: DSColor.accent,
+                    fraction: info.fraction, lineWidth: 5, tint: DSColor.accent,
                     label: "progress.ring.a11y",
                     value: Text("progress.stage.count \(stage.rawValue + 1)")
                 ) {
@@ -165,7 +164,7 @@ struct ProgressionView: View {
         justAdvanced = advanced
         guard advanced, state.animatesGrowth, !reduceMotion else { return }
         growing = true
-        withAnimation(.spring(duration: 0.9, bounce: 0.45)) { growing = false }
+        withAnimation(.easeInOut(duration: 0.9)) { growing = false }
     }
 
     // MARK: Choosing, paused

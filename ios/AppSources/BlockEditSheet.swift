@@ -70,6 +70,7 @@ struct BlockEditSheet: View {
                 Section(header: Text("planner.form.icon")) { iconGrid }
                 Section(header: Text("planner.form.color")) { colorGrid }
             }
+            .dsScreenBackground()
             .navigationTitle(Text(block == nil ? "planner.form.new" : "planner.form.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -91,7 +92,7 @@ struct BlockEditSheet: View {
                     Text("task.form.duration.value \(value)").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .tint(duration == value ? Color.accentColor : Color.secondary)
+                .tint(duration == value ? DSColor.accent : Color.secondary)
             }
         }
     }

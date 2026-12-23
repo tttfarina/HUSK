@@ -48,7 +48,7 @@ private struct LegacyFirstAction: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: "flag.checkered")
                         .font(.title)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(DSColor.accent)
                         .accessibilityHidden(true)
                     Text(action.title[flow.language])
                         .font(.title3.bold())
@@ -63,7 +63,7 @@ private struct LegacyFirstAction: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
+                .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
                 .accessibilityElement(children: .combine)
                 Text("welcome.action.hint")
                     .font(.callout)

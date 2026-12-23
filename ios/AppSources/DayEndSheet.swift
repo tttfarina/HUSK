@@ -113,7 +113,7 @@ struct DayEndSheet: View {
             }
         }
         .padding(12)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+        .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
         .accessibilityElement(children: .contain)
     }
 }

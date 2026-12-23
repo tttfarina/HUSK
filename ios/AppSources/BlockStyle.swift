@@ -1,7 +1,7 @@
 import SwiftUI
 import PlannerCore
 
-// The only place that maps planner icons and colours to SF Symbols and system colours.
+// The only place that maps planner icons and colours to SF Symbols and design system colours.
 // Changing the look of blocks later means editing this file only.
 
 extension BlockIcon {
@@ -29,14 +29,14 @@ extension BlockIcon {
 extension BlockColor {
     var color: Color {
         switch self {
-        case .blue: return .blue
-        case .teal: return .teal
-        case .green: return .green
-        case .orange: return .orange
-        case .pink: return .pink
-        case .purple: return .purple
-        case .indigo: return .indigo
-        case .gray: return .gray
+        case .blue: return DSColor.houseworkInk
+        case .teal: return DSColor.celadonInk
+        case .green: return DSColor.accent
+        case .orange: return DSColor.shoppingInk
+        case .pink: return DSColor.clayInk
+        case .purple: return DSColor.workInk
+        case .indigo: return DSColor.indigoInk
+        case .gray: return DSColor.otherInk
         }
     }
 

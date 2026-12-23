@@ -122,7 +122,7 @@ struct TimerDial: View {
 
     private static let turn = 60
     private static let step = 5
-    private let lineWidth: CGFloat = 26
+    private let lineWidth: CGFloat = 8
 
     private var fraction: Double { Double(min(minutes, Self.turn)) / Double(Self.turn) }
 
@@ -145,9 +145,8 @@ struct TimerDial: View {
                 // The handle sits at the end of the arc.
                 Circle()
                     .fill(DSColor.surface)
-                    .overlay(Circle().stroke(DSColor.accent, lineWidth: 4))
-                    .frame(width: lineWidth + 10, height: lineWidth + 10)
-                    .dsShadow()
+                    .overlay(Circle().stroke(DSColor.accent, lineWidth: 2))
+                    .frame(width: lineWidth + 14, height: lineWidth + 14)
                     .offset(handleOffset(radius: (side - lineWidth) / 2))
             }
             .frame(width: side, height: side)

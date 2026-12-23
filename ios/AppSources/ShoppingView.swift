@@ -40,6 +40,7 @@ struct ShoppingView: View {
                 }
             }
         }
+        .dsScreenBackground()
         .navigationTitle(Text("domain.shopping"))
         .animation(reduceMotion ? nil : .default, value: model.items.map(\.id))
         .onAppear { model.reload() }
@@ -93,7 +94,7 @@ struct ShoppingView: View {
             Button { model.toggle(item) } label: {
                 Image(systemName: item.isChecked ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(item.isChecked ? Color.teal : Color.secondary)
+                    .foregroundStyle(item.isChecked ? DSColor.accent : Color.secondary)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
@@ -174,6 +175,7 @@ private struct ShoppingItemSheet: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
+            .dsScreenBackground()
             .navigationTitle(Text("shopping.edit.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

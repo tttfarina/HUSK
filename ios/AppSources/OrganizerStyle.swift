@@ -3,7 +3,7 @@ import TaskCore
 import PrioritizationCore
 
 // The only place where domain, quadrant and room get an icon, a colour or a label key.
-// System colours and SF Symbols only (no art direction yet). Never red: nothing here
+// Colours of the design system and SF Symbols only. Never red: nothing here
 // says "late" or "wrong". Colour never carries meaning alone: every use is paired with a
 // title and an icon of its own shape.
 
@@ -22,7 +22,7 @@ extension TaskDomain {
         case .shopping: return "cart"
         case .housework: return "house"
         case .work: return "briefcase"
-        case .other: return "ellipsis.circle"
+        case .other: return "diamond"
         }
     }
 }
@@ -51,7 +51,7 @@ extension PriorityQuadrant {
 
     var systemImage: String {
         switch self {
-        case .now: return "bolt.fill"
+        case .now: return "circle.fill"
         case .plan: return "calendar"
         case .quick: return "hare"
         case .later: return "leaf"
@@ -61,11 +61,11 @@ extension PriorityQuadrant {
 
     var tint: Color {
         switch self {
-        case .now: return .orange
-        case .plan: return .blue
-        case .quick: return .teal
-        case .later: return .gray
-        case .unclassified: return .secondary
+        case .now: return DSColor.clayInk
+        case .plan: return DSColor.indigoInk
+        case .quick: return DSColor.celadonInk
+        case .later: return DSColor.otherInk
+        case .unclassified: return DSColor.textSecondary
         }
     }
 }
@@ -107,9 +107,9 @@ extension PriorityLevel {
 
     var systemImage: String {
         switch self {
-        case .high: return "bolt.fill"
-        case .medium: return "calendar"
-        case .low: return "leaf"
+        case .high: return "circle.fill"
+        case .medium: return "circle.lefthalf.filled"
+        case .low: return "circle"
         }
     }
 }

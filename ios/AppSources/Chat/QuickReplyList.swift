@@ -22,7 +22,7 @@ struct QuickReplyList: View {
 }
 
 /// Puts views side by side and goes to the next line when there is no room left.
-private struct FlowLayout: Layout {
+struct FlowLayout: Layout {
     let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

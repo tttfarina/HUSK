@@ -135,7 +135,7 @@ private struct ChoiceRow: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -157,6 +157,6 @@ private struct AnswerButton: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(isSecondary ? Color.secondary : Color.accentColor)
+        .tint(isSecondary ? Color.secondary : DSColor.accent)
     }
 }

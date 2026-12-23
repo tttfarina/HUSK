@@ -32,6 +32,7 @@ struct DomainTasksView: View {
                         shortcutSection
                         Section { emptyState.listRowBackground(Color.clear) }
                     }
+                    .dsScreenBackground()
                 }
             } else if showsSquare && squareIsAvailable {
                 QuadrantGridView(model: model, onOpen: { openedQuadrant = $0 })
@@ -131,6 +132,7 @@ struct DomainTasksView: View {
             }
             boxSection(.unclassified)
         }
+        .dsScreenBackground()
         .animation(reduceMotion ? nil : .default, value: model.visible.map(\.id))
     }
 
@@ -289,8 +291,8 @@ struct QuadrantGridView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
             .padding()
-            .background(quadrant.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(quadrant.tint.opacity(0.5), lineWidth: 1))
+            .background(quadrant.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).stroke(quadrant.tint.opacity(0.5), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -311,7 +313,7 @@ struct QuadrantGridView: View {
                 }
                 .padding()
                 .frame(minHeight: 44)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+                .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
@@ -349,6 +351,7 @@ struct QuadrantListView: View {
                         }
                     }
                 }
+                .dsScreenBackground()
                 .toolbar { EditButton() }
             }
         }

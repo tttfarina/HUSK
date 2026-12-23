@@ -35,7 +35,7 @@ struct CaptureSheet: View {
                 }
                 if showConfirmation {
                     Label("capture.confirmation", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(DSColor.done)
                         .transition(.opacity)
                 }
                 Spacer()

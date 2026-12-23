@@ -75,11 +75,11 @@ struct PlannerTimelineView: View {
     private func nowMarker(_ geometry: TimelineGeometry) -> some View {
         if let minute = model.nowMinute(at: now), let y = geometry.markerY(atMinute: minute) {
             HStack(spacing: 0) {
-                Circle().fill(Color.accentColor).frame(width: 10, height: 10)
-                Rectangle().fill(Color.accentColor).frame(height: 2)
+                Circle().fill(DSColor.accent).frame(width: 8, height: 8)
+                Rectangle().fill(DSColor.accent).frame(height: 1)
             }
-            .padding(.leading, gutterWidth - 5)
-            .offset(y: CGFloat(y) - 5)
+            .padding(.leading, gutterWidth - 4)
+            .offset(y: CGFloat(y) - 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("planner.now"))
             .allowsHitTesting(false)

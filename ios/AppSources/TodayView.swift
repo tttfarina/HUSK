@@ -69,6 +69,7 @@ struct TodayView: View {
                 }
             }
         }
+        .dsScreenBackground()
     }
 
     private func rows(_ tasks: [TaskItem], isUnscheduled: Bool) -> some View {
@@ -90,7 +91,7 @@ struct TodayView: View {
                     Button { model.planForToday(task) } label: {
                         Label("task.plan.today", systemImage: "calendar.badge.plus")
                     }
-                    .tint(.teal)
+                    .tint(DSColor.accent)
                 }
             }
             .accessibilityAction(named: Text("task.edit")) { taskBeingEdited = task }

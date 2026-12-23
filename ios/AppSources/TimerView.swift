@@ -137,7 +137,7 @@ struct TimerView: View {
         let fraction = session.fraction(at: date)
         let color: Color = phase == .finished ? DSColor.done : DSColor.accent
         return ProgressRing(
-            fraction: fraction, lineWidth: 26, tint: color.opacity(phase == .paused ? 0.55 : 1),
+            fraction: fraction, lineWidth: 8, tint: color.opacity(phase == .paused ? 0.55 : 1),
             animation: .linear(duration: 1)
         ) {
             Text(TimerFormat.clock(session.remaining(at: date)))

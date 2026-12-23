@@ -23,6 +23,7 @@ struct NoteSearchView: View {
                     ForEach(results) { note in NoteRow(note: note) }
                 }
             }
+            .dsScreenBackground()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("search.prompt"))
             .navigationTitle(Text("search.title"))
             .navigationBarTitleDisplayMode(.inline)

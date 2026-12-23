@@ -171,6 +171,7 @@ struct PlanJourneyView: View {
                     if otherIdeaFailed { Text("plan.other.tooLong") }
                 }
             }
+            .dsScreenBackground()
             .navigationTitle(Text("plan.proposals.other"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -244,15 +245,15 @@ private struct ProposalsScreen: View {
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 8)
                         Image(systemName: selected ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(selected ? DSColor.accent : Color.secondary)
                             .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(selected ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground)))
+                        RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous)
+                            .fill(selected ? DSColor.accent.opacity(0.15) : DSColor.surfaceMuted))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -276,7 +277,7 @@ private struct ProposalsScreen: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                    .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -406,7 +407,7 @@ private struct PreviewScreen: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+                .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
             }
         }
     }
@@ -428,7 +429,7 @@ private struct WeekSection: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
-                            .background(Capsule().fill(Color(.tertiarySystemFill)))
+                            .background(Capsule().fill(DSColor.surfaceMuted))
                     }
                 }
                 HStack(spacing: 4) {
@@ -498,7 +499,7 @@ private struct OccurrenceRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surfaceMuted))
     }
 
     private var timeText: String {

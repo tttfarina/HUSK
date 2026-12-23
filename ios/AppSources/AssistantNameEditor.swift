@@ -42,11 +42,11 @@ struct AssistantNameEditor: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
-        .tint(isSelected ? Color.accentColor : Color.secondary)
+        .tint(isSelected ? DSColor.accent : Color.secondary)
         .overlay(alignment: .topTrailing) {
             if isSelected {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(DSColor.accent)
                     .padding(4)
                     .accessibilityHidden(true)
             }

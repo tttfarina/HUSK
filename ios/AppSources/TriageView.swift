@@ -66,7 +66,7 @@ struct TriageView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
+            .dsPaper(DSColor.surfaceMuted, radius: DSRadius.m)
             .accessibilityElement(children: .combine)
             .modifier(TriageActions(options: options, apply: model.apply))
             if let issue = model.lastIssue {

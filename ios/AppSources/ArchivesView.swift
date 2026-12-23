@@ -76,7 +76,7 @@ struct ArchivesView: View {
                 Button { restore(note) } label: {
                     Label("archives.restore", systemImage: "arrow.uturn.backward")
                 }
-                .tint(.teal)
+                .tint(DSColor.accent)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button(role: .destructive) { noteToDelete = note } label: {

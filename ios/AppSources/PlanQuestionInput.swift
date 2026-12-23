@@ -46,15 +46,15 @@ private struct OptionRow: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Image(systemName: symbol)
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? DSColor.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color(.secondarySystemBackground)))
+                RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous)
+                    .fill(isSelected ? DSColor.accent.opacity(0.15) : DSColor.surfaceMuted))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

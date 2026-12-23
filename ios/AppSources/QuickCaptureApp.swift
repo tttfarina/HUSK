@@ -181,6 +181,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { checkDayEnd() }
         }
+        .tint(DSColor.accent)
         .environment(\.adaptation, adaptation)
         .environment(\.progress, progress)
         .environment(\.assistantEntry, assistantEntry)

@@ -27,6 +27,17 @@ extension DayPeriod {
 }
 
 extension TaskDomain {
+    /// The colour of the line, the symbol and the word of a category.
+    var ink: Color {
+        switch self {
+        case .shopping: return DSColor.shoppingInk
+        case .housework: return DSColor.houseworkInk
+        case .work: return DSColor.workInk
+        case .other: return DSColor.otherInk
+        }
+    }
+
+    /// The soft fill behind text.
     var tint: Color {
         switch self {
         case .shopping: return DSColor.shopping

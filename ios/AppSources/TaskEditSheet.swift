@@ -61,6 +61,7 @@ struct TaskEditSheet: View {
                 dateSection
                 stepsSection
             }
+            .dsScreenBackground()
             .navigationTitle(Text(task == nil ? "task.form.new.title" : "task.form.edit.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -84,7 +85,7 @@ struct TaskEditSheet: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    .tint(minutes == value ? Color.accentColor : Color.secondary)
+                    .tint(minutes == value ? DSColor.accent : Color.secondary)
                 }
             }
             Stepper(value: $minutes, in: TaskLimits.validMinutes, step: 5) {
@@ -111,7 +112,7 @@ struct TaskEditSheet: View {
             ForEach($steps) { $step in
                 HStack {
                     Image(systemName: step.isDone ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(step.isDone ? Color.teal : Color.secondary)
+                        .foregroundStyle(step.isDone ? DSColor.accent : Color.secondary)
                         .onTapGesture { step.isDone.toggle() }
                         .accessibilityHidden(true)
                     TextField("task.form.step.placeholder", text: $step.title, axis: .vertical)

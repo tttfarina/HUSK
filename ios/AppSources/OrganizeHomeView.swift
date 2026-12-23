@@ -63,6 +63,7 @@ struct OrganizeHomeView: View {
                     }
                 }
             }
+            .dsScreenBackground()
             .navigationTitle(Text("organize.title"))
             .onAppear { services.noteModel.reload() }
         }
@@ -76,7 +77,7 @@ struct OrganizeHomeView: View {
             }
         } icon: {
             Image(systemName: image)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(DSColor.accent)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)

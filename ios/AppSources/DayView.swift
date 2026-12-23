@@ -3,7 +3,7 @@ import AdaptationCore
 import PlannerCore
 import TaskCore
 
-/// The "Calendar" tab: a week strip, then the day in four coloured parts (any time, morning, afternoon, evening),
+/// The "Calendar" tab: a week strip, then the day in four parts (any time, morning, afternoon, evening),
 /// or the same day as a timeline.
 struct DayView: View {
     @Bindable var plannerModel: PlannerViewModel
@@ -212,7 +212,7 @@ struct DayView: View {
                             SectionHeader(title: period.titleKey, systemImage: period.systemImage, count: tasks.count)
                                 .dsListPlain()
                             ForEach(tasks) { task in
-                                row(task).dsListCard(tint: period.tint)
+                                row(task).dsListCard()
                             }
                         }
                     }

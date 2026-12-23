@@ -36,7 +36,6 @@ struct ChatComposer: View {
         .padding(DSSpace.xs)
         .background(RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous).fill(DSColor.surface))
         .overlay(RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous).stroke(DSColor.separator, lineWidth: 1))
-        .dsShadow()
     }
 
     private var sendButton: some View {

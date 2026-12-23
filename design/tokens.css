@@ -1,0 +1,87 @@
+/* HUSK design tokens: washi, sumi, ma.
+   Same values as ios/AppSources/Design/DSColor.swift and DSMetrics.swift. Change both together.
+   Sizes are in rem: they follow the browser font size, the zoom and the system text size. */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces: washi paper */
+  --bg: #F9F9F7;
+  --surface: #FFFFFF;
+  --surface-muted: #F1F0EC;
+  /* Ink: sumi */
+  --ink: #222220;
+  --ink-2: #5F5E58;
+  /* Hairlines. --control is the visible outline of a control (at least 3:1). */
+  --line: rgb(34 34 32 / .12);
+  --control: #85837B;
+  /* One organic accent: pine */
+  --accent: #4A6350;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E8EDE6;
+  --accent-ink: #3F5745;
+  --scrim: rgb(34 34 32 / .28);
+
+  /* Categories: an ink (line, icon, text) and a wash (fill). Always shown with an icon and a word. */
+  --shopping: #80571F;   --shopping-wash: #F5EEE1;  /* ochre */
+  --housework: #3F6276;  --housework-wash: #E8EEF1; /* indigo water */
+  --work: #6C5470;       --work-wash: #F0EBF0;      /* faded plum */
+  --other: #64625B;      --other-wash: #EFEEE9;     /* stone */
+
+  /* Energy levels: how much is shown, never a judgement */
+  --energy-low: #3F6276;
+  --energy-gentle: #80571F;
+  --energy-full: #4A6350;
+
+  /* Space: ma (4 / 8 grid) */
+  --s-1: .25rem; --s-2: .5rem; --s-3: .75rem; --s-4: 1rem;
+  --s-5: 1.5rem; --s-6: 2rem;  --s-7: 3rem;   --s-8: 4rem;
+
+  /* Radii: soft, never bubbly */
+  --r-s: .375rem; --r-m: .625rem; --r-l: 1rem; --r-full: 999px;
+
+  /* Type: 6 sizes, 3 weights */
+  --font: "Hiragino Sans", "Zen Kaku Gothic New", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --t-caption: .8125rem; --t-small: .875rem; --t-body: 1rem;
+  --t-lead: 1.125rem; --t-title: 1.5rem; --t-display: 1.875rem;
+  --w-light: 300; --w-regular: 400; --w-medium: 600;
+  --lh-tight: 1.3; --lh-body: 1.55;
+
+  /* Controls */
+  --tap: clamp(44px, 2.75rem, 56px); /* never under 44px, and never so wide that a phone row breaks */
+  --stroke: 1.5px;
+
+  /* Motion: calm, no bounce */
+  --ease: cubic-bezier(.25, .1, .25, 1);
+  --d-fast: 140ms; --d-base: 240ms;
+}
+
+/* Sumi night. Follows the system unless data-theme says otherwise. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1A1A19; --surface: #232321; --surface-muted: #2C2C29;
+    --ink: #EDECE6; --ink-2: #B5B3AA;
+    --line: rgb(237 236 230 / .14); --control: #85837B;
+    --accent: #A9C2A9; --on-accent: #1A211B; --accent-soft: #2C352D; --accent-ink: #B9CFB8;
+    --scrim: rgb(0 0 0 / .5);
+    --shopping: #D9B57E; --shopping-wash: #35302A;
+    --housework: #9DBDCF; --housework-wash: #29323A;
+    --work: #CBB0CE; --work-wash: #342E36;
+    --other: #BAB8AE; --other-wash: #2F2F2C;
+    --energy-low: #9DBDCF; --energy-gentle: #D9B57E; --energy-full: #A9C2A9;
+  }
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1A1A19; --surface: #232321; --surface-muted: #2C2C29;
+  --ink: #EDECE6; --ink-2: #B5B3AA;
+  --line: rgb(237 236 230 / .14); --control: #85837B;
+  --accent: #A9C2A9; --on-accent: #1A211B; --accent-soft: #2C352D; --accent-ink: #B9CFB8;
+  --scrim: rgb(0 0 0 / .5);
+  --shopping: #D9B57E; --shopping-wash: #35302A;
+  --housework: #9DBDCF; --housework-wash: #29323A;
+  --work: #CBB0CE; --work-wash: #342E36;
+  --other: #BAB8AE; --other-wash: #2F2F2C;
+  --energy-low: #9DBDCF; --energy-gentle: #D9B57E; --energy-full: #A9C2A9;
+}
+@media (prefers-reduced-motion: reduce) { :root { --d-fast: 0ms; --d-base: 0ms; } }
