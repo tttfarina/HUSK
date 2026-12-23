@@ -6,6 +6,8 @@ import SwiftUI
 struct CapabilitiesView: View {
     /// Sends an example to the conversation.
     let onTry: (String) -> Void
+    /// "How do you work?": the honest answer, shown in the conversation.
+    let onHow: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     private struct Category: Identifiable {
@@ -38,6 +40,14 @@ struct CapabilitiesView: View {
                     Text("capabilities.outside")
                         .font(DSFont.footnote)
                         .foregroundStyle(DSColor.textSecondary)
+                    Button {
+                        onHow()
+                        dismiss()
+                    } label: {
+                        Label("assistant.how", systemImage: "questionmark.circle")
+                            .font(DSFont.callout)
+                            .frame(minHeight: DSMetrics.minTap)
+                    }
                 }
                 .padding(DSSpace.l)
             }

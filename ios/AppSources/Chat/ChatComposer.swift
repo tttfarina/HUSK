@@ -2,63 +2,56 @@ import SwiftUI
 import IntentCore
 import VoiceCore
 
-/// The field at the foot of the conversation: several lines that grow (up to five), a send button, optional "send with
-/// Return". The text is cut at `MultiIntentSplitter.maxInputLength` characters. The microphone dictates into the
-/// field (live text, correction before sending, optional automatic sending).
-@MainActor
+/// The one field of the assistant: several lines that grow (up to six), the microphone, send. The text is cut at
+/// `MultiIntentSplitter.maxInputLength` characters.
 struct ChatComposer: View {
     @Binding var text: String
     let assistantName: String
     let returnSends: Bool
+    let dictation: DictationController
+    let focused: FocusState<Bool>.Binding
     let onSend: () -> Void
-
-    @FocusState private var focused: Bool
-    @State private var dictation = DictationController.make(maxLength: MultiIntentSplitter.maxInputLength)
-    @Environment(\.scenePhase) private var scenePhase
 
     private var canSend: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        VStack(spacing: DSSpace.s) {
-            DictationStatusView(controller: dictation)
-            row
-        }
-        .dictationPresentation(dictation)
-        .onAppear {
-            dictation.onText = { text = $0 }
-            dictation.onSend = { onSend() }
-        }
-        .onDisappear { dictation.screenLeft() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active { dictation.screenLeft() }
-        }
-    }
-
-    private var row: some View {
-        HStack(alignment: .bottom, spacing: DSSpace.s) {
+        HStack(alignment: .bottom, spacing: 0) {
             TextField("commandbar.placeholder \(assistantName)", text: $text, axis: .vertical)
-                .lineLimit(1...5)
+                .lineLimit(1...6)
                 .font(DSFont.body)
                 .foregroundStyle(DSColor.textPrimary)
-                .focused($focused)
+                .tint(DSColor.accent)
+                .focused(focused)
                 .submitLabel(returnSends ? .send : .return)
-                .padding(.horizontal, DSSpace.l)
+                .padding(.leading, DSSpace.l)
                 .padding(.vertical, DSSpace.m)
                 .frame(minHeight: DSMetrics.minTap)
-                .background(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).fill(DSColor.surface))
-                .overlay(RoundedRectangle(cornerRadius: DSRadius.m, style: .continuous).stroke(DSColor.separator, lineWidth: 1))
                 .onChange(of: text) { _, newValue in handleChange(newValue) }
-                .disabled(dictation.state.isListening)
-            MicrophoneButton(controller: dictation, currentText: text)
-            Button(action: onSend) {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(canSend ? DSColor.accent : DSColor.textSecondary)
-                    .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+            MicrophoneButton(controller: dictation) {
+                focused.wrappedValue = false
+                dictation.tapMicrophone(currentText: text)
             }
-            .disabled(!canSend || dictation.state.isListening)
-            .accessibilityLabel(Text("commandbar.send"))
+            sendButton
         }
+        .padding(DSSpace.xs)
+        .background(RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous).fill(DSColor.surface))
+        .overlay(RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous).stroke(DSColor.separator, lineWidth: 1))
+        .dsShadow()
+    }
+
+    private var sendButton: some View {
+        Button(action: onSend) {
+            Image(systemName: "arrow.up")
+                .font(.body.weight(.bold))
+                .foregroundStyle(canSend ? DSColor.onAccent : DSColor.textSecondary)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(canSend ? DSColor.accent : DSColor.surfaceMuted))
+                .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSend)
+        .accessibilityLabel(Text("commandbar.send"))
     }
 
     private func handleChange(_ newValue: String) {

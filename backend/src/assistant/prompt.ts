@@ -1,9 +1,21 @@
 import type { ChatMessage } from "../openrouter/prompt.ts";
-import { MAX_CHOICES, MAX_MINUTES, MAX_MINUTES_PER_DAY, MAX_NEW_TASKS_TOTAL, MAX_REPLY, MAX_SUBTASKS, MIN_MINUTES, WINDOW_DAYS, type TurnInput } from "../contract/assistant.ts";
+import {
+  MAX_CHOICES,
+  MAX_MINUTES,
+  MAX_MINUTES_PER_DAY,
+  MAX_NEW_TASKS_TOTAL,
+  MAX_PROGRAM_SESSIONS,
+  MAX_PROGRAM_WEEKS,
+  MAX_REPLY,
+  MAX_SUBTASKS,
+  MIN_MINUTES,
+  WINDOW_DAYS,
+  type TurnInput,
+} from "../contract/assistant.ts";
 import { addDays, isoWeekday, toEpochDay } from "../events/dates.ts";
 
 /** A incrementer a chaque changement du prompt ; consigne dans les journaux et les resultats d'evaluation. */
-export const ASSISTANT_PROMPT_VERSION = "4";
+export const ASSISTANT_PROMPT_VERSION = "6";
 
 /** Exemples compacts du prompt (verifies par les tests : ils passent la validation). Contexte : today 2026-12-22, language fr / en. */
 export const PROMPT_EXAMPLES = {
@@ -17,6 +29,18 @@ export const PROMPT_EXAMPLES = {
     output:
       '{"schema_version":1,"scope":"in_scope","reply":"I suggest 3 small steps.","actions":[{"type":"create_task","id":"g1","title":"Clean the garage","duration_minutes":90},{"type":"create_subtasks","parent_ref":"g1","subtasks":[{"title":"Clear the floor","duration_minutes":30},{"title":"Sort the shelves","duration_minutes":30},{"title":"Take stuff to the dump","duration_minutes":30}]}],"clarification":null}',
   },
+  /** Objectif vague : cadrage (3 a 5 questions), aucune action. Reference testee, incluse dans le prompt : sans exemple, le modele repond par une simple question. */
+  framing: {
+    message: "Je veux me remettre au sport",
+    output:
+      '{"schema_version":1,"scope":"needs_clarification","reply":"Quelques précisions et je te prépare un plan.","actions":[],"framing":{"intro":"Trois questions pour cadrer ton plan.","questions":[{"id":"horizon","text":"Sur combien de temps ?","kind":"choice","choices":[{"id":"w4","label":"4 semaines"},{"id":"w8","label":"8 semaines"}],"default":"w8"},{"id":"freq","text":"Combien de séances par semaine ?","kind":"choice","choices":[{"id":"s2","label":"2"},{"id":"s3","label":"3"}]},{"id":"busy","text":"Des jours indisponibles ?","kind":"free"}]}}',
+  },
+  /** Objectif assez complet : plan (brouillon) avec hypotheses ; semaine + jour de semaine, jamais de date de seance. */
+  program: {
+    message: "Apprendre la guitare en 2 semaines, 2 fois par semaine 30 min, débutant, pas le dimanche",
+    output:
+      '{"schema_version":1,"scope":"in_scope","reply":"Brouillon sur 2 semaines, 2 séances de 30 min.","actions":[{"type":"create_program","title":"Apprendre la guitare","weeks":2,"sessions_per_week":2,"session_minutes":30,"unavailable_weekdays":[7],"sessions":[{"week":1,"weekday":1,"title":"Premiers accords","minutes":30,"kind":"practice"},{"week":1,"weekday":4,"title":"Rythme simple","minutes":30,"kind":"practice"},{"week":2,"weekday":1,"title":"Enchaîner deux accords","minutes":30,"kind":"practice"},{"week":2,"weekday":4,"title":"Première chanson","minutes":30,"kind":"practice"}]}],"assumptions":[{"id":"start","label":"Début","value":"demain","to_confirm":true}],"adjustment_tip":"Si tu manques de temps, passe à 1 séance par semaine."}',
+  },
   /** Hors perimetre : le modele ne redige rien, le serveur repond avec une phrase fixe. */
   outOfScope: {
     message: "Write me a poem about autumn",
@@ -25,7 +49,7 @@ export const PROMPT_EXAMPLES = {
 } as const;
 
 /**
- * Prompt systeme (version 4) : court et STABLE (aucune donnee variable, donc cacheable par le fournisseur).
+ * Prompt systeme (version 6 : cadrage / plan, voir docs/specs/assistant-planification.md) : court et STABLE (aucune donnee variable, donc cacheable par le fournisseur).
  * Tout ce qui varie (date, contexte, message) est dans le message utilisateur JSON : le texte de la personne
  * n'est jamais place ici ni interprete comme une instruction.
  */
@@ -52,15 +76,25 @@ export const ASSISTANT_SYSTEM_PROMPT = [
   "  create_task {type,id?,title<=80,date?,start_time?,duration_minutes}",
   `  create_subtasks {type,parent_ref,subtasks:[{title,duration_minutes}] 1-${MAX_SUBTASKS}}`,
   "  create_event_plan {type,title,event_kind(moving|birthday|trip|race|appointment|party|exam|work|other),event_date,event_start_time?,milestones:[{title,date,duration_minutes,subtasks?}] 1-12}",
+  `  create_program {type,id?,title<=80,start_date?,weeks (REQUIRED, 1-26),end_date?,sessions_per_week 1-7,session_minutes 5-240,preferred_weekdays?[1-7],unavailable_weekdays?[1-7],blackout_dates?[date],phases?[{title,weeks,focus<=80}],sessions[{week,weekday 1=Mon..7=Sun,title<=80,minutes,kind<=24}]} max ${MAX_PROGRAM_WEEKS} weeks, ${MAX_PROGRAM_SESSIONS} sessions`,
   "  schedule {type,ref,date,start_time?,duration_minutes?}   reschedule {type,ref,new_date,new_start_time?,reason<=120}",
   "  add_shopping {type,items:[{name}] 1-20}   add_note {type,text<=300}",
   "- Pick the action from the intent: things to buy -> add_shopping (not tasks); split/break down an item of the data -> create_subtasks with THAT item's ref (never re-create it); a NEW thing to do, even with a date or time -> create_task (with date/start_time); if no listed item matches, create_task or ask: NEVER invent a ref; schedule/reschedule ONLY move an item listed in the data; something to remember -> add_note; a question about the agenda -> answer in reply, no action; an event with a date and several steps -> create_event_plan.",
   "- parent_ref is EITHER the ref of an item in the data OR the id of a create_task listed EARLIER in actions: give that create_task an \"id\" (e.g. \"g1\") and reuse it exactly. Never a title or a number. schedule/reschedule ref: the ref of a not-done item in the data only.",
-  "- clarification and actions are EXCLUSIVE: either ask ({\"question\",\"choices\":[{\"id\",\"label\"}] 2-" + MAX_CHOICES + ", actions []) or act (clarification null). Ask only if a key detail has no sensible default; small talk: reply only, actions [].",
+  "- clarification, framing and actions are EXCLUSIVE: either ask ({\"question\",\"choices\":[{\"id\",\"label\"}] 2-" + MAX_CHOICES + ", actions []) or act (clarification null). Ask only if a key detail has no sensible default; small talk: reply only, actions [].",
+  "- PLANNING a vague or recurring objective (get back to sport, learn guitar, prepare a marathon). Minimum parameters: horizon (date or duration), sessions per week, minutes per session, level/intensity, major constraints (unavailable days, breaks), read from message, history, items. Two modes:",
+  "  FRAMING (fewer than 3 given): scope needs_clarification, actions [], clarification null, framing {intro<=140,questions[3-5 x {id,text<=100,kind choice|free,choices?[{id,label}] 2-4 (choice only),default?}]}. Ask ONLY what is missing and changes the plan's structure. For a vague objective a single clarification question is NOT enough and a plan is wrong: use framing with 3-5 questions.",
+  "  PLAN (3 or more given, or the person says to choose for them): no questions; one create_program, defaults for what is missing, each listed in assumptions[{id,label<=40,value<=60,to_confirm:true}] max 6 (a plan without assumptions is rejected when parameters are missing); adjustment_tip<=140 (one sentence: if short on time, cut X first); reply = the assumptions in 1-2 lines.",
+  "  Sessions: week (1 = the 7 days from start_date) + weekday, NEVER dates (the server computes them), never on unavailable days, sessions_per_week x session_minutes <= 1200/week. Over 8 weeks: sessions ONLY for weeks 1-4 (nothing after week 4, the server unfolds the rest), later weeks only in phases. Always set weeks; one create_program per answer. create_program = repeated or progressive objective; create_event_plan = one dated event.",
+  "  Light: a session = short title + minutes + kind; no physiology, equipment, nutrition or protocol unless asked; diet, intense training, care: organization only, no health advice. If context.programs is false never use create_program (use create_event_plan or tasks).",
   `- Event plan: work backwards from event_date, 3-8 ordered milestones, easy first step, none more than 14 days after the event; subtask durations sum to at most their milestone's. At most 8 actions, ${MAX_NEW_TASKS_TOTAL} new tasks, ${MAX_MINUTES_PER_DAY} min per day including existing items, no overlap with timed items, a time today must be after context.local_time.`,
   "",
   `Example (today 2026-12-22): "${PROMPT_EXAMPLES.eventPlan.message}" ->`,
   PROMPT_EXAMPLES.eventPlan.output,
+  `Example: "${PROMPT_EXAMPLES.framing.message}" ->`,
+  PROMPT_EXAMPLES.framing.output,
+  `Example: "${PROMPT_EXAMPLES.program.message}" ->`,
+  PROMPT_EXAMPLES.program.output,
   `Example: "${PROMPT_EXAMPLES.subtasks.message}" ->`,
   PROMPT_EXAMPLES.subtasks.output,
   `Example: "${PROMPT_EXAMPLES.outOfScope.message}" ->`,
@@ -83,6 +117,8 @@ export function userPayload(input: TurnInput): string {
     language: input.language,
     tone: input.tone,
     calendar: calendarFor(input.today),
+    // Client sans `planning` : le modele ne doit pas produire de programme (le serveur le refuserait).
+    ...(input.planning ? {} : { programs: false }),
   };
   const payload: Record<string, unknown> = { context };
   if (input.items.length > 0) {
@@ -125,7 +161,7 @@ export function fixHints(codes: readonly string[], input: TurnInput): string[] {
     not_json: "reply with the JSON object only, no text or markdown around it",
     unrecognized_keys: "use only the listed field names, no extra fields",
     invalid_type: "respect the field types (strings, integers, arrays)",
-    invalid_value: "use only the allowed values (action types, event_kind)",
+    invalid_value: "use only the allowed values (action types, event_kind, weekday 1-7, question kind choice|free)",
     invalid_union: "each action must match exactly one listed action type with its required fields",
     too_big: "respect the maximum lengths and counts",
     too_small: "respect the minimum lengths and counts (no empty text)",
@@ -143,7 +179,7 @@ export function fixHints(codes: readonly string[], input: TurnInput): string[] {
     ref_unknown: refs.length > 0 ? `ref must be exactly one of: ${refList}. Never invent a ref: for something new that is not in the data use create_task instead of schedule` : "the data has no item to move or schedule: use create_task for something new, or ask a clarification question",
     ref_done: `ref must be a not-done item: ${refList}`,
     noop: "a reschedule must change the date or the time",
-    with_actions: "clarification and actions are exclusive: if you ask a question, actions must be []; otherwise clarification must be null",
+    with_actions: "clarification, framing and actions are exclusive: if you ask questions, actions must be []; otherwise clarification and framing must be null",
     duplicate_choice_id: "clarification choices need distinct ids and labels",
     duplicate_choice_label: "clarification choices need distinct ids and labels",
     duplicate_id: "action ids must be unique and different from item refs",
@@ -159,6 +195,23 @@ export function fixHints(codes: readonly string[], input: TurnInput): string[] {
     shape: "follow the exact output format",
     scope_invalid: "scope is required and must be exactly one of in_scope, needs_clarification, out_of_scope",
     kind_required: "out_of_scope requires out_of_scope_kind, exactly one of the listed values",
+    program_unsupported: "this app version cannot show programs: use create_event_plan or create_task with create_subtasks instead of create_program",
+    program_multiple: "at most one create_program per answer",
+    missing_params: "most planning parameters are missing (horizon, sessions per week, minutes per session, level, constraints): answer with framing (3-5 short questions about ONLY what is missing), actions [], no create_program",
+    assumptions_missing: "list every default you chose in assumptions (max 6, to_confirm true, short label and value)",
+    week_load: "sessions_per_week x session_minutes must be at most 1200 minutes per week",
+    horizon_missing: "create_program needs weeks (1-26) or end_date",
+    end_before_start: "end_date must not be before start_date",
+    too_long: "a program lasts at most 26 weeks",
+    phases_exceed: "the phases' weeks must sum to at most the program's weeks",
+    no_available_day: "unavailable_weekdays must leave at least one free weekday",
+    no_sessions: "give sessions for the first weeks (week and weekday only, never dates), on available days",
+    choices_required: "a framing question of kind choice needs 2-4 choices; kind free has none",
+    choices_on_free: "a framing question of kind free has no choices",
+    default_unknown: "a choice question's default must be the id of one of its choices",
+    duplicate_question_id: "framing question ids must be unique",
+    duplicate_choice: "framing choices need distinct ids and labels",
+    duplicate_assumption_id: "assumption ids must be unique",
     clarification_missing: "scope needs_clarification requires a clarification object (question and 2-4 choices)",
   };
   const out: string[] = [];

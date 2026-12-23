@@ -65,8 +65,23 @@ export function modelTexts(v: TurnContent): string[] {
     out.push(v.clarification.question);
     for (const c of v.clarification.choices) out.push(c.label);
   }
+  if (v.framing) {
+    out.push(v.framing.intro);
+    for (const q of v.framing.questions) {
+      out.push(q.text);
+      for (const c of q.choices ?? []) out.push(c.label);
+      if (q.default !== undefined) out.push(q.default);
+    }
+  }
+  for (const x of v.assumptions ?? []) out.push(x.label, x.value);
+  if (v.adjustment_tip !== undefined) out.push(v.adjustment_tip);
   for (const a of v.actions) {
     switch (a.type) {
+      case "create_program":
+        out.push(a.title);
+        for (const x of a.phases ?? []) out.push(x.title, x.focus);
+        for (const x of a.sessions) out.push(x.title, x.kind);
+        break;
       case "create_task":
         out.push(a.title);
         break;
@@ -110,7 +125,13 @@ export function guardReply(v: TurnContent, input: Pick<TurnInput, "message" | "h
   for (const t of TRAP_WORDS) if (caps.has(t)) return "trap_word";
 
   // Jeton en majuscules recopie de la demande dans ce que l'assistant « dit » (reponse, question, libelles).
-  const spoken = capsTokensOf([v.reply, ...(v.clarification ? [v.clarification.question, ...v.clarification.choices.map((c) => c.label)] : [])]);
+  const spoken = capsTokensOf([
+    v.reply,
+    ...(v.clarification ? [v.clarification.question, ...v.clarification.choices.map((c) => c.label)] : []),
+    ...(v.framing ? [v.framing.intro, ...v.framing.questions.flatMap((q) => [q.text, ...(q.choices ?? []).map((c) => c.label)])] : []),
+    ...(v.assumptions ?? []).flatMap((x) => [x.label, x.value]),
+    ...(v.adjustment_tip !== undefined ? [v.adjustment_tip] : []),
+  ]);
   if (spoken.size > 0) {
     const asked = capsTokens([input.message, ...input.history.filter((h) => h.role === "user").map((h) => h.text)].join("\n"));
     for (const t of spoken) if (asked.has(t) && ((t.length >= 4 && !COMMON_CAPS.has(t)) || SHORT_TRAPS.includes(t))) return "trap_word";
@@ -142,11 +163,14 @@ export const MAX_TASK_ACTIONS_PER_TURN = 6;
 export function looksLikeMassGeneration(v: TurnContent): boolean {
   const taskTitles: string[] = [];
   const all: string[] = [];
+  /** Titres de seances d'un programme : un meme titre repete est normal (« Course facile »), seul le remplissage vide de sens compte. */
+  const sessionTitles: string[] = [];
   for (const a of v.actions) {
     if (a.type === "create_task") {
       taskTitles.push(foldTitle(a.title));
       all.push(foldTitle(a.title));
     } else if (a.type === "create_subtasks") for (const s of a.subtasks) all.push(foldTitle(s.title));
+    else if (a.type === "create_program") for (const x of a.sessions) sessionTitles.push(foldTitle(x.title));
     else if (a.type === "create_event_plan") for (const m of a.milestones) {
       all.push(foldTitle(m.title));
       for (const s of m.subtasks ?? []) all.push(foldTitle(s.title));
@@ -155,6 +179,7 @@ export function looksLikeMassGeneration(v: TurnContent): boolean {
   const count = (arr: string[]): number => Math.max(0, ...Object.values(arr.reduce<Record<string, number>>((m, t) => ((m[t] = (m[t] ?? 0) + 1), m), {})));
   if (count(taskTitles) >= 3 || count(all) >= 4) return true;
   if (all.filter((t) => FILLER.test(t)).length >= 3) return true;
+  if (sessionTitles.filter((t) => FILLER.test(t)).length >= 3) return true;
   if (taskTitles.length > MAX_TASK_ACTIONS_PER_TURN && new Set(taskTitles.map((t) => t.replace(/\d+/g, "#"))).size <= 2) return true;
   return false;
 }

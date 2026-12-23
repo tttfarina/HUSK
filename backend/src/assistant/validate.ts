@@ -15,6 +15,8 @@ import {
 } from "../contract/assistant.ts";
 import { forbiddenContent, singleLine, tidyText } from "../contract/content-filter.ts";
 import { toEpochDay } from "../events/dates.ts";
+import { expandProgram, type ModelProgram } from "./program.ts";
+import { MIN_PARAMS_TO_PLAN, MISSING_FOR_REJECTION, PLANNING_PARAMS, planningParams } from "./planning-params.ts";
 import { neutralContent, refusalContent } from "./refusals.ts";
 import { repairModelOutput } from "./repair.ts";
 import { guardReply, looksLikeMassGeneration, type GuardReason } from "./reply-guard.ts";
@@ -39,7 +41,7 @@ export type ValidationResult =
   | { ok: false; stage: "schema" | "semantic"; codes: string[] };
 
 /** Un contenu deja valide (cache) revu comme une sortie de modele : la portee se deduit de la presence d'une question. */
-export const asModelOutput = (c: TurnContent): Record<string, unknown> => ({ ...c, scope: c.clarification ? "needs_clarification" : "in_scope" });
+export const asModelOutput = (c: TurnContent): Record<string, unknown> => ({ ...c, scope: c.clarification || c.framing ? "needs_clarification" : "in_scope" });
 
 const MAX_CODES = 12;
 
@@ -100,6 +102,18 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   if (data.clarification === undefined) data.clarification = null;
   const out = data as unknown as TurnContent;
 
+  // Plusieurs programmes dans une reponse : on garde le premier (reparation deterministe, au lieu de rejeter).
+  let extraPrograms = 0;
+  {
+    let seenProgram = false;
+    out.actions = out.actions.filter((a) => {
+      if (a.type !== "create_program") return true;
+      if (!seenProgram) return (seenProgram = true);
+      extraPrograms += 1;
+      return false;
+    });
+  }
+
   const codes = new Set<string>();
   const bad = (code: string): void => {
     if (codes.size < MAX_CODES) codes.add(code);
@@ -130,7 +144,62 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   out.reply = tidyText(out.reply);
   checkText(out.reply, "reply");
   if (out.reply === "") bad("reply:empty");
-  if (scope === "needs_clarification" && !out.clarification) bad("clarification:clarification_missing");
+  if (scope === "needs_clarification" && !out.clarification && !out.framing) bad("clarification:clarification_missing");
+
+  // Cadrage (contrat 1.3) : 3 a 5 questions, exclusif des actions. La `clarification` est DERIVEE par le serveur (premiere
+  // question a choix) pour les apps 1.2 ; celle du modele, s'il en a donne une en plus, est ecrasee.
+  const hadFraming = out.framing !== undefined;
+  if (out.framing) {
+    const f = out.framing;
+    if (out.actions.length > 0) bad("framing:with_actions");
+    f.intro = singleLine(f.intro);
+    checkText(f.intro, "framing.intro");
+    const qids = new Set<string>();
+    f.questions.forEach((q, i) => {
+      const at = `framing.questions.${i}`;
+      q.text = singleLine(q.text);
+      checkText(q.text, `${at}.text`);
+      if (qids.has(q.id)) bad("framing:duplicate_question_id");
+      qids.add(q.id);
+      if (q.kind === "choice") {
+        if (!q.choices) bad("framing:choices_required");
+        const ids = new Set<string>();
+        const labels = new Set<string>();
+        (q.choices ?? []).forEach((c, j) => {
+          c.label = singleLine(c.label);
+          checkText(c.label, `${at}.choices.${j}.label`);
+          if (ids.has(c.id) || labels.has(c.label.toLowerCase())) bad("framing:duplicate_choice");
+          ids.add(c.id);
+          labels.add(c.label.toLowerCase());
+        });
+        if (q.default !== undefined && !ids.has(q.default)) bad("framing:default_unknown");
+      } else {
+        if (q.choices) bad("framing:choices_on_free");
+        if (q.default !== undefined) {
+          q.default = singleLine(q.default);
+          checkText(q.default, `${at}.default`);
+        }
+      }
+    });
+    const firstChoice = f.questions.find((q) => q.kind === "choice" && q.choices !== undefined);
+    out.clarification = firstChoice ? { question: firstChoice.text, choices: firstChoice.choices!.map((c) => ({ id: c.id, label: c.label })) } : null;
+  }
+
+  if (out.assumptions) {
+    const aids = new Set<string>();
+    out.assumptions.forEach((x, i) => {
+      x.label = singleLine(x.label);
+      x.value = singleLine(x.value);
+      checkText(x.label, `assumptions.${i}.label`);
+      checkText(x.value, `assumptions.${i}.value`);
+      if (aids.has(x.id)) bad("assumptions:duplicate_assumption_id");
+      aids.add(x.id);
+    });
+  }
+  if (out.adjustment_tip !== undefined) {
+    out.adjustment_tip = singleLine(out.adjustment_tip);
+    checkText(out.adjustment_tip, "adjustment_tip");
+  }
 
   if (out.clarification) {
     if (out.actions.length > 0) bad("clarification:with_actions");
@@ -195,6 +264,8 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   };
 
   let newTasks = 0;
+  let programs = 0;
+  let programRepairs = 0;
   const createdIds = new Set<string>();
 
   out.actions.forEach((a: TurnAction, i) => {
@@ -235,6 +306,37 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
           if (sum > m.duration_minutes) bad(`${mt}:subtasks_exceed_parent`);
           addLoad(m.date, m.duration_minutes);
         });
+        createdIds.add(a.id!);
+        break;
+      }
+      case "create_program": {
+        programs += 1;
+        if (programs > 1) bad(`${at}:program_multiple`);
+        if (!input.planning) bad(`${at}:program_unsupported`);
+        checkText(a.title, `${at}.title`);
+        a.phases?.forEach((x, j) => {
+          x.title = singleLine(x.title);
+          x.focus = singleLine(x.focus);
+          checkText(x.title, `${at}.phases.${j}.title`);
+          checkText(x.focus, `${at}.phases.${j}.focus`);
+        });
+        a.sessions.forEach((s, j) => {
+          s.title = singleLine(s.title);
+          s.kind = singleLine(s.kind);
+          checkText(s.title, `${at}.sessions.${j}.title`);
+          checkText(s.kind, `${at}.sessions.${j}.kind`);
+        });
+        // Dates reelles calculees par le code (semaine + jour de semaine du modele, date du jour du contexte).
+        const r = expandProgram(a as unknown as ModelProgram, { today: input.today, dayLoad: (d) => load.get(d) ?? 0 });
+        if (!r.ok) for (const c of r.codes) bad(c.includes(".") ? c : `${at}:${c.slice(c.indexOf(":") + 1)}`);
+        else {
+          delete a.preferred_weekdays;
+          delete a.unavailable_weekdays;
+          delete a.blackout_dates;
+          Object.assign(a, r.value);
+          programRepairs += r.repairs;
+          for (const s of r.value.sessions) addLoad(s.date, s.minutes);
+        }
         createdIds.add(a.id!);
         break;
       }
@@ -286,6 +388,26 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
     if (a.type === "reschedule") a.reason = singleLine(a.reason);
   });
 
+  // Regle de cadrage (docs/specs/assistant-planification.md) : un plan sans la moindre hypothese alors qu'il manque
+  // manifestement des parametres est refuse (nouvelle tentative avec indice). Prudent : une personne qui delegue
+  // (« choisis pour moi ») ou qui a donne la plupart des parametres n'est jamais refusee a tort.
+  if (out.actions.some((a) => a.type === "create_program") && (out.assumptions?.length ?? 0) === 0) {
+    const pp = planningParams(input);
+    if (!pp.delegated) {
+      if (pp.provided < MIN_PARAMS_TO_PLAN) bad("program:missing_params");
+      else if (PLANNING_PARAMS.length - pp.provided >= MISSING_FOR_REJECTION) bad("program:assumptions_missing");
+    }
+  }
+  // Hypotheses et levier n'ont de sens qu'avec un plan : jamais avec un cadrage, ni sans action.
+  if (hadFraming || out.actions.length === 0) delete out.adjustment_tip;
+  if (hadFraming) delete out.assumptions;
+  // Un client qui ne declare pas `planning` ne recoit jamais les champs 1.3 (un decodeur strict refuserait la reponse).
+  if (!input.planning) {
+    delete out.framing;
+    delete out.assumptions;
+    delete out.adjustment_tip;
+  }
+
   if (newTasks > MAX_NEW_TASKS_TOTAL) bad("actions:too_many_tasks");
   for (const minutes of load.values()) if (minutes > MAX_MINUTES_PER_DAY) bad("day:overloaded");
 
@@ -300,5 +422,5 @@ export function validateTurnOutput(rawOutput: unknown, input: TurnInput): Valida
   // Controle de la reponse (mot-piege recopie, extrait du prompt, longueur) : echec = reponse neutre fixe, sans nouvel appel.
   const guard = guardReply(final.data, input);
   if (guard) return { ok: true, value: neutralContent(input), repairs: 0, scope: "in_scope", outOfScopeKind: null, source: "fixed_guard", guard };
-  return { ok: true, value: final.data, repairs, scope: final.data.clarification ? "needs_clarification" : scope, outOfScopeKind: null, source: "model" };
+  return { ok: true, value: final.data, repairs: repairs + programRepairs + extraPrograms, scope: final.data.clarification || final.data.framing || hadFraming ? "needs_clarification" : scope, outOfScopeKind: null, source: "model" };
 }

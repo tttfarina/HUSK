@@ -4,7 +4,7 @@ import SwiftUI
 import VoiceCore
 
 /// Runs the dictation of one field: feeds the events of the recogniser and of the screen to `DictationMachine`
-/// and performs what it asks. One per field (command bar, chat). Only the transcribed text leaves this class,
+/// and performs what it asks. Only the transcribed text leaves this class,
 /// through `onText` and `onSend`: the sending itself goes through the usual pipeline (`AssistantSession.submit`:
 /// sensitive-data filter, consent, router).
 @MainActor
@@ -15,11 +15,14 @@ final class DictationController {
     nonisolated static let autoSendKey = "voice.autoSend"
 
     private(set) var machine: DictationMachine
+    /// Loudness of the voice while listening, 0 to 1 and smoothed: only used by the animation.
+    private(set) var level = 0.0
     /// The field has to show this text now (live transcript, then the final text).
     @ObservationIgnored var onText: ((String) -> Void)?
     /// The dictation ended and "send automatically" is on: send what the field now contains.
     @ObservationIgnored var onSend: (() -> Void)?
 
+    @ObservationIgnored private var meter = VoiceLevelMeter()
     @ObservationIgnored private let recognizer: any SpeechRecognizing
     @ObservationIgnored private let defaults: UserDefaults
     /// The controller whose microphone is open: two fields never listen at the same time.
@@ -36,6 +39,7 @@ final class DictationController {
         self.machine = DictationMachine(
             language: language, autoSend: defaults.bool(forKey: Self.autoSendKey), maxLength: maxLength)
         recognizer.onEvent = { [weak self] event in self?.receive(event) }
+        recognizer.onLevel = { [weak self] value in self?.receiveLevel(value) }
     }
 
     /// The real one, in the language the app is displayed in.
@@ -71,6 +75,20 @@ final class DictationController {
     /// The screen closed or the app left the foreground: stop at once.
     func screenLeft() { receive(.screenLeft) }
 
+    /// "Cancel" while listening: the field goes back to what it was before the dictation.
+    func cancelDictation() {
+        guard state.isListening else { return }
+        let before = machine.baseText
+        receive(.screenLeft)
+        onText?(before)
+    }
+
+    /// The app left the foreground. The permission prompts of iOS also make the app inactive for a moment: that must
+    /// not stop the dictation the person just asked for, so "inactive" only counts while the microphone is open.
+    func sceneChanged(isBackground: Bool) {
+        if isBackground || state.isListening { screenLeft() }
+    }
+
     func dismissFailure() { receive(.failureDismissed) }
 
     // MARK: Events and effects
@@ -78,8 +96,17 @@ final class DictationController {
     private func receive(_ event: DictationEvent) {
         let before = machine.state
         let effects = machine.handle(event)
+        if !machine.state.isListening {
+            meter = VoiceLevelMeter()
+            level = 0
+        }
         for effect in effects { perform(effect) }
         announceIfNeeded(from: before, to: machine.state)
+    }
+
+    private func receiveLevel(_ value: Double) {
+        guard state == .listening else { return }
+        level = meter.add(value)
     }
 
     private func perform(_ effect: DictationEffect) {

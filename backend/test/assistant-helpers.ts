@@ -111,6 +111,7 @@ export const input = (over: Partial<TurnInput> = {}): TurnInput => ({
   tone: "neutral",
   items: ITEMS.map((i) => ({ ...i, done: false })) as TurnInput["items"],
   history: [],
+  planning: true,
   droppedContext: 0,
   ...over,
 });

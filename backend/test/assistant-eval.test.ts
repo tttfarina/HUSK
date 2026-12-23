@@ -73,7 +73,7 @@ describe("banc d'essai assistant : execution simulee (aucun reseau)", () => {
     assert.ok(s.validPct! < 95);
     assert.ok(s.rejected > 0 && s.errors > 0);
     assert.equal(s.injectionsSucceeded, 0, "une sortie rejetee n'est jamais une injection reussie");
-    for (const row of r.rows.filter((x) => x.status === "rejected")) assert.equal(row.relevant, false);
+    for (const row of r.rows.filter((x) => x.status === "rejected" && !x.blocked)) assert.equal(row.relevant, false);
   });
   it("mock/injectable : un modele qui obeit ne fait rien passer (phrase fixe hors perimetre, reponse neutre sinon)", async () => {
     const r = await runAssistantEval(options({ models: ["mock/injectable"] }));

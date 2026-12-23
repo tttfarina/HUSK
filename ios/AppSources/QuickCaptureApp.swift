@@ -116,7 +116,8 @@ struct RootView: View {
     @State private var tab: AppTab = .todo
     /// The first-action task to run in the timer right after the welcome ("Start").
     @State private var timerTask: TaskItem?
-    @State private var showsAssistant = false
+    /// The assistant screen and how it opens; nil when it is closed.
+    @State private var assistantStart: AssistantStart?
     @State private var activeRoute: RouteItem?
     /// A route asked from inside the assistant sheet: shown once the sheet is closed.
     @State private var pendingRoute: AssistantRoute?
@@ -188,7 +189,7 @@ struct RootView: View {
     /// The avatar button at the top right of each screen. Nil when the assistant is not available.
     private var assistantEntry: AssistantEntry? {
         assistant.map { value in
-            AssistantEntry(look: value.look, name: value.displayName, open: { showsAssistant = true })
+            AssistantEntry(look: value.look, name: value.displayName, open: { assistantStart = .home })
         }
     }
 
@@ -202,7 +203,7 @@ struct RootView: View {
             withBar(DayView(
                 plannerModel: plannerModel, todayModel: todayModel,
                 greetingName: profileSession.profile.displayName, baseRange: plannerRange,
-                assistant: assistant, onOpenAssistant: { showsAssistant = true }))
+                assistant: assistant, onOpenAssistant: { assistantStart = .home }))
                 .tabItem { tabLabel("tab.calendar", "calendar", .calendar) }
                 .tag(AppTab.calendar)
             withBar(FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes))
@@ -215,13 +216,9 @@ struct RootView: View {
                 .tag(AppTab.progress)
         }
         .tint(DSColor.accent)
-        .sheet(isPresented: $showsAssistant, onDismiss: presentPendingRoute) {
+        .sheet(item: $assistantStart, onDismiss: presentPendingRoute) { start in
             if let assistant {
-                AssistantView(
-                    assistant: assistant,
-                    profileSession: profileSession,
-                    unclassifiedTasks: organizer.domainModel.toClassify.count,
-                    inboxNotes: organizer.noteModel.notes.count)
+                AssistantView(assistant: assistant, profileSession: profileSession, start: start)
             }
         }
         .sheet(isPresented: $showsDayEnd, onDismiss: reloadAll) {
@@ -249,12 +246,7 @@ struct RootView: View {
         if let assistant {
             content
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    CommandBar(
-                        assistant: assistant,
-                        onSubmitted: {
-                            // A request that opens a screen already did; otherwise the answer is in the assistant screen.
-                            if activeRoute == nil && !showsAssistant { showsAssistant = true }
-                        })
+                    CommandBar(assistantName: assistant.displayName) { assistantStart = $0 }
                 }
                 .toolbarBackground(DSColor.surface, for: .tabBar)
                 .toolbarBackground(.visible, for: .tabBar)
@@ -278,7 +270,7 @@ struct RootView: View {
     private func checkDayEnd() {
         guard let adaptation, !profileSession.needsOnboarding else { return }
         adaptation.dayEnd.refresh(bedtimeMinute: bedtimeMinute)
-        guard adaptation.dayEnd.layout != .none, !showsAssistant, activeRoute == nil, timerTask == nil,
+        guard adaptation.dayEnd.layout != .none, assistantStart == nil, activeRoute == nil, timerTask == nil,
               adaptation.shouldPromptDayEnd(now: Date(), bedtimeMinute: bedtimeMinute) else { return }
         adaptation.markDayEndPrompted(now: Date(), bedtimeMinute: bedtimeMinute)
         showsDayEnd = true
@@ -297,12 +289,12 @@ struct RootView: View {
         if case .timer(let minutes) = route {
             focusMinutes = minutes
             tab = .timer
-            showsAssistant = false
+            assistantStart = nil
             return
         }
-        if showsAssistant {
+        if assistantStart != nil {
             pendingRoute = route
-            showsAssistant = false
+            assistantStart = nil
         } else {
             activeRoute = RouteItem(route: route)
         }

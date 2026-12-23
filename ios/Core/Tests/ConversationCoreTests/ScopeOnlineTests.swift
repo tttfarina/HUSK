@@ -198,8 +198,10 @@ final class ScopeConversationTests: XCTestCase {
     private func remote(
         _ conversation: Conversation, api: FakeAPI, gate: OnlineGate, withBank: Bool = true
     ) -> RemoteResponder {
-        let refusal: (@MainActor (OutOfScopeKind, ConversationContext) -> ConversationReply)? = withBank
-            ? { kind, ctx in conversation.local.scopeReply(kind, context: ctx) } : nil
+        var refusal: (@MainActor (OutOfScopeKind, ConversationContext) -> ConversationReply)?
+        if withBank {
+            refusal = { kind, ctx in conversation.local.scopeReply(kind, context: ctx) }
+        }
         return RemoteResponder(
             api: api, consent: makeConsent(api: api), gate: gate, engine: conversation.engine, items: { [] },
             history: { [] }, now: { OnlineClock.now }, calendar: { OnlineClock.calendar }, fixedRefusal: refusal)

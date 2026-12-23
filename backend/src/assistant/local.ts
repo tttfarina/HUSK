@@ -60,6 +60,7 @@ export function turnCacheKey(userId: string, input: TurnInput): string {
       input.language,
       input.tone,
       input.today,
+      input.planning,
       input.items.map((i) => [i.ref, i.kind, i.title, i.date ?? "", i.start_time ?? "", i.duration_minutes ?? 0, i.done]),
       input.history.map((t) => [t.role, fold(t.text)]),
       fold(input.message),

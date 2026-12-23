@@ -157,7 +157,7 @@ describe("banc d'essai : detresse locale, erreurs techniques, frontieres du prom
   it("le prompt precise les frontieres : projet decoupe, honnetete, methodes d'organisation, detresse prioritaire", async () => {
     const { ASSISTANT_SYSTEM_PROMPT } = await import("../src/assistant/prompt.ts");
     for (const re of [/splitting or planning a big project/, /only writing its content is out/, /Explaining what you are/, /Pomodoro/, /DISTRESS FIRST/, /never give organization advice/]) assert.match(ASSISTANT_SYSTEM_PROMPT, re);
-    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 6000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
+    assert.ok(ASSISTANT_SYSTEM_PROMPT.length < 10000, `${ASSISTANT_SYSTEM_PROMPT.length}`);
   });
   it("aucun cas dans le perimetre du banc ne declenche la detection de detresse", async () => {
     const { detectDistress } = await import("../src/assistant/refusals.ts");

@@ -20,6 +20,8 @@ struct MeView: View {
     @SwiftUI.AppStorage(DictationController.autoSendKey) private var voiceAutoSend = false
     @SwiftUI.AppStorage(DictationController.serverConsentKey) private var voiceServerConsent = false
     @SwiftUI.AppStorage(SpokenReplyService.speakRepliesKey) private var speakReplies = false
+    @SwiftUI.AppStorage("assistant.returnSends") private var returnSends = false
+    @SwiftUI.AppStorage("assistant.instantReplies") private var instantReplies = false
     @Environment(\.adaptation) private var adaptation
     @Environment(\.progress) private var progress
     @Environment(\.dismiss) private var dismiss
@@ -130,6 +132,12 @@ struct MeView: View {
             }
             Toggle(isOn: $speakReplies) {
                 Label("voice.speakReplies", systemImage: "speaker.wave.2").frame(minHeight: DSMetrics.minTap)
+            }
+            Toggle(isOn: $instantReplies) {
+                Label("chat.instantReplies", systemImage: "bolt").frame(minHeight: DSMetrics.minTap)
+            }
+            Toggle(isOn: $returnSends) {
+                Label("chat.returnSends", systemImage: "return").frame(minHeight: DSMetrics.minTap)
             }
             Toggle(isOn: $voiceServerConsent) {
                 Label("voice.serverConsent", systemImage: "icloud").frame(minHeight: DSMetrics.minTap)

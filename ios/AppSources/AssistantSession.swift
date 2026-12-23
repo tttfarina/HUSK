@@ -12,7 +12,7 @@ import AdaptationCore
 import PlannerCore
 
 /// The assistant as the app sees it: the conversation (messages, memory of the last proposal), the local responder
-/// behind a router, the light history. The local side needs no network. The online assistant (`OnlineServices`) is
+/// behind a router. The local side needs no network. The online assistant (`OnlineServices`) is
 /// only asked after the person's consent, when the network and the allowance allow it, and never writes anything:
 /// its proposals are cards to approve like the local ones. Built once in `AppStorage`.
 ///
@@ -37,8 +37,6 @@ final class AssistantSession {
     private(set) var onlineIDs: Set<UUID> = []
     /// The online assistant: consent, switch, status. Nil only in previews and tests.
     let online: OnlineServices?
-    /// What was kept from earlier visits (light, erasable).
-    private(set) var previous: [ConversationLog.Entry]
     private(set) var changeCount = 0
     /// Counts the sentences sent (triggers the light haptic).
     private(set) var sentCount = 0
@@ -67,9 +65,6 @@ final class AssistantSession {
     /// Names that must never be sent (the person's own name). Set by the root view.
     @ObservationIgnored var personalNames: [String] = []
     @ObservationIgnored private let goalMatcher: (any GoalMatching)?
-    @ObservationIgnored private var suggester: CommandSuggester
-    @ObservationIgnored private var log: ConversationLog
-    @ObservationIgnored private let defaults: UserDefaults
     /// The answers are shown one after the other: each waits for the previous one.
     @ObservationIgnored private var presentation: Task<Void, Never>?
 
@@ -86,10 +81,8 @@ final class AssistantSession {
         self.name = AssistantName.clean(name)
         self.look = look
         self.goalMatcher = matcher
-        self.defaults = defaults
-        let saved = ConversationLog.decode(defaults.data(forKey: Self.historyKey))
-        self.log = saved
-        self.previous = saved.entries
+        // Earlier versions saved a light history of the requests. Nothing shows it any more: it is erased.
+        defaults.removeObject(forKey: Self.historyKey)
         let engine = AssistantEngine(
             resolver: IntentResolver(bank: bank, goalMatcher: matcher, assistantName: AssistantName.clean(name)),
             taskStore: taskStore, shoppingStore: shoppingStore, noteStore: noteStore)
@@ -98,7 +91,6 @@ final class AssistantSession {
         self.local = local
         self.router = ResponderRouter(local: local)
         self.context = ConversationContext(language: AppLanguage.current, tone: look.tone)
-        self.suggester = Self.makeSuggester(bank: bank)
         self.taskStore = taskStore
         self.adaptation = adaptation
         self.online = online
@@ -151,10 +143,6 @@ final class AssistantSession {
         return CompletionGoalMatcher(engine: CompletionEngine(bank: banks.completions))
     }
 
-    private static func makeSuggester(bank: IntentBank) -> CommandSuggester {
-        CommandSuggester(bank: bank, language: AppLanguage.current)
-    }
-
     // MARK: Name and look
 
     /// The name shown in texts ("Assistant" when none was chosen).
@@ -174,29 +162,10 @@ final class AssistantSession {
         context.tone = newValue.tone
     }
 
-    // MARK: Command bar and suggestions
-
-    func suggestions(for typed: String) -> [String] { suggester.suggestions(for: typed) }
-
-    func chips(unclassifiedTasks: Int, inboxNotes: Int) -> [IntentChip] {
-        let hour = Calendar.current.component(.hour, from: Date())
-        return StarterChips.chips(
-            for: ChipContext(hour: hour, unclassifiedTaskCount: unclassifiedTasks, inboxNoteCount: inboxNotes),
-            bank: bank)
-    }
+    // MARK: Suggestions
 
     /// The three pills "Tired", "Short on time", "Something came up".
     var quickChips: [IntentChip] { StarterChips.quickChips(bank: bank) }
-
-    /// A few sentences to try, shown in the empty conversation: several things at once, then simple requests.
-    func exampleSentences() -> [String] {
-        let language = AppLanguage.current
-        var result = [L10n.string("chat.example.multi")]
-        for kind in [IntentKind.addShopping, .addTask, .planDay] {
-            if let example = bank.examples.first(where: { $0.kind == kind }) { result.append(example.text[language]) }
-        }
-        return result
-    }
 
     var honestyText: String { AssistantHonesty.text(language: AppLanguage.current) }
 
@@ -208,7 +177,6 @@ final class AssistantSession {
         guard !trimmed.isEmpty else { return }
         let shown = String(trimmed.prefix(MultiIntentSplitter.maxInputLength))
         thread.append(.user(shown), date: Date())
-        record(.request, text: shown)
         sentCount += 1
         changeCount += 1
         answer { [self] in
@@ -454,7 +422,6 @@ final class AssistantSession {
 
     func approve(_ proposal: Proposal) {
         let result = engine.approve(proposal)
-        record(.action, text: "assistant.log.approved", argument: "\(result.applied)")
         onDataChanged?()
         if result.applied > 0 { onApproved?() }
         changeCount += 1
@@ -470,7 +437,6 @@ final class AssistantSession {
         guard !waiting.isEmpty else { return }
         var applied = 0
         for proposal in waiting { applied += engine.approve(proposal).applied }
-        record(.action, text: "assistant.log.approved", argument: "\(applied)")
         onDataChanged?()
         if applied > 0 { onApproved?() }
         changeCount += 1
@@ -478,7 +444,6 @@ final class AssistantSession {
 
     func cancel(_ proposal: Proposal) {
         engine.cancel(proposal)
-        record(.action, text: "assistant.log.cancelled")
         changeCount += 1
     }
 
@@ -486,15 +451,14 @@ final class AssistantSession {
 
     func undoLast() {
         if engine.undoLast() {
-            record(.action, text: "assistant.log.undone")
             onDataChanged?()
         }
         changeCount += 1
     }
 
-    // MARK: History
+    // MARK: New conversation
 
-    /// Forgets the conversation, what the assistant remembered of it and the saved history.
+    /// Forgets the conversation and what the assistant remembered of it. Nothing already approved changes.
     func clearHistory() {
         presentation?.cancel()
         presentation = nil
@@ -505,14 +469,6 @@ final class AssistantSession {
         context.reset()
         quickFlow = nil
         reorganizations = [:]
-        log.clear()
-        previous = []
-        defaults.removeObject(forKey: Self.historyKey)
         changeCount += 1
-    }
-
-    private func record(_ kind: ConversationLog.Entry.Kind, text: String, argument: String? = nil) {
-        log.record(kind, text: text, argument: argument, date: Date())
-        if let data = log.encoded() { defaults.set(data, forKey: Self.historyKey) }
     }
 }

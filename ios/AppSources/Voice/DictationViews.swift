@@ -2,59 +2,27 @@ import SwiftUI
 import UIKit
 import VoiceCore
 
-// The pieces of the interface around the dictation: the microphone button, the status line under it, and the
-// explanation / agreement shown before the first use. Colour never carries the state alone: the icon and the label change too.
+// The pieces of the interface around the dictation: the microphone button, the message when it did not work, and the
+// explanation / agreement shown before the first use. What is shown while listening is `VoiceListeningView`.
 
 // MARK: - Microphone button
 
 struct MicrophoneButton: View {
     let controller: DictationController
-    /// What the field contains now: the dictated text is added after it.
-    let currentText: String
-
-    private var state: DictationState { controller.state }
-    private var isListening: Bool { state.isListening }
+    let action: () -> Void
 
     var body: some View {
-        Button { controller.tapMicrophone(currentText: currentText) } label: {
-            Image(systemName: isListening ? "stop.fill" : "mic.fill")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(isListening ? DSColor.onAccent : DSColor.accentText)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(isListening ? DSColor.accent : DSColor.accentSoft))
+        Button(action: action) {
+            Image(systemName: "mic")
+                .font(.body.weight(.medium))
+                .foregroundStyle(DSColor.textPrimary)
                 .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(state == .finishing || state == .requestingPermissions)
-        .accessibilityLabel(Text(LocalizedStringKey(isListening ? "voice.stop" : "voice.start")))
+        .disabled(controller.state.isBusy)
+        .accessibilityLabel(Text("voice.start"))
         .accessibilityHint(Text("voice.hint"))
-    }
-}
-
-// MARK: - Wave
-
-/// A few bars that move while listening. Still (and gentle) with "Reduce motion".
-struct ListeningWave: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var up = false
-
-    private let heights: [CGFloat] = [10, 18, 24, 16, 8]
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(heights.indices, id: \.self) { index in
-                Capsule()
-                    .fill(DSColor.accent)
-                    .frame(width: 4, height: reduceMotion ? heights[index] : (up ? heights[index] : heights[index] * 0.45))
-                    .animation(
-                        reduceMotion ? nil : .easeInOut(duration: 0.5).repeatForever().delay(Double(index) * 0.08),
-                        value: up)
-            }
-        }
-        .frame(height: 28)
-        .onAppear { up = true }
-        .accessibilityHidden(true)
     }
 }
 
@@ -81,28 +49,13 @@ extension DictationFailure {
     }
 }
 
-/// "Listening..." while the microphone is open; a short message when something did not work.
+/// A short message when the dictation did not work, nothing otherwise.
 struct DictationStatusView: View {
     let controller: DictationController
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        switch controller.state {
-        case .listening, .finishing:
-            HStack(spacing: DSSpace.s) {
-                ListeningWave()
-                Text("voice.listening")
-                    .font(DSFont.callout)
-                    .foregroundStyle(DSColor.textSecondary)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, DSSpace.l)
-            .accessibilityElement(children: .combine)
-        case .failed(let failure):
-            failureCard(failure)
-        default:
-            EmptyView()
-        }
+        if case .failed(let failure) = controller.state { failureCard(failure) }
     }
 
     private func failureCard(_ failure: DictationFailure) -> some View {

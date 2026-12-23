@@ -481,7 +481,9 @@ export function createApp(d: AppDeps): Hono<Env> {
         if (ok.guard) extra.guard = ok.guard;
         return await respond(ok.value, false, "in_scope");
       }
-      if (cfg.ai.responseCacheTtlMs > 0) await d.cache.set(key, ok.value, cfg.ai.responseCacheTtlMs, d.now());
+      // Un programme porte des dates calculees par le serveur : il n'est pas rejouable comme sortie de modele, donc jamais mis en cache.
+      const hasProgram = ok.value.actions.some((x) => x.type === "create_program");
+      if (cfg.ai.responseCacheTtlMs > 0 && !hasProgram) await d.cache.set(key, ok.value, cfg.ai.responseCacheTtlMs, d.now());
       return await respond(ok.value, false, ok.scope);
     }
 

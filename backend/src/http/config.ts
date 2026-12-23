@@ -177,7 +177,7 @@ export function loadConfig(env: Env): { config: AppConfig; secrets: Secrets } {
       model: str("AI_MODEL", "OPENROUTER_MODEL"),
       fallbackModel: str("AI_FALLBACK_MODEL", "OPENROUTER_FALLBACK_MODEL"),
       timeoutMs: num("AI_TIMEOUT_MS", 25_000, 1000, 120_000),
-      maxOutputTokens: num("AI_MAX_OUTPUT_TOKENS", 1100, 200, 4000),
+      maxOutputTokens: num("AI_MAX_OUTPUT_TOKENS", 1600, 200, 4000),
       maxConcurrent: num("AI_MAX_CONCURRENT", 8, 1, 200),
       maxQueued: num("AI_MAX_QUEUED", 32, 0, 1000),
       price,

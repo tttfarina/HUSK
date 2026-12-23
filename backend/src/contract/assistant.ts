@@ -44,12 +44,40 @@ export const MAX_MINUTES_PER_DAY = 600;
 /** Ecart maximal (jours) entre `today` du client et la date du serveur (UTC). */
 export const MAX_CLOCK_SKEW_DAYS = 2;
 
+// ---------- Planification (contrat 1.3, docs/specs/assistant-planification.md) ----------
+export const MAX_PROGRAM_WEEKS = 26;
+export const MAX_PROGRAM_SESSIONS = 100;
+export const MAX_SESSIONS_PER_WEEK = 7;
+export const MIN_SESSION_MINUTES = 5;
+export const MAX_SESSION_MINUTES = 240;
+/** Charge hebdomadaire maximale d'un programme (minutes) : 20 h. */
+export const MAX_MINUTES_PER_WEEK = 1200;
+export const MAX_SESSION_KIND = 24;
+export const MAX_PHASES = 6;
+export const MAX_PHASE_FOCUS = 80;
+export const MAX_BLACKOUT_DATES = 20;
+/** Au-dela de ce nombre de semaines, seule la premiere phase (`MAX_DETAILED_WEEKS_LONG` semaines) est detaillee en seances. */
+export const LONG_PROGRAM_WEEKS = 8;
+export const MAX_DETAILED_WEEKS_LONG = 4;
+export const MIN_FRAMING_QUESTIONS = 3;
+export const MAX_FRAMING_QUESTIONS = 5;
+export const MAX_FRAMING_INTRO = 140;
+export const MAX_FRAMING_TEXT = 100;
+export const MAX_FRAMING_DEFAULT = 60;
+export const MAX_ASSUMPTIONS = 6;
+export const MAX_ASSUMPTION_LABEL = 40;
+export const MAX_ASSUMPTION_VALUE = 60;
+export const MAX_TIP = 140;
+/** Fonctionnalites que le client peut declarer dans `context.features` (liste ouverte : une valeur inconnue est ignoree). */
+export const KNOWN_FEATURES = ["planning"] as const;
+
 export const TONES = ["gentle", "neutral", "motivating"] as const;
 export const LANGUAGES = ["fr", "en"] as const;
 export const ACTION_TYPES = [
   "create_task",
   "create_subtasks",
   "create_event_plan",
+  "create_program",
   "schedule",
   "reschedule",
   "add_shopping",
@@ -111,6 +139,12 @@ const contextSchema = z.strictObject({
   language: z.enum(LANGUAGES),
   tone: z.enum(TONES).optional(),
   items: z.array(itemSchema).max(MAX_ITEMS_ACCEPTED).optional(),
+  /**
+   * Contrat 1.3 : fonctionnalites comprises par l'app. `planning` = l'app decode `create_program`, `framing`,
+   * `assumptions` et `adjustment_tip`. Sans elle, le serveur n'envoie jamais ces champs (un decodeur strict refuserait
+   * un champ inconnu a la racine) : le cadrage arrive alors seulement sous forme de `clarification`.
+   */
+  features: z.array(z.string().regex(/^[a-z][a-z0-9_]{0,23}$/)).max(8).optional(),
 });
 
 const historySchema = z.strictObject({
@@ -163,6 +197,8 @@ export interface TurnInput {
   tone: "gentle" | "neutral" | "motivating";
   items: TurnItem[];
   history: { role: "user" | "assistant"; text: string }[];
+  /** Le client declare `features: ["planning"]` : il decode programmes, cadrage, hypotheses et levier. */
+  planning: boolean;
   /** Nombre d'elements de contexte ecartes (contenu interdit ou au-dela du plafond transmis). */
   droppedContext: number;
 }
@@ -202,6 +238,7 @@ export function normalizeTurnRequest(r: TurnRequest): TurnInput {
     tone: r.context.tone ?? "neutral",
     items,
     history,
+    planning: (r.context.features ?? []).includes("planning"),
     droppedContext: rawItems.length - items.length,
   };
 }
@@ -219,7 +256,51 @@ function build(lenient: boolean) {
     duration_minutes: minutes,
     subtasks: o(z.array(sub).max(MAX_SUBTASKS)),
   });
+  const weekday = z.number().int().min(1).max(7);
+  const sessionMinutes = z.number().int().min(MIN_SESSION_MINUTES).max(MAX_SESSION_MINUTES);
+  const sessionBase = {
+    week: z.number().int().min(1).max(MAX_PROGRAM_WEEKS),
+    weekday,
+    title,
+    minutes: sessionMinutes,
+    kind: z.string().trim().min(1).max(MAX_SESSION_KIND),
+  };
+  // Le modele donne semaine + jour de semaine ; la date reelle est calculee par le serveur (champ `date`, reponse seulement).
+  const session = lenient ? z.strictObject(sessionBase) : z.strictObject({ ...sessionBase, date: isoDate });
+  const phase = z.strictObject({
+    title,
+    weeks: z.number().int().min(1).max(MAX_PROGRAM_WEEKS),
+    focus: z.string().trim().min(1).max(MAX_PHASE_FOCUS),
+  });
+  const programCommon = {
+    type: z.literal("create_program"),
+    id: o(actionId),
+    title,
+    sessions_per_week: z.number().int().min(1).max(MAX_SESSIONS_PER_WEEK),
+    session_minutes: sessionMinutes,
+    preferred_weekdays: o(z.array(weekday).max(7)),
+    unavailable_weekdays: o(z.array(weekday).max(6)),
+    blackout_dates: o(z.array(isoDate).max(MAX_BLACKOUT_DATES)),
+    phases: o(z.array(phase).max(MAX_PHASES)),
+    sessions: z.array(session).min(1).max(MAX_PROGRAM_SESSIONS),
+  };
+  const program = lenient
+    ? z.strictObject({
+        ...programCommon,
+        start_date: o(isoDate),
+        end_date: o(isoDate),
+        weeks: o(z.number().int().min(1).max(MAX_PROGRAM_WEEKS)),
+      })
+    : z.strictObject({
+        ...programCommon,
+        start_date: isoDate,
+        end_date: isoDate,
+        weeks: z.number().int().min(1).max(MAX_PROGRAM_WEEKS),
+        /** Derniere semaine detaillee en seances (plans longs : les phases suivantes sont depliees plus tard). */
+        detailed_weeks: z.number().int().min(1).max(MAX_PROGRAM_WEEKS),
+      });
   const action = z.discriminatedUnion("type", [
+    program,
     z.strictObject({
       type: z.literal("create_task"),
       id: o(actionId),
@@ -282,7 +363,34 @@ function build(lenient: boolean) {
       .min(MIN_CHOICES)
       .max(MAX_CHOICES),
   });
-  return { action, clarification };
+  const choice = z.strictObject({
+    id: z.string().regex(/^[a-z0-9_]{1,16}$/),
+    label: z.string().trim().min(1).max(MAX_CHOICE_LABEL),
+  });
+  const framing = z.strictObject({
+    intro: z.string().trim().min(1).max(MAX_FRAMING_INTRO),
+    questions: z
+      .array(
+        z.strictObject({
+          id: actionId,
+          text: z.string().trim().min(1).max(MAX_FRAMING_TEXT),
+          kind: z.enum(["choice", "free"]),
+          choices: o(z.array(choice).min(MIN_CHOICES).max(MAX_CHOICES)),
+          default: o(z.string().trim().min(1).max(MAX_FRAMING_DEFAULT)),
+        }),
+      )
+      .min(MIN_FRAMING_QUESTIONS)
+      .max(MAX_FRAMING_QUESTIONS),
+  });
+  const assumption = z.strictObject({
+    id: actionId,
+    label: z.string().trim().min(1).max(MAX_ASSUMPTION_LABEL),
+    value: z.string().trim().min(1).max(MAX_ASSUMPTION_VALUE),
+    to_confirm: z.literal(true),
+  });
+  const assumptions = z.array(assumption).max(MAX_ASSUMPTIONS);
+  const tip = z.string().trim().min(1).max(MAX_TIP);
+  return { action, clarification, framing, assumptions, tip };
 }
 
 const modelParts = build(true);
@@ -300,6 +408,10 @@ export const modelOutputSchema = z.strictObject({
   reply: z.string().trim().max(MAX_REPLY),
   actions: z.array(modelParts.action).max(MAX_ACTIONS),
   clarification: modelParts.clarification.nullish(),
+  /** Contrat 1.3 : cadrage (3 a 5 questions, exclusif des actions), hypotheses `[a confirmer]`, levier d'ajustement. */
+  framing: modelParts.framing.nullish(),
+  assumptions: modelParts.assumptions.nullish(),
+  adjustment_tip: modelParts.tip.nullish(),
 });
 
 /**
@@ -318,10 +430,15 @@ export const turnContentSchema = z.strictObject({
   reply: z.string().trim().min(1).max(MAX_REPLY),
   actions: z.array(responseParts.action).max(MAX_ACTIONS),
   clarification: responseParts.clarification.nullable(),
+  // Contrat 1.3, additifs : presents seulement si le client a declare `features: ["planning"]` (voir contextSchema).
+  framing: responseParts.framing.optional(),
+  assumptions: responseParts.assumptions.optional(),
+  adjustment_tip: responseParts.tip.optional(),
 });
 export type TurnContent = z.infer<typeof turnContentSchema>;
 export type TurnAction = TurnContent["actions"][number];
 export type Clarification = NonNullable<TurnContent["clarification"]>;
+export type Framing = NonNullable<TurnContent["framing"]>;
 
 export interface TurnMeta {
   request_id: string;

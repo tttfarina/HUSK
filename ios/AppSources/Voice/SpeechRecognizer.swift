@@ -18,6 +18,8 @@ enum SpeechPermissionOutcome: Equatable {
 protocol SpeechRecognizing: AnyObject {
     /// Results and problems, as events of the dictation machine.
     var onEvent: ((DictationEvent) -> Void)? { get set }
+    /// Loudness of the microphone, 0 to 1, several times a second while listening.
+    var onLevel: ((Double) -> Void)? { get set }
     /// Asks for microphone then speech recognition (answers at once when already decided).
     func requestPermissions() async -> SpeechPermissionOutcome
     func start(requireOnDevice: Bool)
@@ -31,6 +33,7 @@ protocol SpeechRecognizing: AnyObject {
 @MainActor
 final class AppleSpeechRecognizer: SpeechRecognizing {
     var onEvent: ((DictationEvent) -> Void)?
+    var onLevel: ((Double) -> Void)?
 
     /// Silence after speech that ends the dictation by itself.
     private static let silenceAfterSpeech: Duration = .seconds(2.5)
@@ -110,7 +113,9 @@ final class AppleSpeechRecognizer: SpeechRecognizing {
                 onEvent?(.failed(.noMicrophone))
                 return
             }
-            Self.installTap(on: input, format: format, request: request)
+            Self.installTap(on: input, format: format, request: request) { [weak self] level in
+                Task { @MainActor in self?.receive(level: level, session: session) }
+            }
             engine.prepare()
             try engine.start()
 
@@ -146,6 +151,11 @@ final class AppleSpeechRecognizer: SpeechRecognizing {
     }
 
     // MARK: Results
+
+    private func receive(level: Double, session: Int) {
+        guard session == generation, isRunning, !isStopping else { return }
+        onLevel?(level)
+    }
 
     private func receive(text: String?, isFinal: Bool, error: Error?, session: Int) {
         guard session == generation, isRunning else { return }
@@ -227,11 +237,26 @@ final class AppleSpeechRecognizer: SpeechRecognizing {
 
     /// The tap runs on the audio thread: it must not be isolated to the main actor.
     private nonisolated static func installTap(
-        on input: AVAudioInputNode, format: AVAudioFormat, request: SFSpeechAudioBufferRecognitionRequest
+        on input: AVAudioInputNode, format: AVAudioFormat, request: SFSpeechAudioBufferRecognitionRequest,
+        onLevel: @escaping @Sendable (Double) -> Void
     ) {
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             request.append(buffer)
+            onLevel(VoiceLevelMeter.normalized(rms: rms(of: buffer)))
         }
+    }
+
+    /// Loudness of the first channel of a buffer. Nothing of the sound is kept.
+    private nonisolated static func rms(of buffer: AVAudioPCMBuffer) -> Float {
+        let count = Int(buffer.frameLength)
+        guard count > 0, let samples = buffer.floatChannelData?[0] else { return 0 }
+        var sum: Float = 0
+        for index in 0..<count {
+            // `stride` skips the other channels when they are interleaved.
+            let sample = samples[index * buffer.stride]
+            sum += sample * sample
+        }
+        return (sum / Float(count)).squareRoot()
     }
 
     /// The recogniser calls back on its own queue.

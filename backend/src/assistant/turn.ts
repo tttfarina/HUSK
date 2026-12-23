@@ -54,7 +54,7 @@ export interface TurnOptions {
 }
 
 /** Jetons de sortie maximum d'un tour (borne le cout ; un plan d'evenement complet tient largement dedans). */
-export const DEFAULT_MAX_OUTPUT_TOKENS = 1100;
+export const DEFAULT_MAX_OUTPUT_TOKENS = 1600;
 
 /**
  * Un tour d'assistant : prompt, appel du modele, validation stricte, une seule nouvelle tentative (avec les codes

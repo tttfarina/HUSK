@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Three soft dots in a bubble: the assistant is writing. Still (no movement) with "Reduce motion".
+/// Three soft dots: the assistant is writing. Still (no movement) with "Reduce motion".
 /// For VoiceOver it is one element that says the name of the assistant writes.
 struct TypingIndicator: View {
     let name: String
@@ -22,18 +22,7 @@ struct TypingIndicator: View {
                         value: lifted)
             }
         }
-        .padding(.horizontal, DSSpace.l)
-        .padding(.vertical, DSSpace.m + 2)
-        .background(
-            UnevenRoundedRectangle(
-                topLeadingRadius: DSRadius.m, bottomLeadingRadius: 6, bottomTrailingRadius: DSRadius.m,
-                topTrailingRadius: DSRadius.m, style: .continuous)
-                .fill(DSColor.surface))
-        .overlay(
-            UnevenRoundedRectangle(
-                topLeadingRadius: DSRadius.m, bottomLeadingRadius: 6, bottomTrailingRadius: DSRadius.m,
-                topTrailingRadius: DSRadius.m, style: .continuous)
-                .stroke(DSColor.separator, lineWidth: 1))
+        .padding(.vertical, DSSpace.m)
         .onAppear { lifted = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("chat.typing \(name)"))
