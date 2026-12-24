@@ -27,9 +27,10 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Claude Code : tout reste local
+# Agents IA (Claude Code, Codex) : tout reste local
 CLAUDE.md
 .claude/
+AGENTS.md
 
 # Documentation de travail (specs, décisions, contrat d'API) : locale, seul README.md est versionné
 docs/
