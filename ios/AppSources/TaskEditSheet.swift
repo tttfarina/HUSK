@@ -89,9 +89,7 @@ struct TaskEditSheet: View {
                     .tint(minutes == value ? DSColor.accent : Color.secondary)
                 }
             }
-            Stepper(value: $minutes, in: TaskLimits.validMinutes, step: 5) {
-                Text("task.form.duration.value \(minutes)")
-            }
+            DurationControl(minutes: $minutes)
         }
     }
 

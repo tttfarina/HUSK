@@ -84,6 +84,28 @@ public final class RepeatSeries {
         self.writtenThrough = anchor
     }
 
+    /// A copy that is not kept in the store, used while the series itself is replaced.
+    public convenience init(rule: RepeatRule, copying other: RepeatSeries) {
+        self.init(rule: rule, task: TaskItem(title: other.title), anchor: other.anchor)
+        copyTask(of: other)
+    }
+
+    /// What is written on each day, without the rule.
+    public func copyTask(of other: RepeatSeries) {
+        title = other.title
+        minutes = other.minutes
+        startMinute = other.startMinute
+        drawingRaw = other.drawingRaw
+        colorRaw = other.colorRaw
+        domainRaw = other.domainRaw
+    }
+
+    /// True when this day is not like the others: something was changed on it only.
+    public func differs(from task: TaskItem) -> Bool {
+        title != task.title || minutes != task.estimatedMinutes || startMinute != task.startMinuteOfDay
+            || drawingRaw != task.drawingRaw || colorRaw != task.blockColorRaw
+    }
+
     public var rule: RepeatRule {
         RepeatRule(RepeatFrequency(rawValue: frequencyRaw) ?? .weekly, weekdays: Set(weekdaysRaw))
     }

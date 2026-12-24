@@ -53,9 +53,7 @@ struct BlockEditSheet: View {
                 Section {
                     DatePicker("planner.form.start", selection: $start, displayedComponents: .hourAndMinute)
                     quickDurations
-                    Stepper(value: $duration, in: TaskLimits.validMinutes, step: 5) {
-                        Text("task.form.duration.value \(duration)")
-                    }
+                    DurationControl(minutes: $duration)
                     if endsAfterMidnight {
                         Label("planner.form.pastMidnight", systemImage: "moon")
                             .font(.footnote)

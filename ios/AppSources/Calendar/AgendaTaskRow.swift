@@ -111,7 +111,8 @@ struct AgendaTaskRow: View {
                     .onChanged { value in
                         guard !task.isDone else { return }
                         let steps = Int((value.translation.width / 13).rounded())
-                        slid = max(5, min(240, (task.minutes / 5 + steps) * 5))
+                        // Back where it began: the exact duration, 23 minutes stay 23.
+                        slid = steps == 0 ? task.minutes : max(5, min(240, (task.minutes / 5 + steps) * 5))
                         onSlide(true)
                     }
                     .onEnded { _ in
@@ -145,8 +146,14 @@ struct GrownTask: View {
     let task: AgendaTask
     let model: AgendaModel
     @State private var name = ""
-    @State private var minutes = 30.0
+    @State private var minutes: Int
     @FocusState private var isNaming: Bool
+
+    init(task: AgendaTask, model: AgendaModel) {
+        self.task = task
+        self.model = model
+        _minutes = State(initialValue: task.minutes)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpace.m) {
@@ -174,19 +181,31 @@ struct GrownTask: View {
             moments
             if task.start != nil { slider }
             VStack(alignment: .leading, spacing: 0) {
-                Label {
-                    task.rule.map { Text(verbatim: $0.label) } ?? Text("repeat.once")
-                } icon: {
-                    Image(systemName: "repeat")
+                HStack(spacing: DSSpace.m) {
+                    Label {
+                        task.rule.map { Text(verbatim: $0.label) } ?? Text("repeat.once")
+                    } icon: {
+                        Image(systemName: "repeat")
+                    }
+                    .foregroundStyle(DSColor.textSecondary)
+                    if task.isChanged {
+                        Spacer(minLength: 0)
+                        // Changed for this day only: one touch for the next ones.
+                        Button { model.applyToFollowing(task.id) } label: {
+                            Text("undo.following").underline().foregroundStyle(DSColor.textPrimary)
+                                .frame(minHeight: DSMetrics.minTap)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .font(DSFont.footnote)
-                .foregroundStyle(DSColor.textSecondary)
                 WeekdayPicker(selection: task.rule?.weekdays ?? []) { model.toggleWeekday(task, $0) }
             }
         }
         .padding(.vertical, DSSpace.s)
-        .onAppear { name = task.title; minutes = Double(task.minutes) }
-        .onChange(of: task.minutes) { _, new in minutes = Double(new) }
+        .onAppear { name = task.title }
+        .onChange(of: task.minutes) { _, new in minutes = new }
         .onChange(of: isNaming) { _, focused in if !focused { model.rename(task.id, name) } }
     }
 
@@ -211,19 +230,11 @@ struct GrownTask: View {
     }
 
     private var slider: some View {
-        HStack(spacing: DSSpace.m) {
-            Slider(value: $minutes, in: 5...180, step: 5) { Text("cal.duration") } onEditingChanged: { editing in
-                if !editing { model.setMinutes(task.id, Int(minutes)) }
-            }
-            .tint(TaskColour.color(task.color))
-            .accessibilityValue(Text(verbatim: PlannerFormat.minutes(Int(minutes))))
-            Text(verbatim: PlannerFormat.minutes(Int(minutes)))
-                .font(DSFont.subheadline.monospacedDigit())
-                .foregroundStyle(DSColor.textPrimary)
-                .frame(minWidth: 58, alignment: .trailing)
-                .accessibilityHidden(true)
-        }
+        DurationControl(minutes: $minutes, tint: TaskColour.color(task.color), onEnd: keepMinutes)
+            .onDisappear(perform: keepMinutes)
     }
+
+    private func keepMinutes() { model.setMinutes(task.id, minutes) }
 
     private func close() {
         model.rename(task.id, name)

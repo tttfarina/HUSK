@@ -127,12 +127,18 @@ final class AgendaStoreTests: XCTestCase {
         XCTAssertEqual(try agenda.store.allTasks().count, 19)
     }
 
-    func testChangingOneDayIsFollowedByTheNextOnesOnly() throws {
+    func testAChangeIsForThatDayUntilItIsAppliedToTheNextOnes() throws {
         let agenda = try makeAgenda()
         let first = try add(agenda, "Yoga", rule: RepeatRule(.weekly, weekdays: Set(0...6)))
         let second = try agenda.tasks(on: day(1))[0]
         try agenda.setMinutes(second, 45)
         try agenda.rename(second, "Étirements")
+        let series = try XCTUnwrap(try agenda.allSeries()[try XCTUnwrap(second.seriesID)])
+        XCTAssertEqual(try agenda.tasks(on: day(4))[0].title, "Yoga")
+        XCTAssertTrue(series.differs(from: second))
+        XCTAssertFalse(series.differs(from: first))
+        try agenda.applyToFollowing(second)
+        XCTAssertFalse(series.differs(from: second))
         XCTAssertEqual(first.title, "Yoga")
         XCTAssertEqual(first.estimatedMinutes, 30)
         XCTAssertEqual(try agenda.tasks(on: day(4))[0].title, "Étirements")
@@ -164,6 +170,65 @@ final class AgendaStoreTests: XCTestCase {
         try agenda.setRule(task, RepeatRule(.monthly))
         XCTAssertEqual(try agenda.store.allTasks().count, 2)
         XCTAssertEqual(try agenda.rules()[try XCTUnwrap(task.seriesID)], RepeatRule(.monthly))
+    }
+
+    func testChangingTheDaysKeepsAChangeMadeForOneDayOutOfTheOthers() throws {
+        let agenda = try makeAgenda()
+        let first = try add(agenda, "Yoga", rule: RepeatRule(.weekly, weekdays: Set(0...6)))
+        try agenda.setMinutes(first, 47)
+        try agenda.setRule(first, RepeatRule(.weekly, weekdays: Set(0...5)))
+        XCTAssertEqual(first.estimatedMinutes, 47)
+        XCTAssertEqual(try agenda.tasks(on: day(1))[0].estimatedMinutes, 30)
+    }
+
+    func testStopAfterADeletedDay() throws {
+        let agenda = try makeAgenda()
+        try add(agenda, "Yoga", rule: RepeatRule(.weekly, weekdays: Set(0...6)))
+        let third = try agenda.tasks(on: day(2))[0]
+        let id = try XCTUnwrap(third.seriesID)
+        try agenda.store.delete(third)
+        try agenda.stopSeries(id, after: day(2))
+        try agenda.refreshSeries()
+        XCTAssertEqual(try agenda.store.allTasks().count, 2)
+        XCTAssertTrue(try agenda.allSeries().isEmpty)
+    }
+
+    // MARK: Being late
+
+    func testDelayMovesTheTaskOfTheMomentAndTheNextOnes() throws {
+        let agenda = try makeAgenda()
+        try add(agenda, "Finie") // 9:00
+        let done = try add(agenda, "Faite") // 9:30
+        try agenda.store.setState(done, .done)
+        try add(agenda, "En cours", minutes: 60) // 9:30, the place of the task done is free
+        try add(agenda, "Suite", .afternoon)
+        try add(agenda, "Sans heure", .anytime)
+        hour = 10
+        let before = try agenda.tasks(on: today).map(\.startMinuteOfDay)
+        XCTAssertEqual(try agenda.delayRest(by: 10), 2)
+        for (task, old) in zip(try agenda.tasks(on: today), before) {
+            let moves = ["En cours", "Suite"].contains(task.title)
+            XCTAssertEqual(task.startMinuteOfDay, moves ? old.map { $0 + 10 } : old, task.title)
+        }
+    }
+
+    func testDelayStaysInsideTheDay() throws {
+        let agenda = try makeAgenda()
+        let late = try add(agenda, "A", .evening)
+        for _ in 0..<12 { try agenda.delayRest(by: 60) }
+        XCTAssertEqual(late.startMinuteOfDay, 1435)
+    }
+
+    func testTheRestGoesToTomorrowButNotTheRepeatedTasks() throws {
+        let agenda = try makeAgenda()
+        try add(agenda, "A")
+        try add(agenda, "B", .anytime)
+        let done = try add(agenda, "C", .evening)
+        try agenda.store.setState(done, .done)
+        try add(agenda, "Yoga", .afternoon, rule: RepeatRule(.weekly, weekdays: Set(0...6)))
+        XCTAssertEqual(try agenda.moveRestToTomorrow(), 2)
+        XCTAssertEqual(try agenda.tasks(on: today).map(\.title), ["Yoga", "C"])
+        XCTAssertEqual(try agenda.tasks(on: day(1)).map(\.title), ["A", "Yoga", "B"])
     }
 
     // MARK: Undo

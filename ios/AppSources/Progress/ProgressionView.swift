@@ -10,6 +10,7 @@ struct ProgressionView: View {
     let assistant: AssistantSession?
     let profileSession: ProfileSession
     let services: OrganizerServices
+    let reminders: ReminderCenter
     let onPlanChanged: () -> Void
 
     @State private var showsMore = false
@@ -58,7 +59,7 @@ struct ProgressionView: View {
         }
         .sheet(isPresented: $showsMore) {
             MeView(
-                profileSession: profileSession, services: services, assistant: assistant,
+                profileSession: profileSession, services: services, assistant: assistant, reminders: reminders,
                 onPlanChanged: onPlanChanged)
         }
         .onAppear(perform: showGrowth)

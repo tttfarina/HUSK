@@ -54,9 +54,7 @@ struct CardEditSheet: View {
                 }
                 if card.canEditMinutes {
                     Section {
-                        Stepper(value: $minutes, in: 1...600, step: 5) {
-                            Text("task.row.minutes \(minutes)")
-                        }
+                        DurationControl(minutes: $minutes)
                     }
                     .listRowBackground(DSColor.surface)
                 }

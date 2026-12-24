@@ -138,6 +138,7 @@ struct CalendarView: View {
             VStack(alignment: .leading, spacing: DSSpace.l) {
                 if model.isToday {
                     GaugeRow(model: model, glass: glass, candle: candle) { showsTime = true }
+                    if model.hasRest { DelayRow(model: model).padding(.vertical, -DSSpace.s) }
                 }
                 TimelineView(.everyMinute) { timeline in
                     DayMomentsView(model: model, currentID: currentID(at: timeline.date))

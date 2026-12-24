@@ -212,17 +212,9 @@ struct TaskComposer: View {
     }
 
     private var durationPanel: some View {
-        HStack(spacing: DSSpace.m) {
-            Slider(value: Binding(get: { Double(draft.minutes) }, set: { draft.minutes = Int($0) }), in: 5...180, step: 5) {
-                Text("cal.duration")
-            }
-            .tint(TaskColour.color(draft.color))
-            Text(verbatim: PlannerFormat.minutes(draft.minutes))
-                .font(DSFont.subheadline.monospacedDigit())
-                .frame(minWidth: 62, alignment: .trailing)
-        }
-        .padding(.horizontal, DSSpace.l)
-        .frame(minHeight: DSMetrics.minTap)
+        DurationControl(minutes: $draft.minutes, tint: TaskColour.color(draft.color))
+            .padding(.horizontal, DSSpace.l)
+            .frame(minHeight: DSMetrics.minTap)
     }
 
     private var repeatPanel: some View {

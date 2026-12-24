@@ -58,9 +58,9 @@ final class AgendaModel {
     func tasks(on date: Date) -> [AgendaTask] { byDay[calendar.startOfDay(for: date)] ?? [] }
 
     func reload() {
-        let rules = (try? agenda.rules()) ?? [:]
+        let series = (try? agenda.allSeries()) ?? [:]
         byDay = ((try? agenda.tasksByDay()) ?? [:]).mapValues { tasks in
-            tasks.map { AgendaTask($0, rule: $0.seriesID.flatMap { rules[$0] }) }
+            tasks.map { AgendaTask($0, series: $0.seriesID.flatMap { series[$0] }) }
         }
         if let grown, !byDay.values.contains(where: { $0.contains { $0.id == grown } }) { self.grown = nil }
     }
@@ -95,13 +95,36 @@ final class AgendaModel {
 
     /// Runs a change. `message` receives its result; nil = nothing to say.
     @discardableResult
-    func act<Result>(_ change: (AgendaStore) throws -> Result, message: (Result) -> String?) -> Result? {
+    func act<Result>(
+        more: UndoCenter.More? = nil, _ change: (AgendaStore) throws -> Result, message: (Result) -> String?
+    ) -> Result? {
         undo.run(
             copy: try? agenda.store.backup(), { try change(agenda) }, message: message, changed: { changed() },
             restore: { [weak self] copy in
                 try? self?.agenda.store.restore(copy)
                 self?.changed()
-            })
+            }, more: more)
+    }
+
+    /// A change on a repeated task is for its day. The message offers the next ones.
+    private func following(_ task: TaskItem) -> UndoCenter.More? {
+        guard task.seriesID != nil else { return nil }
+        let id = task.id
+        return UndoCenter.More(
+            label: L10n.string("undo.following"), done: L10n.string("undo.followingDone")
+        ) { [weak self] in self?.keepForFollowing(id) }
+    }
+
+    private func keepForFollowing(_ id: UUID) {
+        guard let task = item(for: id) else { return }
+        try? agenda.applyToFollowing(task)
+        changed()
+    }
+
+    /// The same, from the open task.
+    func applyToFollowing(_ id: UUID) {
+        guard let task = item(for: id) else { return }
+        act { try $0.applyToFollowing(task) } message: { _ in L10n.string("undo.followingDone") }
     }
 
     private func changed() {
@@ -120,12 +143,14 @@ final class AgendaModel {
     func rename(_ id: UUID, _ title: String) {
         guard let task = item(for: id), title != task.title,
               !title.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        act { try $0.rename(task, title) } message: { _ in nil }
+        act(more: following(task)) { try $0.rename(task, title) } message: { _ in
+            task.seriesID == nil ? nil : String(localized: "undo.renamed \(task.title)")
+        }
     }
 
     func setMinutes(_ id: UUID, _ minutes: Int) {
         guard let task = item(for: id), task.estimatedMinutes != minutes else { return }
-        act { try $0.setMinutes(task, minutes) } message: { pushed in
+        act(more: following(task)) { try $0.setMinutes(task, minutes) } message: { pushed in
             Self.pushedText(pushed) ?? "\(task.title), \(PlannerFormat.minutes(minutes))"
         }
     }
@@ -141,7 +166,7 @@ final class AgendaModel {
     func move(_ id: UUID, to period: DayPeriod, on date: Date? = nil, before next: UUID? = nil) {
         guard let task = item(for: id) else { return }
         let target = next.flatMap { item(for: $0) }
-        act { try $0.move(task, to: period, on: date ?? day, before: target) } message: { pushed in
+        act(more: following(task)) { try $0.move(task, to: period, on: date ?? day, before: target) } message: { pushed in
             Self.pushedText(pushed) ?? String(localized: "undo.moved \(L10n.string(period.nameKey))")
         }
     }
@@ -157,7 +182,45 @@ final class AgendaModel {
         guard let task = item(for: id) else { return }
         let title = task.title
         if grown == id { grown = nil }
-        act { try $0.store.delete(task) } message: { _ in String(localized: "undo.deleted \(title)") }
+        var more: UndoCenter.More?
+        if let series = task.seriesID, let day = task.plannedDate {
+            more = UndoCenter.More(
+                label: L10n.string("undo.following"), done: L10n.string("undo.followingStopped")
+            ) { [weak self] in
+                try? self?.agenda.stopSeries(series, after: day)
+                self?.changed()
+            }
+        }
+        act(more: more) { try $0.store.delete(task) } message: { _ in String(localized: "undo.deleted \(title)") }
+    }
+
+    // MARK: Being late
+
+    /// Something of today can still be moved.
+    var hasRest: Bool { isToday && tasks(on: day).contains { !$0.isDone } }
+
+    func delayRest(by minutes: Int) {
+        act { try $0.delayRest(by: minutes) } message: { count in
+            count == 0 ? L10n.string("undo.nothingToMove")
+                : String(localized: "undo.delayed \(PlannerFormat.minutes(minutes))")
+        }
+    }
+
+    func moveRestToTomorrow() {
+        act { try $0.moveRestToTomorrow() } message: { count in
+            switch count {
+            case 0: return L10n.string("undo.nothingToMove")
+            case 1: return L10n.string("undo.tomorrow.one")
+            default: return String(localized: "undo.tomorrow \(count)")
+            }
+        }
+    }
+
+    /// For the reminders.
+    var reminderTasks: [ReminderTask] {
+        byDay.flatMap { day, tasks in
+            tasks.map { ReminderTask(id: $0.id, title: $0.title, day: day, startMinute: $0.start, isDone: $0.isDone) }
+        }
     }
 
     func add(_ draft: TaskDraft) {

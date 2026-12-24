@@ -12,8 +12,10 @@ struct AgendaTask: Identifiable, Equatable {
     let start: Int?
     let isDone: Bool
     let rule: RepeatRule?
+    /// A repeated task changed for this day only.
+    let isChanged: Bool
 
-    init(_ task: TaskItem, rule: RepeatRule?) {
+    init(_ task: TaskItem, series: RepeatSeries?) {
         id = task.id
         title = task.title
         drawing = task.drawing
@@ -21,7 +23,8 @@ struct AgendaTask: Identifiable, Equatable {
         minutes = task.estimatedMinutes
         start = task.startMinuteOfDay
         isDone = task.state == .done
-        self.rule = rule
+        rule = series?.rule
+        isChanged = series?.differs(from: task) ?? false
     }
 
     var period: DayPeriod { DayPeriod(startMinute: start) }

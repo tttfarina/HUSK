@@ -29,7 +29,7 @@ struct QuickCaptureApp: App {
                     todayModel: opened.todayModel, plannerModel: opened.plannerModel,
                     agenda: opened.agenda, lists: opened.lists, courses: opened.courses,
                     profileSession: opened.profileSession, organizer: opened.organizer, assistant: opened.assistant,
-                    adaptation: opened.adaptation, progress: opened.progress)
+                    adaptation: opened.adaptation, progress: opened.progress, reminders: opened.reminders)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -58,6 +58,7 @@ struct AppStorage {
     let adaptation: AdaptationServices?
     /// The growth counter of the progress screen.
     let progress: ProgressServices
+    let reminders: ReminderCenter
 
     /// Opens the on-device store (works offline, survives restarts). Throws if it cannot be opened.
     static func open() throws -> AppStorage {
@@ -106,7 +107,7 @@ struct AppStorage {
         return AppStorage(
             container: container, todayModel: todayModel, plannerModel: plannerModel,
             agenda: agenda, lists: lists, courses: courses, profileSession: profileSession, organizer: organizer,
-            assistant: assistant, adaptation: adaptation, progress: progress)
+            assistant: assistant, adaptation: adaptation, progress: progress, reminders: ReminderCenter())
     }
 }
 
@@ -123,6 +124,7 @@ struct RootView: View {
     let assistant: AssistantSession?
     let adaptation: AdaptationServices?
     let progress: ProgressServices
+    let reminders: ReminderCenter
 
     @State private var tab: AppTab = .day
     /// The first-action task to run in the timer right after the welcome ("Start").
@@ -184,6 +186,8 @@ struct RootView: View {
         }
         .onAppear {
             connectAssistant()
+            reminders.onOpen = { showTask($0) }
+            Task { await reminders.refresh() }
             try? agenda.agenda.refreshSeries()
             reloadAll()
             checkDayEnd()
@@ -211,6 +215,7 @@ struct RootView: View {
                 agenda.show(Date())
             }
             lastActiveDay = Date()
+            Task { await reminders.refresh() }
             try? agenda.agenda.refreshSeries()
             reloadAll()
             checkDayEnd()
@@ -239,7 +244,7 @@ struct RootView: View {
         .overlay(alignment: .top) { SeasonView() }
         .overlay {
             if let start = agenda.composer {
-                TaskComposer(draft: start.draft, onAdd: agenda.add, onClose: { agenda.composer = nil })
+                TaskComposer(draft: start.draft, onAdd: addTask, onClose: { agenda.composer = nil })
                     .id(start.id)
                     .transition(.opacity)
             }
@@ -254,7 +259,7 @@ struct RootView: View {
         .sheet(isPresented: $showsSpace, onDismiss: reloadAll) {
             PersonalSpaceView(
                 services: organizer, profileSession: profileSession, assistant: assistant, progress: progress,
-                baseRange: plannerRange, onChanged: reloadAll)
+                reminders: reminders, baseRange: plannerRange, onChanged: reloadAll)
         }
         .sheet(isPresented: $showsTimer, onDismiss: reloadAll) {
             FocusView(store: organizer.taskStore, todayModel: todayModel, requestedMinutes: $focusMinutes)
@@ -300,6 +305,12 @@ struct RootView: View {
         draft.title = title
         if minutes > 0 { draft.minutes = minutes }
         agenda.add(draft)
+    }
+
+    private func addTask(_ draft: TaskDraft) {
+        agenda.add(draft)
+        // The first task with a time: the moment to ask for the reminders.
+        if draft.period != .anytime { reminders.askIfNeeded() }
     }
 
     private func showTask(_ id: UUID) {
@@ -359,6 +370,7 @@ struct RootView: View {
         // The shopping first: a trip follows its task of the calendar, and may change it.
         courses.reload()
         agenda.reload()
+        reminders.sync(agenda.reminderTasks)
         lists.reload()
     }
 }

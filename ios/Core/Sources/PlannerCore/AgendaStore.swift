@@ -61,11 +61,7 @@ public final class AgendaStore {
         return days.mapValues { $0.sorted(by: DaySections.areInOrder) }
     }
 
-    public func rules() throws -> [UUID: RepeatRule] {
-        var rules: [UUID: RepeatRule] = [:]
-        for series in try context.fetch(FetchDescriptor<RepeatSeries>()) { rules[series.id] = series.rule }
-        return rules
-    }
+    public func rules() throws -> [UUID: RepeatRule] { try allSeries().mapValues(\.rule) }
 
     // MARK: Adding
 
@@ -111,7 +107,6 @@ public final class AgendaStore {
         let day = calendar.startOfDay(for: day)
         guard period != .anytime else {
             try store.setSchedule(task, plannedDate: day, startMinute: nil)
-            try followSeries(task)
             return 0
         }
         let others = try timed(on: day, except: task)
@@ -139,9 +134,7 @@ public final class AgendaStore {
         }
         start = max(0, min(bounds.upperBound - 5, start))
         try store.setSchedule(task, plannedDate: day, startMinute: start)
-        let pushed = try pushAfter(task)
-        try followSeries(task)
-        return pushed
+        return try pushAfter(task)
     }
 
     /// Same time, another day.
@@ -149,28 +142,58 @@ public final class AgendaStore {
         try store.setSchedule(task, plannedDate: calendar.startOfDay(for: day), startMinute: task.startMinuteOfDay)
     }
 
+    // MARK: Being late
+
+    /// Pushes what is still to come today: the task of the moment and the next ones, with the same gaps. What is over
+    /// or done stays. Returns how many tasks moved.
+    @discardableResult
+    public func delayRest(by minutes: Int) throws -> Int {
+        let date = now()
+        let minute = PlannerLogic.minuteOfDay(date, calendar: calendar)
+        let rest = try tasks(on: date).filter { task in
+            guard task.state != .done, let start = task.startMinuteOfDay else { return false }
+            return start + task.estimatedMinutes > minute
+        }
+        for task in rest {
+            task.startMinuteOfDay = min((task.startMinuteOfDay ?? 0) + minutes, PlannerLogic.minutesPerDay - 5)
+            task.modifiedAt = date
+        }
+        try context.save()
+        return rest.count
+    }
+
+    /// Everything not done today goes to tomorrow, at the same time. A repeated task stays: it has its own next day.
+    @discardableResult
+    public func moveRestToTomorrow() throws -> Int {
+        let date = now()
+        let rest = try tasks(on: date).filter { $0.state != .done && $0.seriesID == nil }
+        let tomorrow = PlannerLogic.nextDay(after: date, calendar: calendar)
+        for task in rest { try move(task, toDay: tomorrow) }
+        return rest.count
+    }
+
     // MARK: Changing
 
     @discardableResult
     public func setMinutes(_ task: TaskItem, _ minutes: Int) throws -> Int {
         try store.setEstimatedMinutes(task, min(max(minutes, TaskLimits.minMinutes), TaskLimits.maxMinutes))
-        let pushed = try pushAfter(task)
-        try followSeries(task)
-        return pushed
+        return try pushAfter(task)
     }
 
     public func rename(_ task: TaskItem, _ title: String) throws {
         task.title = try TaskValidation.validatedTitle(TaskValidation.collapsingWhitespace(title))
         task.modifiedAt = now()
         try context.save()
-        try followSeries(task)
     }
 
     /// Repeats a task, changes how it repeats, or makes it happen once (nil). The past is never touched.
     public func setRule(_ task: TaskItem, _ rule: RepeatRule?) throws {
         guard let planned = task.plannedDate else { return }
         let day = calendar.startOfDay(for: planned)
-        if let old = try series(of: task) {
+        let old = try series(of: task)
+        // What was changed for this day only does not reach the other days.
+        let model = old.map { RepeatSeries(rule: $0.rule, copying: $0) }
+        if let old {
             try deleteFollowing(old.id, after: day)
             // Another series may still own earlier days: they simply stay as they are.
             context.delete(old)
@@ -179,6 +202,7 @@ public final class AgendaStore {
         task.seriesID = nil
         if let rule = rule?.valid {
             let series = RepeatSeries(rule: rule, task: task, anchor: day)
+            if let model { series.copyTask(of: model) }
             context.insert(series)
             task.seriesID = series.id
             try write(series, through: horizon)
@@ -234,8 +258,16 @@ public final class AgendaStore {
         task.seriesID = series.id
     }
 
-    /// A change made on one day is kept for the following ones.
-    public func followSeries(_ task: TaskItem) throws {
+    // MARK: One day, or all the next ones
+
+    public func allSeries() throws -> [UUID: RepeatSeries] {
+        Dictionary(
+            try context.fetch(FetchDescriptor<RepeatSeries>()).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Gives to all the next days the name, the time, the duration and the look of this one.
+    /// Until then, a change made on a repeated task is for its day only.
+    public func applyToFollowing(_ task: TaskItem) throws {
         guard let series = try series(of: task), let planned = task.plannedDate else { return }
         series.title = task.title
         series.minutes = task.estimatedMinutes
@@ -246,6 +278,14 @@ public final class AgendaStore {
         for other in try store.allTasks() where other.seriesID == series.id && other.id != task.id && other.state != .done {
             if let date = other.plannedDate, calendar.startOfDay(for: date) > day { copy(series, to: other) }
         }
+        try context.save()
+    }
+
+    /// The task does not come back after `day`. The days before, and that one, stay as they are.
+    public func stopSeries(_ id: UUID, after day: Date) throws {
+        try deleteFollowing(id, after: calendar.startOfDay(for: day))
+        for task in try store.allTasks() where task.seriesID == id { task.seriesID = nil }
+        for series in try context.fetch(FetchDescriptor<RepeatSeries>()) where series.id == id { context.delete(series) }
         try context.save()
     }
 

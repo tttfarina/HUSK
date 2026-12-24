@@ -12,6 +12,7 @@ struct PersonalSpaceView: View {
     let profileSession: ProfileSession
     let assistant: AssistantSession?
     let progress: ProgressServices
+    let reminders: ReminderCenter
     let baseRange: TimelineRange
     let onChanged: () -> Void
 
@@ -37,12 +38,14 @@ struct PersonalSpaceView: View {
 
     init(
         services: OrganizerServices, profileSession: ProfileSession, assistant: AssistantSession?,
-        progress: ProgressServices, baseRange: TimelineRange, onChanged: @escaping () -> Void
+        progress: ProgressServices, reminders: ReminderCenter, baseRange: TimelineRange,
+        onChanged: @escaping () -> Void
     ) {
         self.services = services
         self.profileSession = profileSession
         self.assistant = assistant
         self.progress = progress
+        self.reminders = reminders
         self.baseRange = baseRange
         self.onChanged = onChanged
         _timelineModel = State(initialValue: PlannerViewModel(store: services.taskStore))
@@ -116,10 +119,11 @@ struct PersonalSpaceView: View {
             case .progression:
                 ProgressionView(
                     progress: progress, assistant: assistant, profileSession: profileSession, services: services,
-                    onPlanChanged: onChanged)
+                    reminders: reminders, onPlanChanged: onChanged)
             case .settings:
                 MeView(
-                    profileSession: profileSession, services: services, assistant: assistant, onPlanChanged: onChanged)
+                    profileSession: profileSession, services: services, assistant: assistant, reminders: reminders,
+                    onPlanChanged: onChanged)
             }
         }
         .sheet(item: $taskBeingEdited, onDismiss: onChanged) { task in

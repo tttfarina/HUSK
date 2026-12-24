@@ -1,6 +1,8 @@
 import SwiftUI
+import UIKit
 import ProfileCore
 import ProgressCore
+import PlannerCore
 
 /// The settings of the personal space (opens as a sheet): profile, plans, events (coming), archives, growth settings,
 /// the online assistant (state, consent), other settings, mood (coming).
@@ -8,6 +10,7 @@ struct MeView: View {
     let profileSession: ProfileSession
     let services: OrganizerServices
     let assistant: AssistantSession?
+    let reminders: ReminderCenter
     let onPlanChanged: () -> Void
 
     @State private var showsProfile = false
@@ -24,6 +27,7 @@ struct MeView: View {
     @Environment(\.adaptation) private var adaptation
     @Environment(\.progress) private var progress
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -50,6 +54,7 @@ struct MeView: View {
                     }
                     row("me.mood", subtitle: "me.soon", image: "face.smiling")
                 }
+                reminderSection
                 growthSection
                 if let online = assistant?.online { OnlineSettingsSection(online: online) }
                 voiceSection
@@ -115,6 +120,30 @@ struct MeView: View {
             .sheet(isPresented: $showsProfile) {
                 MyProfileView(session: profileSession)
             }
+        }
+    }
+
+    /// When the phone says that a task begins.
+    private var reminderSection: some View {
+        Section {
+            Picker("reminder.when", selection: Binding(get: { reminders.lead }, set: { reminders.choose($0) })) {
+                Text("reminder.never").tag(ReminderCenter.never)
+                ForEach(ReminderPlanner.leads, id: \.self) { minutes in
+                    (minutes == 0 ? Text("reminder.atStart") : Text("reminder.before \(minutes)")).tag(minutes)
+                }
+            }
+            .frame(minHeight: DSMetrics.minTap)
+            if reminders.isDenied, reminders.lead != ReminderCenter.never {
+                Text("reminder.denied").font(DSFont.subheadline).foregroundStyle(DSColor.textSecondary)
+                Button("voice.openSettings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .frame(minHeight: DSMetrics.minTap)
+            }
+        } header: {
+            Text("reminder.title")
+        } footer: {
+            Text("reminder.footer")
         }
     }
 
