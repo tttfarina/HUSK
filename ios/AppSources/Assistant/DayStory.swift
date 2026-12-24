@@ -20,38 +20,9 @@ enum StoryPiece: Equatable {
     case item(StoryItem)
 }
 
-/// Turns a day, or a proposal, into one sentence.
+/// Turns a proposal into one sentence.
 @MainActor
 enum DayStory {
-    /// "En ce moment, ... Ensuite, ... Ce soir, ..."
-    static func pieces(tasks: [AgendaTask], now: Int, marked: Set<UUID> = []) -> [StoryPiece] {
-        let waiting = tasks.filter { !$0.isDone }
-        func items(_ list: [AgendaTask]) -> [StoryItem] {
-            list.map { StoryItem(id: $0.id, title: $0.title, drawing: $0.drawing, isMarked: marked.contains($0.id)) }
-        }
-        let timed = waiting.filter { $0.start != nil }
-        let current = timed.filter { ($0.start ?? 0) <= now && now < ($0.start ?? 0) + $0.minutes }
-        let morning = timed.filter { ($0.start ?? 0) > now && $0.period == .morning }
-        let afternoon = timed.filter { ($0.start ?? 0) > now && $0.period == .afternoon }
-        let evening = timed.filter { ($0.start ?? 0) > now && $0.period == .evening }
-        // Planned earlier today and not done: said without a word about being late.
-        let earlier = timed.filter { ($0.start ?? 0) + $0.minutes <= now }
-        var parts: [(String, [StoryItem])] = []
-        if !current.isEmpty { parts.append((L10n.string("story.now"), items(current))) }
-        if !morning.isEmpty { parts.append((L10n.string(current.isEmpty ? "story.morning" : "story.then"), items(morning))) }
-        if !afternoon.isEmpty {
-            let follows = !current.isEmpty && morning.isEmpty
-            parts.append((L10n.string(follows ? "story.then" : "story.afternoon"), items(afternoon)))
-        }
-        if !evening.isEmpty { parts.append((L10n.string("story.evening"), items(evening))) }
-        let free = waiting.filter { $0.start == nil } + earlier
-        if !free.isEmpty { parts.append((L10n.string("story.anytime"), items(free))) }
-        if parts.isEmpty {
-            return [.text(L10n.string(tasks.isEmpty ? "story.empty" : "story.over"))]
-        }
-        return sentence(parts)
-    }
-
     /// The proposal as a sentence: "Demain, ... Dans tes courses, ..."
     static func pieces(proposal: Proposal) -> [StoryPiece] {
         var groups: [(String, [StoryItem])] = []

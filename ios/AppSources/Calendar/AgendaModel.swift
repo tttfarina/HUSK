@@ -29,6 +29,7 @@ final class AgendaModel {
 
     var day: Date
     var mode: CalendarMode = .day
+    nonisolated static let hasCarriedKey = "calendar.hasCarried"
     var grown: UUID?
     var folded: Set<DayPeriod> = []
     var composer: ComposerStart?
@@ -121,12 +122,6 @@ final class AgendaModel {
         changed()
     }
 
-    /// The same, from the open task.
-    func applyToFollowing(_ id: UUID) {
-        guard let task = item(for: id) else { return }
-        act { try $0.applyToFollowing(task) } message: { _ in L10n.string("undo.followingDone") }
-    }
-
     private func changed() {
         reload()
         onChanged()
@@ -153,14 +148,6 @@ final class AgendaModel {
         act(more: following(task)) { try $0.setMinutes(task, minutes) } message: { pushed in
             Self.pushedText(pushed) ?? "\(task.title), \(PlannerFormat.minutes(minutes))"
         }
-    }
-
-    func toggleWeekday(_ task: AgendaTask, _ weekday: Int) {
-        guard let item = item(for: task.id) else { return }
-        var days = task.rule?.weekdays ?? []
-        if days.contains(weekday) { days.remove(weekday) } else { days.insert(weekday) }
-        let kept = task.rule?.frequency.usesWeekdays == true ? task.rule?.frequency : nil
-        act { try $0.setRule(item, RepeatRule(kept ?? .weekly, weekdays: days).valid) } message: { _ in nil }
     }
 
     func move(_ id: UUID, to period: DayPeriod, on date: Date? = nil, before next: UUID? = nil) {

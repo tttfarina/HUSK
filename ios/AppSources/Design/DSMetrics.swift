@@ -14,6 +14,8 @@ enum DSFont {
     static let clock = Font.system(.largeTitle, weight: .light).monospacedDigit()
     /// What the assistant says.
     static let voice = Font.system(.title2, weight: .light)
+    /// The name of the task being written: the only letters with serifs.
+    static let composer = Font.system(.title2, design: .serif, weight: .medium)
     static let title3 = Font.system(.title3, weight: .semibold)
     static let headline = Font.system(.subheadline, weight: .semibold)
     static let body = Font.system(.body)

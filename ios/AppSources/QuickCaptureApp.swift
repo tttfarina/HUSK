@@ -251,8 +251,7 @@ struct RootView: View {
                 .tag(AppTab.lists)
             if let assistant {
                 withBar(AssistantPage(
-                    assistant: assistant, profileSession: profileSession, agenda: agenda, start: $assistantStart,
-                    onShowTask: showTask))
+                    assistant: assistant, profileSession: profileSession, agenda: agenda, start: $assistantStart))
                     .tag(AppTab.assistant)
             }
             withBar(CalendarView(model: agenda, onOpenSpace: { showsSpace = true }))

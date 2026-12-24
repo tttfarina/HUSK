@@ -23,7 +23,7 @@ struct AppBar: View {
         .frame(height: 58)
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
-            (agenda.carried?.target == .bin ? DSColor.surfaceMuted : DSColor.background)
+            DSColor.background
                 .overlay(alignment: .top) { Rectangle().fill(DSColor.separator).frame(height: DSMetrics.hairline) }
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -33,13 +33,25 @@ struct AppBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
+    /// Large and named, so that it is seen as soon as a task is lifted.
     private var bin: some View {
-        HStack(spacing: DSSpace.s) {
-            Drawing("bin", .line, size: 20)
-            Text("cal.delete").font(DSFont.subheadline.weight(.medium))
+        let isAimed = agenda.carried?.target == .bin
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return HStack(spacing: DSSpace.s) {
+            Drawing("bin", .line, size: 24)
+            Text(isAimed ? "cal.bin.release" : "cal.bin").font(DSFont.callout.weight(.medium))
         }
-        .foregroundStyle(DSColor.textPrimary)
-        .scaleEffect(agenda.carried?.target == .bin ? 1.1 : 1)
+        .foregroundStyle(isAimed ? DSColor.background : DSColor.textPrimary)
+        .frame(maxWidth: .infinity)
+        .frame(height: 66)
+        .background(shape.fill(isAimed ? DSColor.textPrimary : DSColor.surface))
+        .overlay(shape.strokeBorder(
+            isAimed ? Color.clear : DSColor.control, style: StrokeStyle(lineWidth: 1.2, dash: [6, 4])))
+        .scaleEffect(isAimed ? 1.03 : 1)
+        .padding(.horizontal, DSSpace.l)
+        // Above the bar, closer to the finger.
+        .offset(y: -12)
+        .animation(DSMotion.calm, value: isAimed)
     }
 
     private var places: some View {

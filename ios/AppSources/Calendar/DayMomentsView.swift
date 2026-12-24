@@ -14,6 +14,8 @@ struct CarriedTask: Equatable {
     let task: AgendaTask
     var point: CGPoint
     var target: DropTarget?
+    /// The finger moved: letting go is no longer a simple long press.
+    var hasMoved = false
 }
 
 /// Where things are on the screen (global coordinates) while a task is carried. Not observed: it changes at every scroll.
@@ -56,6 +58,8 @@ struct DayMomentsView: View {
             }
         }
         .animation(DSMotion.settle, value: model.tasks(on: model.day))
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(DSMotion.settle) { model.grown = nil } }
     }
 }
 
@@ -67,6 +71,7 @@ private struct MomentCard: View {
 
     /// Goes back to false even when the system takes the gesture away.
     @GestureState private var isCarrying = false
+    @SwiftUI.AppStorage(AgendaModel.hasCarriedKey) private var hasCarried = false
 
     private var map: DropMap { model.map }
     private var carried: CarriedTask? { model.carried }
@@ -96,7 +101,10 @@ private struct MomentCard: View {
                 .fill(isTargeted ? DSColor.flame.opacity(0.14) : DSColor.surface))
         .overlay(
             RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous)
-                .strokeBorder(isTargeted ? DSColor.flame : DSColor.separator, lineWidth: 1))
+                .strokeBorder(
+                    isTargeted ? DSColor.flame : carried == nil ? DSColor.separator : DSColor.control,
+                    // Dashes while a task is carried: it can be put down here.
+                    style: StrokeStyle(lineWidth: 1, dash: carried == nil || isTargeted ? [] : [5, 4])))
         .padding(.horizontal, -14)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { map.periods[period] = $0 }
         .onChange(of: isCarrying) { _, carrying in if !carrying { letGo() } }
@@ -147,20 +155,16 @@ private struct MomentCard: View {
     private func row(_ task: AgendaTask) -> some View {
         let place = DropMap.Row(id: task.id, period: period)
         if case .period(_, let next) = carried?.target, next == task.id { mark }
-        Group {
-            if model.grown == task.id {
-                GrownTask(task: task, model: model)
-            } else {
-                AgendaTaskRow(
-                    task: task, isCurrent: task.id == currentID,
-                    onOpen: { withAnimation(DSMotion.settle) { model.grown = task.id } },
-                    onToggle: { model.toggleDone(task.id) },
-                    onSlide: { model.isHeld = $0 },
-                    onMinutes: { model.setMinutes(task.id, $0) })
-                    .opacity(carried?.task.id == task.id ? 0.25 : 1)
-                    .gesture(carry(task))
-                    .contextualMoves(task, model: model)
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            AgendaTaskRow(
+                task: task, isCurrent: task.id == currentID,
+                onToggle: { model.toggleDone(task.id) },
+                onSlide: { model.isHeld = $0 },
+                onMinutes: { model.setMinutes(task.id, $0) })
+                .opacity(carried?.task.id == task.id ? 0.25 : 1)
+                .gesture(carry(task))
+                .contextualMoves(task, model: model)
+            if model.grown == task.id { TaskActions(task: task, model: model).transition(.opacity) }
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { map.rows[place] = $0 }
         .onDisappear { map.rows[place] = nil }
@@ -173,9 +177,11 @@ private struct MomentCard: View {
                 guard case .second(true, let drag) = value else { return }
                 let point = drag?.location ?? map.rows[.init(id: task.id, period: period)]
                     .map { CGPoint(x: $0.midX, y: $0.midY) } ?? .zero
-                var next = CarriedTask(task: task, point: point)
+                var next = CarriedTask(task: task, point: point, hasMoved: carried?.hasMoved ?? false)
                 // Nothing is aimed at until the finger moves.
                 if drag.map({ abs($0.translation.width) + abs($0.translation.height) > 6 }) ?? false {
+                    next.hasMoved = true
+                    model.grown = nil
                     next.target = map.target(at: point, carrying: task, tasks: model.tasks(on: model.day))
                 }
                 model.carried = next
@@ -190,22 +196,29 @@ private struct MomentCard: View {
     /// After the end of the gesture, and of the one of the calendar. The task is already down, unless it was cancelled.
     private func letGo() {
         DispatchQueue.main.async {
-            if model.carried != nil { withAnimation(DSMotion.settle) { model.carried = nil } }
+            if let held = model.carried {
+                withAnimation(DSMotion.settle) {
+                    model.carried = nil
+                    // Held, then let go on the spot.
+                    if !held.hasMoved { model.grown = held.task.id }
+                }
+            }
             model.isHeld = false
         }
     }
 
     private func drop(_ task: AgendaTask) {
-        let target = carried?.target
+        guard let held = carried else { return letGo() }
         withAnimation(DSMotion.settle) {
             model.carried = nil
-            switch target {
+            switch held.target {
             case .period(let period, let next): model.move(task.id, to: period, before: next)
             case .day(let day): model.move(task.id, toDay: day)
             case .bin: model.delete(task.id)
-            case nil: break
+            case nil: if !held.hasMoved { model.grown = task.id }
             }
         }
+        if held.hasMoved { hasCarried = true }
         letGo()
     }
 }
@@ -219,6 +232,8 @@ private extension View {
                     Text("cal.moveTo \(L10n.string(period.nameKey))")
                 }
             }
+            if task.start != nil, !task.isDone { Button("cal.extend") { model.addTenMinutes(task.id) } }
+            Button("lists.renameLine") { model.grown = task.id }
             Button("cal.delete") { model.delete(task.id) }
         }
     }

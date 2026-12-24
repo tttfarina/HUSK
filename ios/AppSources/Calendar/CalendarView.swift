@@ -4,6 +4,7 @@ import PlannerCore
 
 /// The calendar: a day in moments, a week in lines, a month in a grid.
 struct CalendarView: View {
+    @SwiftUI.AppStorage(AgendaModel.hasCarriedKey) private var hasCarried = false
     @Bindable var model: AgendaModel
     let onOpenSpace: () -> Void
 
@@ -140,20 +141,39 @@ struct CalendarView: View {
                     GaugeRow(model: model, glass: glass, candle: candle) { showsTime = true }
                     if model.hasRest { DelayRow(model: model).padding(.vertical, -DSSpace.s) }
                 }
+                if !hasCarried, !model.tasks(on: model.day).isEmpty { firstTip }
                 TimelineView(.everyMinute) { timeline in
                     DayMomentsView(model: model, currentID: currentID(at: timeline.date))
                 }
-                Text("cal.tip")
-                    .font(DSFont.footnote)
-                    .foregroundStyle(DSColor.textSecondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                if hasCarried {
+                    Text("cal.tip")
+                        .font(DSFont.footnote)
+                        .foregroundStyle(DSColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                }
             }
         case .week:
             WeekLines(model: model) { day in open(day) }
         case .month:
             MonthGrid(model: model) { day in open(day) }
         }
+    }
+
+    /// Above the day until a task has been carried once: nothing else on the screen says that it is possible.
+    private var firstTip: some View {
+        HStack(spacing: DSSpace.m) {
+            Image(systemName: "hand.draw")
+                .font(DSFont.iconLarge)
+                .accessibilityHidden(true)
+            Text("cal.tip")
+                .font(DSFont.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(DSColor.textPrimary)
+        .padding(.horizontal, DSSpace.l)
+        .padding(.vertical, DSSpace.m)
+        .background(RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous).fill(DSColor.surfaceMuted))
     }
 
     private func currentID(at date: Date) -> UUID? {
@@ -392,7 +412,7 @@ private struct MonthGrid: View {
             ForEach(model.tasks(on: model.day)) { task in
                 AgendaTaskRow(
                     task: task, isCurrent: false,
-                    onOpen: { onOpen(model.day); model.grown = task.id },
+                    onOpen: { onOpen(model.day) },
                     onToggle: { model.toggleDone(task.id) },
                     onSlide: { model.isHeld = $0 },
                     onMinutes: { model.setMinutes(task.id, $0) })

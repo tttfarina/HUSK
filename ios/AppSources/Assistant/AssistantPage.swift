@@ -4,15 +4,13 @@ import IntentCore
 import ProfileCore
 import PlannerCore
 
-/// The page of the spirit. It tells the day in one sentence; a request rewrites the sentence, and the person says yes
-/// or no. The spirit is the microphone. Older requests are behind one small drawing, on the left.
+/// The page of the spirit. One question, and the bar to write or speak; a request becomes a sentence, and the person
+/// says yes or no. Touching the spirit speaks too. Older requests are behind one small drawing, on the left.
 struct AssistantPage: View {
     let assistant: AssistantSession
     let profileSession: ProfileSession
     let agenda: AgendaModel
     @Binding var start: AssistantStart
-    /// Opens the calendar on a task.
-    let onShowTask: (UUID) -> Void
 
     @State private var text = ""
     @State private var editing: CardEditTarget?
@@ -124,13 +122,20 @@ struct AssistantPage: View {
                 .padding(.top, DSSpace.xl)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
+            .onTapGesture { isWriting = false }
             .frame(maxHeight: .infinity)
             spirit
             foot
                 .padding(.horizontal, DSSpace.page)
                 .padding(.bottom, DSSpace.m)
         }
+        .contentShape(Rectangle())
+        // Anywhere on the page, the bar included: a short pull down puts the keyboard away.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 16).onChanged { value in
+                let (x, y) = (value.translation.width, value.translation.height)
+                if isWriting, y > 24, y > abs(x) * 1.2 { isWriting = false }
+            })
         .overlay(alignment: .topLeading) {
             Button { showsDrawer = true } label: {
                 Drawing("past", .line, size: 18)
@@ -207,21 +212,10 @@ struct AssistantPage: View {
                 .foregroundStyle(DSColor.textPrimary)
                 .textSelection(.enabled)
         } else {
-            TimelineView(.everyMinute) { timeline in
-                let tasks = agenda.tasks(on: timeline.date)
-                StoryView(
-                    pieces: DayStory.pieces(
-                        tasks: tasks, now: PlannerLogic.minuteOfDay(timeline.date, calendar: .current), marked: markedIDs),
-                    isCompact: tasks.filter { !$0.isDone }.count > 6, onTouch: onShowTask)
+            if noted == nil {
+                Text("assistant.page.ask").font(DSFont.voice).foregroundStyle(DSColor.textPrimary)
             }
         }
-    }
-
-    /// The tasks the last accepted proposal touched, for the coloured line under their name.
-    private var markedIDs: Set<UUID> {
-        guard let noted else { return [] }
-        let names = Set(noted.cards.filter { noted.isIncluded($0.id) }.map { $0.title.localizedLowercase })
-        return Set(agenda.tasks(on: Date()).filter { names.contains($0.title.localizedLowercase) }.map(\.id))
     }
 
     private func touch(_ id: UUID, in proposal: Proposal) {
@@ -324,29 +318,65 @@ struct AssistantPage: View {
         .buttonStyle(.plain)
     }
 
+    /// The bar to write or speak: the first thing to see on the page.
     private var field: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            TextField(text: $text, axis: .vertical) { Text("assistant.page.talkTo \(assistant.displayName)") }
-                .lineLimit(1...5)
-                .font(DSFont.body)
-                .focused($isWriting)
-                .submitLabel(.send)
-                .padding(.vertical, DSSpace.m)
-                .onChange(of: text) { _, new in changed(new) }
-            if !text.isEmpty {
-                Button(action: sendTyped) {
-                    Drawing("up", .line, size: 22)
-                        .frame(width: DSMetrics.minTap, height: 48)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("commandbar.send"))
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return VStack(spacing: 0) {
+            if isWriting {
+                // Says that the keyboard can be pulled down.
+                Capsule().fill(DSColor.control).frame(width: 36, height: 4)
+                    .padding(.top, DSSpace.s)
+                    .accessibilityHidden(true)
             }
+            HStack(alignment: .bottom, spacing: DSSpace.s) {
+                TextField(text: $text, axis: .vertical) { Text("assistant.page.writeTo \(assistant.displayName)") }
+                    .lineLimit(1...5)
+                    .font(DSFont.title3.weight(.regular))
+                    .foregroundStyle(DSColor.textPrimary)
+                    .focused($isWriting)
+                    .submitLabel(.send)
+                    .frame(minHeight: DSMetrics.minTap)
+                    .onChange(of: text) { _, new in changed(new) }
+                barButton
+            }
+            .padding(.leading, DSSpace.xl - DSSpace.xs)
+            .padding(.trailing, DSSpace.m)
+            .padding(.vertical, DSSpace.m)
         }
-        .foregroundStyle(DSColor.textPrimary)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(isWriting ? DSColor.flame : DSColor.textPrimary).frame(height: 1.5)
+        .background(shape.fill(DSColor.surface))
+        .overlay(shape.strokeBorder(isWriting ? DSColor.flame : DSColor.control, lineWidth: isWriting ? 1.6 : 1))
+        .shadow(color: .black.opacity(0.08), radius: 16, y: 6)
+        .contentShape(shape)
+        .onTapGesture { isWriting = true }
+        .animation(DSMotion.calm, value: isWriting)
+        // A little wider than the text of the page.
+        .padding(.horizontal, -DSSpace.s)
+    }
+
+    /// Speak while nothing is written, send afterwards: always the same place.
+    private var barButton: some View {
+        Button { if text.isEmpty { talk() } else { sendTyped() } } label: {
+            HStack(spacing: 6) {
+                if text.isEmpty {
+                    Image(systemName: "waveform")
+                    Text("cal.composer.speak")
+                } else {
+                    Drawing("up", .line, size: 20)
+                }
+            }
+            .font(DSFont.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(DSColor.background)
+            .padding(.horizontal, DSSpace.m)
+            .frame(minWidth: 40, minHeight: 40)
+            .background(Capsule().fill(DSColor.textPrimary))
+            .frame(minHeight: DSMetrics.minTap)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(text.isEmpty && dictation.state.isBusy)
+        .accessibilityLabel(text.isEmpty ? Text("voice.talk \(assistant.displayName)") : Text("commandbar.send"))
     }
 
     private var voiceControl: some View {

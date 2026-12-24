@@ -53,7 +53,8 @@ struct AgendaTaskRow: View {
     let task: AgendaTask
     /// The task of the moment.
     let isCurrent: Bool
-    let onOpen: () -> Void
+    /// A tap. Nil in the day: a task only answers to a long press there.
+    var onOpen: (() -> Void)?
     let onToggle: () -> Void
     /// The duration is held, or let go: nothing else must answer to the same finger.
     let onSlide: (Bool) -> Void
@@ -89,9 +90,8 @@ struct AgendaTaskRow: View {
         }
         .frame(minHeight: 46)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
+        .modifier(Tap(action: onOpen))
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
         .accessibilityValue(task.isDone ? Text("cal.done") : Text(verbatim: ""))
         .accessibilityAction(named: task.isDone ? Text("cal.reopen") : Text("cal.finish"), onToggle)
         .accessibilityAdjustableAction { direction in
@@ -124,6 +124,19 @@ struct AgendaTaskRow: View {
             .sensoryFeedback(.selection, trigger: slid)
     }
 
+    /// No gesture at all when there is nothing to do, so that the tap goes to what is behind.
+    private struct Tap: ViewModifier {
+        let action: (() -> Void)?
+
+        func body(content: Content) -> some View {
+            if let action {
+                content.onTapGesture(perform: action).accessibilityAddTraits(.isButton)
+            } else {
+                content
+            }
+        }
+    }
+
     private func letGo() {
         slid = nil
         // After the gesture of the calendar, which ends at the same time.
@@ -141,104 +154,53 @@ struct AgendaTaskRow: View {
     }
 }
 
-/// The task opened in its place: everything about it, without leaving the day.
-struct GrownTask: View {
+/// What a long press offers, just under the task: more time, another name, or the bin. Nothing covers the day.
+struct TaskActions: View {
     let task: AgendaTask
     let model: AgendaModel
+    @State private var isNaming = false
     @State private var name = ""
-    @State private var minutes: Int
-    @FocusState private var isNaming: Bool
-
-    init(task: AgendaTask, model: AgendaModel) {
-        self.task = task
-        self.model = model
-        _minutes = State(initialValue: task.minutes)
-    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DSSpace.m) {
-            HStack(spacing: DSSpace.m) {
-                Button(action: close) {
-                    Drawing(task.drawing, size: 26)
-                        .frame(width: 30, height: DSMetrics.minTap, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("cal.close"))
-                TextField(text: $name) { Text("cal.name") }
-                    .font(DSFont.title3.weight(.medium))
-                    .submitLabel(.done)
-                    .focused($isNaming)
-                    .onSubmit { model.rename(task.id, name) }
-                Button { model.toggleDone(task.id) } label: {
-                    CheckRing(isDone: task.isDone, repeats: task.rule != nil, size: 24)
-                        .frame(width: 38, height: DSMetrics.minTap, alignment: .trailing)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(task.isDone ? Text("cal.reopen") : Text("cal.finish"))
+        HStack(spacing: DSSpace.s) {
+            if task.start != nil, !task.isDone {
+                action("cal.extend", "plus") { model.addTenMinutes(task.id) }
             }
-            moments
-            if task.start != nil { slider }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: DSSpace.m) {
-                    Label {
-                        task.rule.map { Text(verbatim: $0.label) } ?? Text("repeat.once")
-                    } icon: {
-                        Image(systemName: "repeat")
-                    }
-                    .foregroundStyle(DSColor.textSecondary)
-                    if task.isChanged {
-                        Spacer(minLength: 0)
-                        // Changed for this day only: one touch for the next ones.
-                        Button { model.applyToFollowing(task.id) } label: {
-                            Text("undo.following").underline().foregroundStyle(DSColor.textPrimary)
-                                .frame(minHeight: DSMetrics.minTap)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .font(DSFont.footnote)
-                WeekdayPicker(selection: task.rule?.weekdays ?? []) { model.toggleWeekday(task, $0) }
+            action("lists.renameLine", "pencil") {
+                name = task.title
+                isNaming = true
             }
+            action("cal.delete", "trash") { withAnimation(DSMotion.settle) { model.delete(task.id) } }
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, DSSpace.s)
-        .onAppear { name = task.title }
-        .onChange(of: task.minutes) { _, new in minutes = new }
-        .onChange(of: isNaming) { _, focused in if !focused { model.rename(task.id, name) } }
-    }
-
-    private var moments: some View {
-        HStack(spacing: 0) {
-            ForEach(DayPeriod.allCases) { period in
-                let isOn = task.period == period
-                Button { withAnimation(DSMotion.settle) { model.move(task.id, to: period) } } label: {
-                    Text(period.shortTitleKey)
-                        .font(DSFont.subheadline.weight(isOn ? .semibold : .regular))
-                        .foregroundStyle(isOn ? DSColor.textPrimary : DSColor.textSecondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(minHeight: DSMetrics.minTap)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-                if period != DayPeriod.allCases.last { Spacer(minLength: DSSpace.xs) }
+        .padding(.bottom, DSSpace.xs)
+        .alert(Text("lists.renameLine"), isPresented: $isNaming) {
+            TextField(text: $name) { Text("cal.name") }
+            Button("cal.close", role: .cancel) {}
+            Button("lists.save") {
+                model.rename(task.id, name)
+                model.grown = nil
             }
         }
     }
 
-    private var slider: some View {
-        DurationControl(minutes: $minutes, tint: TaskColour.color(task.color), onEnd: keepMinutes)
-            .onDisappear(perform: keepMinutes)
-    }
-
-    private func keepMinutes() { model.setMinutes(task.id, minutes) }
-
-    private func close() {
-        model.rename(task.id, name)
-        withAnimation(DSMotion.settle) { model.grown = nil }
+    private func action(_ title: LocalizedStringKey, _ symbol: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol).imageScale(.small)
+                Text(title)
+            }
+            .font(DSFont.footnote.weight(.medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(DSColor.textPrimary)
+            .padding(.horizontal, DSSpace.m)
+            .frame(minHeight: 34)
+            .background(Capsule().fill(DSColor.surfaceMuted))
+            .frame(minHeight: DSMetrics.minTap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
