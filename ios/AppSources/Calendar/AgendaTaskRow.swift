@@ -42,7 +42,8 @@ private extension Path {
     /// An arc that does not join the previous one.
     mutating func addArcSeparately(center: CGPoint, radius: CGFloat, from: Double, to: Double) {
         let start = Angle.degrees(from).radians
-        move(to: CGPoint(x: center.x + radius * cos(start), y: center.y + radius * sin(start)))
+        let (across, down) = (CGFloat(cos(start)), CGFloat(sin(start)))
+        move(to: CGPoint(x: center.x + radius * across, y: center.y + radius * down))
         addArc(center: center, radius: radius, startAngle: .degrees(from), endAngle: .degrees(to), clockwise: true)
     }
 }

@@ -21,6 +21,7 @@ enum StoryPiece: Equatable {
 }
 
 /// Turns a day, or a proposal, into one sentence.
+@MainActor
 enum DayStory {
     /// "En ce moment, ... Ensuite, ... Ce soir, ..."
     static func pieces(tasks: [AgendaTask], now: Int, marked: Set<UUID> = []) -> [StoryPiece] {
