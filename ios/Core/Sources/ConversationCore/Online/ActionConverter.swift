@@ -33,15 +33,18 @@ public struct ActionConverter {
     private let today: CivilDate
     private let minuteNow: Int
     private let refs: [String: OnlineItemSource]
+    private let french: Bool
     private let makeID: () -> UUID
 
     public init(
-        now: Date, calendar: Calendar, refs: [String: OnlineItemSource], makeID: @escaping () -> UUID = UUID.init
+        now: Date, calendar: Calendar, refs: [String: OnlineItemSource], french: Bool = true,
+        makeID: @escaping () -> UUID = UUID.init
     ) {
         self.calendar = calendar
         self.today = CivilDate(date: now, calendar: calendar)
         self.minuteNow = TurnRequestBuilder.minuteOfDay(now, calendar)
         self.refs = refs
+        self.french = french
         self.makeID = makeID
     }
 
@@ -54,7 +57,22 @@ public struct ActionConverter {
             if let date = item.plannedDate { load[CivilDate(date: date, calendar: calendar), default: 0] += item.minutes }
         }
 
+        // Where the new tasks are in `result.cards`, by the id the answer gave them.
+        var createdAt: [String: Int] = [:]
         for action in actions {
+            // Steps of a task created earlier in this answer go inside its card.
+            if case let .createSubtasks(_, parentRef, subtasks) = action, refs[parentRef] == nil {
+                if let index = createdAt[parentRef], let titles = stepTitles(subtasks) {
+                    var card = result.cards[index]
+                    card.steps += titles
+                    if card.isComplete {
+                        result.cards[index] = card
+                        continue
+                    }
+                }
+                result.dropped += 1
+                continue
+            }
             guard let cards = cards(for: action) else {
                 result.dropped += 1
                 continue
@@ -72,6 +90,7 @@ public struct ActionConverter {
             }
             newTasks += created.count
             for (day, minutes) in addition { load[day, default: 0] += minutes }
+            if case let .createTask(id?, _, _, _, _) = action { createdAt[id] = result.cards.count }
             result.cards.append(contentsOf: cards)
         }
         return result
@@ -118,17 +137,20 @@ public struct ActionConverter {
     }
 
     private func addSteps(parentRef: String, subtasks: [OnlineSubtask]) -> [ActionCard]? {
-        guard let parent = refs[parentRef], !parent.isDone,
-              (1...OnlineLimits.maxSubtasks).contains(subtasks.count) else { return nil }
+        guard let parent = refs[parentRef], !parent.isDone, let titles = stepTitles(subtasks) else { return nil }
+        // The title shown is the task's own.
+        let card = ActionCard(id: makeID(), kind: .addSteps, title: parent.title, taskID: parent.id, steps: titles)
+        return card.isComplete ? [card] : nil
+    }
+
+    private func stepTitles(_ subtasks: [OnlineSubtask]) -> [String]? {
+        guard (1...OnlineLimits.maxSubtasks).contains(subtasks.count) else { return nil }
         var titles: [String] = []
         for subtask in subtasks {
             guard isDuration(subtask.durationMinutes) else { return nil }
             if let title = text(subtask.title, limit: OnlineLimits.maxTitle) { titles.append(title) }
         }
-        guard !titles.isEmpty else { return nil }
-        // The title shown is the task's own.
-        let card = ActionCard(id: makeID(), kind: .addSteps, title: parent.title, taskID: parent.id, steps: titles)
-        return card.isComplete ? [card] : nil
+        return titles.isEmpty ? nil : titles
     }
 
     /// The event itself (a block when it has a time), then each milestone on its own day with its steps.
@@ -192,7 +214,12 @@ public struct ActionConverter {
         guard (1...OnlineLimits.maxShoppingItems).contains(names.count) else { return nil }
         let cards = names.compactMap { name -> ActionCard? in
             guard let clean = text(name, limit: OnlineLimits.maxShoppingName) else { return nil }
-            let card = ActionCard(id: makeID(), kind: .addShoppingItem, title: clean)
+            var card = ActionCard(id: makeID(), kind: .addShoppingItem, title: clean)
+            // "2 kg de tomates" is the product "Tomates" and the quantity "2 kg".
+            if let phrase = ProductReader.read(clean), let amount = phrase.amount {
+                card.title = [phrase.name, phrase.kind].compactMap { $0 }.joined(separator: " ")
+                card.quantity = amount.text(french: french)
+            }
             return card.isComplete ? card : nil
         }
         return cards.isEmpty ? nil : cards

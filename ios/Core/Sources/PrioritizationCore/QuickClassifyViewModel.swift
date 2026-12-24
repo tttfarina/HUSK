@@ -21,7 +21,7 @@ public final class QuickClassifyViewModel {
     /// Takes a snapshot of the unsorted tasks (oldest first) of a domain (nil = all).
     public init(store: TaskStore, domain: TaskDomain? = nil) {
         self.store = store
-        let all = (try? store.allTasks()) ?? []
+        let all = (try? store.allTasks().withoutRepeats) ?? []
         self.queue = Prioritizer.toClassify(all, domain: domain)
     }
 

@@ -175,6 +175,29 @@ final class ActionConverterTests: XCTestCase {
         XCTAssertEqual(card?.isComplete, true)
     }
 
+    func testStepsOfATaskCreatedInTheSameAnswerGoInsideItsCard() {
+        let garage = OnlineAction.createTask(
+            id: "g1", title: "Ranger le garage", date: nil, startTime: nil, durationMinutes: 90)
+        let steps = OnlineAction.createSubtasks(id: nil, parentRef: "g1", subtasks: [
+            OnlineSubtask(title: "Vider le sol", durationMinutes: 30),
+            OnlineSubtask(title: "Trier les étagères", durationMinutes: 30)
+        ])
+        let result = converter().convert([task(), garage, steps])
+        XCTAssertEqual(result.dropped, 0)
+        XCTAssertEqual(result.cards.map(\.title), ["Appeler le plombier", "Ranger le garage"])
+        XCTAssertEqual(result.cards.map(\.steps), [[], ["Vider le sol", "Trier les étagères"]])
+    }
+
+    func testStepsOfANewTaskThatWasLeftOutAreLeftOutToo() {
+        let past = OnlineAction.createTask(
+            id: "g1", title: "Ranger", date: "2020-01-01", startTime: nil, durationMinutes: 90)
+        let steps = OnlineAction.createSubtasks(
+            id: nil, parentRef: "g1", subtasks: [OnlineSubtask(title: "Vider", durationMinutes: 30)])
+        let result = converter().convert([past, steps])
+        XCTAssertEqual(result.dropped, 2)
+        XCTAssertTrue(result.cards.isEmpty)
+    }
+
     func testAnUnknownOrFinishedReferenceDropsTheAction() {
         let steps = [OnlineSubtask(title: "Étape", durationMinutes: 10)]
         let unknown = OnlineAction.createSubtasks(id: nil, parentRef: "t9", subtasks: steps)
@@ -218,6 +241,13 @@ final class ActionConverterTests: XCTestCase {
         XCTAssertEqual(result.cards.map(\.title), ["Lait", "Pain complet"])
         XCTAssertTrue(result.cards.allSatisfy { $0.kind == .addShoppingItem })
         XCTAssertEqual(converter().convert([.addShopping(id: nil, names: ["a@b.fr"])]).dropped, 1)
+    }
+
+    func testAQuantityWrittenInTheNameBecomesTheQuantityOfTheArticle() {
+        let names = ["2 kg de tomates", "500 g de tomates cerises", "Lait"]
+        let cards = converter().convert([.addShopping(id: nil, names: names)]).cards
+        XCTAssertEqual(cards.map(\.title), ["Tomates", "Tomates cerises", "Lait"])
+        XCTAssertEqual(cards.map(\.quantity), ["2 kg", "500 g", nil])
     }
 
     func testANoteIsKeptAsATextCardUnlessItHoldsALink() {

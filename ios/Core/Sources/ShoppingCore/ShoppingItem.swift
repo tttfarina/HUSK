@@ -21,6 +21,13 @@ public final class ShoppingItem {
     public var position: Int
     public var createdAt: Date
     public var checkedAt: Date?
+    // Courses. All optional so existing stores migrate without any change (lightweight migration).
+    /// The trip this product belongs to. Nil = the list being prepared.
+    public var tripID: UUID?
+    /// "grappe", "demi-écrémé", a brand... Nil = no matter which.
+    public var kind: String?
+    /// Encoded `ProductNeed` (who asked for it and how much). Nil = only the free text of `quantity`.
+    public var needData: Data?
 
     public init(
         id: UUID = UUID(),
@@ -37,6 +44,9 @@ public final class ShoppingItem {
         self.position = position
         self.createdAt = createdAt
         self.checkedAt = nil
+        self.tripID = nil
+        self.kind = nil
+        self.needData = nil
     }
 }
 

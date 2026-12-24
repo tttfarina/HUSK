@@ -139,7 +139,8 @@ public final class RemoteResponder: ConversationResponder, OnlineAssistant {
             }
         } else if !response.actions.isEmpty {
             let converter = ActionConverter(
-                now: now(), calendar: calendar, refs: refs, makeID: { [engine] in engine.newCardID() })
+                now: now(), calendar: calendar, refs: refs, french: context.language == .fr,
+                makeID: { [engine] in engine.newCardID() })
             let conversion = converter.convert(response.actions)
             // Actions were announced but none survived the checks: the answer is not trusted at all.
             guard !conversion.cards.isEmpty else { return nil }

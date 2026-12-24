@@ -163,7 +163,7 @@ public final class AssistantEngine {
     /// Open tasks that are not on `day` yet, most important first. Blocks with a start time and tasks planned for a
     /// later day are left alone.
     private func planDay(day: DayReference) -> AssistantOutcome {
-        guard let all = try? taskStore.allTasks() else { return .info(key: "assistant.info.error") }
+        guard let all = try? taskStore.allTasks().withoutRepeats else { return .info(key: "assistant.info.error") }
         let target = calendar.startOfDay(for: day.date(from: now(), calendar: calendar))
         let eligible = Prioritizer.ordered(all).filter { task in
             guard task.startMinuteOfDay == nil else { return false }
@@ -188,7 +188,7 @@ public final class AssistantEngine {
 
     /// Tasks planned today or before and not done, proposed for `day`.
     private func postpone(to day: DayReference) -> AssistantOutcome {
-        guard let all = try? taskStore.allTasks() else { return .info(key: "assistant.info.error") }
+        guard let all = try? taskStore.allTasks().withoutRepeats else { return .info(key: "assistant.info.error") }
         let startOfToday = calendar.startOfDay(for: now())
         guard let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) else {
             return .info(key: "assistant.info.error")

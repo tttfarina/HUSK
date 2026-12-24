@@ -3,7 +3,7 @@ import XCTest
 
 /// What must never leave the phone: e-mail, links, numbers, addresses, health, the person's name, control characters.
 final class SensitiveDataFilterTests: XCTestCase {
-    private let filter = SensitiveDataFilter(protectedNames: ["Timothé Farina"])
+    private let filter = SensitiveDataFilter(protectedNames: ["Jérémie Durand"])
 
     private func finding(_ text: String) -> SensitiveDataFilter.Finding? { filter.finding(in: text) }
 
@@ -82,12 +82,12 @@ final class SensitiveDataFilterTests: XCTestCase {
     }
 
     func testTheNameOfThePersonStaysOnThePhone() {
-        XCTAssertEqual(finding("appeler Timothé demain"), .personalName)
-        XCTAssertEqual(finding("rdv de TIMOTHE"), .personalName, "no accent, no case")
-        XCTAssertEqual(finding("courrier pour M. Farina"), .personalName)
+        XCTAssertEqual(finding("appeler Jérémie demain"), .personalName)
+        XCTAssertEqual(finding("rdv de JEREMIE"), .personalName, "no accent, no case")
+        XCTAssertEqual(finding("courrier pour M. Durand"), .personalName)
         XCTAssertEqual(finding("je m'appelle Paul"), .personalName)
         XCTAssertEqual(finding("my name is Anna"), .personalName)
-        XCTAssertNil(SensitiveDataFilter().finding(in: "appeler Timothé demain"), "no name configured: nothing to protect")
+        XCTAssertNil(SensitiveDataFilter().finding(in: "appeler Jérémie demain"), "no name configured: nothing to protect")
     }
 
     // MARK: Characters and cleaning

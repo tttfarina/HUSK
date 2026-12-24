@@ -16,7 +16,6 @@ struct MeView: View {
     @State private var learningErased = false
     @State private var confirmEraseProgress = false
     @State private var progressErased = false
-    @State private var showsIntroduction = false
     @SwiftUI.AppStorage(DictationController.autoSendKey) private var voiceAutoSend = false
     @SwiftUI.AppStorage(DictationController.serverConsentKey) private var voiceServerConsent = false
     @SwiftUI.AppStorage(SpokenReplyService.speakRepliesKey) private var speakReplies = false
@@ -116,15 +115,10 @@ struct MeView: View {
             .sheet(isPresented: $showsProfile) {
                 MyProfileView(session: profileSession)
             }
-            .fullScreenCover(isPresented: $showsIntroduction) {
-                IntroductionView(
-                    profile: profileSession.profile, store: profileSession.store, isReplay: true
-                ) { showsIntroduction = false }
-            }
         }
     }
 
-    /// Voice and introduction. Dictation is never required; the reading aloud is off until chosen.
+    /// Voice. Dictation is never required; the reading aloud is off until chosen.
     private var voiceSection: some View {
         Section {
             Toggle(isOn: $voiceAutoSend) {
@@ -141,9 +135,6 @@ struct MeView: View {
             }
             Toggle(isOn: $voiceServerConsent) {
                 Label("voice.serverConsent", systemImage: "icloud").frame(minHeight: DSMetrics.minTap)
-            }
-            Button { showsIntroduction = true } label: {
-                Label("me.intro.replay", systemImage: "book.pages").frame(minHeight: DSMetrics.minTap)
             }
         } header: {
             Text("voice.section")
@@ -170,7 +161,7 @@ struct MeView: View {
                 ) {
                     Text("progress.settings.element.none").tag(GrowingElement?.none)
                     ForEach(GrowingElement.allCases) { element in
-                        Text(LocalizedStringKey("progress.element.\(element.rawValue)")).tag(GrowingElement?.some(element))
+                        Text(L10n.key("progress.element.\(element.rawValue)")).tag(GrowingElement?.some(element))
                     }
                 }
                 .frame(minHeight: 44)

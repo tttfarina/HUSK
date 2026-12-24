@@ -70,6 +70,11 @@ struct WelcomeView: View {
 
     // MARK: Header and buttons
 
+    /// The spirit already has its name when it was met before.
+    private var steps: [OnboardingStep] {
+        OnboardingStep.allCases.filter { $0 != .assistantName || flow.profile.spiritMetAt == nil }
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
             Button { run { try flow.back() } } label: {
@@ -84,14 +89,14 @@ struct WelcomeView: View {
             Spacer()
             // Three discreet dots. The current one is also larger, so colour is not the only cue.
             HStack(spacing: 8) {
-                ForEach(OnboardingStep.allCases, id: \.self) { step in
+                ForEach(steps, id: \.self) { step in
                     Circle()
                         .fill(step == flow.step ? DSColor.accent : Color.secondary.opacity(0.35))
                         .frame(width: step == flow.step ? 10 : 7, height: step == flow.step ? 10 : 7)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("welcome.progress \(flow.step.index + 1)"))
+            .accessibilityLabel(Text("welcome.progress \((steps.firstIndex(of: flow.step) ?? 0) + 1)"))
             Spacer()
             // Keeps the dots centred.
             Color.clear.frame(width: 44, height: 44)

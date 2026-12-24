@@ -79,20 +79,17 @@ public final class OnlineGate {
     @ObservationIgnored private let reachability: any OnlineReachability
     @ObservationIgnored private let switchStorage: any OnlineSwitchStorage
     @ObservationIgnored private let now: () -> Date
-    @ObservationIgnored private let calendar: Calendar
     private var enabledValue: Bool
 
     public init(
         isConfigured: Bool, consent: OnlineConsent, reachability: any OnlineReachability,
-        switchStorage: any OnlineSwitchStorage = UserDefaultsSwitchStorage(), now: @escaping () -> Date = Date.init,
-        calendar: Calendar = .current
+        switchStorage: any OnlineSwitchStorage = UserDefaultsSwitchStorage(), now: @escaping () -> Date = Date.init
     ) {
         self.isConfigured = isConfigured
         self.consent = consent
         self.reachability = reachability
         self.switchStorage = switchStorage
         self.now = now
-        self.calendar = calendar
         self.enabledValue = switchStorage.loadEnabled() ?? true
     }
 
@@ -128,19 +125,19 @@ public final class OnlineGate {
         assistantPausedUntil = nil
         assistantPausedMessage = nil
         quotaRemaining = remaining
-        // The server says none is left: no need to ask again before tomorrow.
-        if remaining == 0 { quotaReachedUntil = startOfNextDay() }
+        // The server says none is left: no need to ask again before it counts from zero.
+        if remaining == 0 { quotaReachedUntil = startOfNextServerDay() }
     }
 
     public func noteFailure(_ failure: OnlineFailure) {
         switch failure {
         case .quota:
             quotaRemaining = 0
-            quotaReachedUntil = startOfNextDay()
+            quotaReachedUntil = startOfNextServerDay()
         case .paused(let message, let after):
             // Until the end of the day (the server pauses until midnight UTC), or as long as it says, at most a day and a half.
             let seconds = after.map { min(max(TimeInterval($0), 1), Self.maxAssistantPause) }
-            assistantPausedUntil = seconds.map { now().addingTimeInterval($0) } ?? startOfNextDay()
+            assistantPausedUntil = seconds.map { now().addingTimeInterval($0) } ?? startOfNextServerDay()
             assistantPausedMessage = message
         case .rateLimited(let after):
             pause(after.map { TimeInterval($0) } ?? Self.rateLimitPause)
@@ -163,9 +160,10 @@ public final class OnlineGate {
         pausedUntil = now().addingTimeInterval(max(capped, 1))
     }
 
-    private func startOfNextDay() -> Date {
-        let start = calendar.startOfDay(for: now())
-        return calendar.date(byAdding: .day, value: 1, to: start) ?? now().addingTimeInterval(86_400)
+    /// The server counts in UTC days, wherever the phone is (a UTC day always lasts 86,400 seconds here).
+    private func startOfNextServerDay() -> Date {
+        let days = (now().timeIntervalSince1970 / 86_400).rounded(.down) + 1
+        return Date(timeIntervalSince1970: days * 86_400)
     }
 
     /// Forgets what the calls taught (the person pressed "try again").

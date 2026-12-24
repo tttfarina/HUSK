@@ -128,7 +128,7 @@ public final class DayEndReview {
     /// Looks at the tasks again. `bedtimeMinute`: from the profile, if any.
     public func refresh(bedtimeMinute: Int?) {
         let all: [TaskItem]
-        do { all = try store.allTasks() } catch {
+        do { all = try store.allTasks().withoutRepeats } catch {
             saveFailed = true
             return
         }

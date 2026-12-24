@@ -2,29 +2,8 @@ import SwiftUI
 import UIKit
 import VoiceCore
 
-// The pieces of the interface around the dictation: the microphone button, the message when it did not work, and the
-// explanation / agreement shown before the first use. What is shown while listening is `VoiceListeningView`.
-
-// MARK: - Microphone button
-
-struct MicrophoneButton: View {
-    let controller: DictationController
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "mic")
-                .font(.body.weight(.medium))
-                .foregroundStyle(DSColor.textPrimary)
-                .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(controller.state.isBusy)
-        .accessibilityLabel(Text("voice.start"))
-        .accessibilityHint(Text("voice.hint"))
-    }
-}
+// The pieces of the interface around the dictation: the message when it did not work, and the explanation / agreement
+// shown before the first use.
 
 // MARK: - Status line
 

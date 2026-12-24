@@ -21,6 +21,21 @@ public final class Note {
     public var stateRaw: String
     /// When the note was archived. Optional so existing stores migrate without any change.
     public var archivedAt: Date?
+    /// True for a note kept for itself (the "Notes" tab): it is never offered for sorting. Nil is read as false.
+    public var isPageFlag: Bool?
+
+    public var isPage: Bool { isPageFlag ?? false }
+
+    /// First line of the text.
+    public var title: String {
+        text.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? text
+    }
+
+    /// What follows the first line.
+    public var body: String {
+        guard let cut = text.firstIndex(of: "\n") else { return "" }
+        return String(text[text.index(after: cut)...])
+    }
 
     public var state: NoteState {
         get { NoteState(rawValue: stateRaw) ?? .toSort }
@@ -40,6 +55,7 @@ public final class Note {
         self.modifiedAt = modifiedAt ?? createdAt
         self.stateRaw = state.rawValue
         self.archivedAt = nil
+        self.isPageFlag = nil
     }
 }
 

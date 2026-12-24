@@ -66,6 +66,12 @@ public final class Profile {
     public var assistantFaceRaw: String?
     public var assistantAccessoryRaw: String?
     public var assistantToneRaw: String?
+    // The spirit (see `SpiritLook`). Optional for the same reason.
+    public var spiritNatureRaw: String?
+    public var spiritTintRaw: String?
+    public var spiritEyesRaw: String?
+    /// When the spirit was met for the first time. Nil = not yet.
+    public var spiritMetAt: Date?
 
     public var createdAt: Date
     public var modifiedAt: Date
@@ -100,6 +106,10 @@ public final class Profile {
         self.assistantFaceRaw = nil
         self.assistantAccessoryRaw = nil
         self.assistantToneRaw = nil
+        self.spiritNatureRaw = nil
+        self.spiritTintRaw = nil
+        self.spiritEyesRaw = nil
+        self.spiritMetAt = nil
         self.createdAt = createdAt
         self.modifiedAt = createdAt
     }

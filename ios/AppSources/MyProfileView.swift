@@ -43,9 +43,9 @@ struct MyProfileView: View {
                     Section {
                         ProfileQuestionInput(profile: session.profile, question: question)
                     } header: {
-                        Text(LocalizedStringKey("profile.q.\(question.rawValue).title"))
+                        Text(L10n.key("profile.q.\(question.rawValue).title"))
                     } footer: {
-                        Text(LocalizedStringKey("profile.q.\(question.rawValue).reason"))
+                        Text(L10n.key("profile.q.\(question.rawValue).reason"))
                     }
                 }
                 dataSection

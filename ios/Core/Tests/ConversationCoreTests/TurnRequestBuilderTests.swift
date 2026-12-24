@@ -6,7 +6,7 @@ import ProfileCore
 /// The context sent with a sentence is minimal and built on the phone.
 final class TurnRequestBuilderTests: XCTestCase {
     private func builder(
-        names: [String] = ["Timothé"], language: OnboardingLanguage = .fr, tone: AssistantTone = .warm,
+        names: [String] = ["Jérémie"], language: OnboardingLanguage = .fr, tone: AssistantTone = .warm,
         calendar: Calendar = OnlineClock.calendar
     ) -> TurnRequestBuilder {
         TurnRequestBuilder(
@@ -80,7 +80,7 @@ final class TurnRequestBuilderTests: XCTestCase {
     func testAPersonalSentenceIsNeverBuilt() {
         let personal = [
             "écris à marie@example.com", "appelle le 06 12 34 56 78", "j'habite 12 rue de la Paix",
-            "ma chimio est jeudi", "rendez-vous de Timothé", "va sur www.exemple.fr"
+            "ma chimio est jeudi", "rendez-vous de Jérémie", "va sur www.exemple.fr"
         ]
         for sentence in personal {
             guard case .blocked = builder().build(message: sentence, items: [], history: []) else {
@@ -142,7 +142,7 @@ final class TurnRequestBuilderTests: XCTestCase {
 
     func testItemsWithPersonalTitlesAreLeftOut() throws {
         let items = [
-            item("Appeler marie@example.com"), item("Ordonnance du médecin"), item("Anniversaire de Timothé"),
+            item("Appeler marie@example.com"), item("Ordonnance du médecin"), item("Anniversaire de Jérémie"),
             item("Voir https://exemple.fr"), item("Appeler le 06 12 34 56 78"), item("Acheter du lait")
         ]
         let (request, refs) = try ready(builder().build(message: "organise ma journée", items: items, history: []))
@@ -172,8 +172,8 @@ final class TurnRequestBuilderTests: XCTestCase {
     }
 
     func testNothingPersonalIsAnywhereInTheEncodedRequest() throws {
-        let items = [item("Anniversaire de Timothé"), item("Acheter du lait")]
-        let turns = [OnlineHistoryTurn(role: .user, text: "je m'appelle Timothé"), OnlineHistoryTurn(role: .user, text: "salut")]
+        let items = [item("Anniversaire de Jérémie"), item("Acheter du lait")]
+        let turns = [OnlineHistoryTurn(role: .user, text: "je m'appelle Jérémie"), OnlineHistoryTurn(role: .user, text: "salut")]
         let (request, _) = try ready(builder().build(message: "organise ma journée", items: items, history: turns))
         let text = String(decoding: try JSONEncoder().encode(request), as: UTF8.self).lowercased()
         XCTAssertFalse(text.contains("timoth"))

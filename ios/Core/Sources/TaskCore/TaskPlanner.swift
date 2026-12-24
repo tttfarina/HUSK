@@ -25,7 +25,8 @@ public enum TaskPlanner {
                 continue
             }
             if planned >= startOfTomorrow { continue }
-            if planned < startOfToday && task.state == .done { continue }
+            // A repeated task is not carried over: its next day is already there.
+            if planned < startOfToday && (task.state == .done || task.seriesID != nil) { continue }
             today.append(task)
         }
         return TodayPlan(today: today.sorted(by: areInDisplayOrder), unscheduled: unscheduled.sorted(by: areInDisplayOrder))

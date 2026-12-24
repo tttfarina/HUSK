@@ -1,6 +1,18 @@
 import SwiftUI
 import IntentCore
 
+/// A card of a proposal being edited (the sheet that changes it).
+struct CardEditTarget: Identifiable {
+    let proposal: Proposal
+    let card: ActionCard
+    var id: UUID { card.id }
+}
+
+extension ActionCard {
+    /// False for the steps added to a task: the edit sheet has nothing to change there.
+    var isEditable: Bool { canEditTitle || canEditQuantity || canEditMinutes || canEditDay }
+}
+
 /// Changing a card before approving it: title, quantity, duration, day. Nothing is written until "Approve".
 struct CardEditSheet: View {
     let proposal: Proposal

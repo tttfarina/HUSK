@@ -3,37 +3,81 @@ import UIKit
 import ProfileCore
 
 // Design system, part 1: colours. This file is the only place where a colour value is written.
-// Palette of the Figma file "App Iphone", Page 1: cream paper, aubergine, powder rose. The dark values are derived from
-// it. Same values as design/tokens.css: change both together.
+// Neutral paper and one ink. The only colour of the app is the one of the spirit the person chose (`flame`).
 // Every named colour has a light and a dark variant. The app follows the iPhone setting (nothing forces a scheme).
-// Contrast: text at least 4.5:1 on every surface and wash, outline of controls at least 3:1.
+// Contrast: text at least 4.5:1 on every surface, outline of controls visible on it.
 // Red is never used to say "late" or "wrong".
 
-enum DSColor {
-    // MARK: Surfaces and text
-    static let background = Color(light: 0xFCF8F4, dark: 0x1B1119)
-    static let surface = Color(light: 0xFFFFFF, dark: 0x281A25)
-    /// A slightly deeper surface, for fields and tracks.
-    static let surfaceMuted = Color(light: 0xF6EEE9, dark: 0x33232F)
-    static let textPrimary = Color(light: 0x2A1825, dark: 0xF8EEF2)
-    static let textSecondary = Color(light: 0x6F5D69, dark: 0xC5B2BE)
-    /// Hairlines and empty tracks: decoration only.
-    static let separator = Color(light: 0xEBDDDC, dark: 0x45323F)
-    /// The outline of something that can be ticked or chosen.
-    static let control = Color(light: 0x8A7583, dark: 0x95818E)
+/// The colour of the spirit. Views that read it are redrawn when it changes.
+@Observable
+final class SpiritPalette {
+    static let shared = SpiritPalette()
+    var look = SpiritLook()
+    var colors: SpiritColors { SpiritColors(look.tint) }
+}
 
-    // MARK: Accent
-    static let accent = Color(light: 0x351B30, dark: 0xFFD0DF)
+/// The four tones of a spirit, from the darkest to the palest.
+struct SpiritColors {
+    let deep: UInt32
+    let main: UInt32
+    let light: UInt32
+    let pale: UInt32
+
+    init(_ tint: SpiritTint) {
+        switch tint {
+        case .ember: (deep, main, light, pale) = (0xC9583F, 0xE88A55, 0xF8C988, 0xFFF0CD)
+        case .honey: (deep, main, light, pale) = (0xC98A34, 0xE6B257, 0xF6D98F, 0xFFF5D6)
+        case .moss: (deep, main, light, pale) = (0x5D8A69, 0x8BB48C, 0xC3DBB4, 0xF1F7E2)
+        case .mist: (deep, main, light, pale) = (0x4F7F9F, 0x83AEC6, 0xBCD8E2, 0xEFF9FA)
+        case .plum: (deep, main, light, pale) = (0x7D648F, 0xAA8FB9, 0xD6C3DD, 0xF8F0FA)
+        case .ash: (deep, main, light, pale) = (0x77736E, 0xA5A19A, 0xD0CCC4, 0xF7F5F0)
+        }
+    }
+
+    /// Red, green and blue from 0 to 1, for the shaders.
+    static func parts(_ hex: UInt32) -> (Double, Double, Double) {
+        (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
+    }
+}
+
+enum DSColor {
+    // MARK: The colour of the spirit
+    static var flame: Color { Color(hex: SpiritPalette.shared.colors.main) }
+    static var flameDeep: Color { Color(hex: SpiritPalette.shared.colors.deep) }
+    /// Text or icon placed on `flame`.
+    static let onFlame = Color(hex: 0x24171C)
+
+    // MARK: Surfaces and text
+    static let background = Color(light: 0xF7F7F6, dark: 0x0F0F10)
+    static let surface = Color(light: 0xFFFFFF, dark: 0x18181A)
+    /// The sheet a list is written on.
+    static let sheet = Color(light: 0xFDFDFC, dark: 0x1A1A1B)
+    /// A slightly deeper surface, for fields and tracks.
+    static let surfaceMuted = Color(light: 0xEEEEEC, dark: 0x262628)
+    static let textPrimary = Color(light: 0x1B1B1C, dark: 0xECECEA)
+    static let textSecondary = Color(light: 0x6B6B6D, dark: 0x98989B)
+    /// Hairlines and empty tracks: decoration only.
+    static let separator = Color(light: 0xE8E8E7, dark: 0x2A2A2C)
+    /// The outline of something that can be ticked or chosen.
+    static let control = Color(light: 0xA6A6A8, dark: 0x5F5F63)
+
+    // MARK: The greys of the drawings
+    static let clay0 = Color(light: 0x46423C, dark: 0x7C766D)
+    static let clay1 = Color(light: 0x756E65, dark: 0x989085)
+    static let clay2 = Color(light: 0x9B9388, dark: 0xAFA79C)
+    static let clay3 = Color(light: 0xBDB4A7, dark: 0xC6BEB3)
+    static let clay4 = Color(light: 0xD3CABD, dark: 0xD8D1C6)
+    static let clay5 = Color(light: 0xE3DBCF, dark: 0xEBE5DB)
+
+    // MARK: Ink used as a fill (main button, chosen day)
+    static let accent = Color(light: 0x1B1B1C, dark: 0xECECEA)
     /// Text or icon placed on `accent`.
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x2A1527)
-    static let accentSoft = Color(light: 0xF7E4EB, dark: 0x402838)
-    /// Accent used as text on the background, the surface or `accentSoft`.
-    static let accentText = Color(light: 0x83334F, dark: 0xF7B9CD)
+    static let onAccent = Color(light: 0xF7F7F6, dark: 0x0F0F10)
+    static let accentSoft = surfaceMuted
+    /// A word that can be touched.
+    static let accentText = textPrimary
     /// A quiet "done", for checked tasks (never a warning colour).
     static let done = houseworkInk
-
-    /// The star on an `accent` disc: rose on aubergine, or aubergine on rose at night.
-    static let star = Color(light: 0xFFD0DF, dark: 0x351B30)
 
     // MARK: Categories: an ink (line, icon, word) and a wash (fill, text on top is `textPrimary`)
     static let slateInk = Color(light: 0x35566E, dark: 0xA5C4DA)
@@ -41,15 +85,15 @@ enum DSColor {
     static let shoppingInk = Color(light: 0x684C28, dark: 0xE6C691)
     static let houseworkInk = Color(light: 0x365741, dark: 0xABD0B2)
     static let workInk = Color(light: 0x58437A, dark: 0xCDBBF2)
-    static let otherInk = Color(light: 0x83334F, dark: 0xF7B9CD)
+    static let otherInk = Color(light: 0x6A4F47, dark: 0xD9BCB2)
     static let clayInk = Color(light: 0x8A4330, dark: 0xEDB09D)
     static let celadonInk = Color(light: 0x2C5F62, dark: 0x9CCBCB)
     static let indigoInk = Color(light: 0x3D4C80, dark: 0xB4BFEA)
 
-    static let shopping = Color(light: 0xF7ECD9, dark: 0x3B2E22)
-    static let housework = Color(light: 0xE4EEE3, dark: 0x26352B)
-    static let work = Color(light: 0xEEE7F9, dark: 0x352B47)
-    static let other = Color(light: 0xF7E4EB, dark: 0x402838)
+    static let shopping = surfaceMuted
+    static let housework = surfaceMuted
+    static let work = surfaceMuted
+    static let other = surfaceMuted
 
     // MARK: Moments of the day
     static let morning = shopping
@@ -57,26 +101,9 @@ enum DSColor {
     static let evening = work
     static let anytime = other
 
-    // MARK: Assistant avatar (same in light and dark: dusty bodies with a dark face)
-    static func avatar(_ color: AvatarColor) -> Color {
-        switch color {
-        case .coral: return Color(hex: 0xE0A797)
-        case .apricot: return Color(hex: 0xE3C09A)
-        case .butter: return Color(hex: 0xE4D3A0)
-        case .mint: return Color(hex: 0xB3CDBB)
-        case .sky: return Color(hex: 0xA9C4D3)
-        case .lilac: return Color(hex: 0xC5B9D2)
-        case .rose: return Color(hex: 0xDDB6BE)
-        case .sage: return Color(hex: 0xBCCBA8)
-        }
-    }
-    /// Eyes, mouth and glasses of the avatar. At least 6:1 on every avatar colour.
-    static let avatarInk = Color(hex: 0x3B2B2B)
-    static let avatarBlush = Color(hex: 0xCF8E8C)
-    static let avatarPink = Color(hex: 0xB9707F)
-    static let avatarGold = Color(hex: 0xCBA552)
-
     // MARK: Growing element (drawn in code)
+    /// Its eyes and mouth.
+    static let avatarInk = Color(hex: 0x3B2B2B)
     static let leaf = Color(hex: 0x7D9B76)
     static let leafDark = Color(hex: 0x5C7D5E)
     static let stem = Color(hex: 0x6A8A68)

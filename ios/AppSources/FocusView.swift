@@ -97,7 +97,7 @@ struct FocusView: View {
     }
 
     private func reloadTasks() {
-        tasks = ((try? store.allTasks()) ?? []).filter { $0.state != .done }
+        tasks = ((try? store.allTasks()) ?? []).repeatsOnly(on: Date(), calendar: .current).filter { $0.state != .done }
         if let chosenTask, !tasks.contains(where: { $0.id == chosenTask.id }) { self.chosenTask = nil }
     }
 

@@ -33,7 +33,29 @@ public final class NoteStore {
             predicate: #Predicate<Note> { $0.stateRaw == toSort },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
-        return try context.fetch(descriptor)
+        // The flag is read here and not in the predicate: "nil" must count as false.
+        return try context.fetch(descriptor).filter { !$0.isPage }
+    }
+
+    /// Notes kept for themselves, last changed first.
+    public func pages() throws -> [Note] {
+        try context.fetch(FetchDescriptor<Note>()).filter { $0.isPage && $0.state != .archived }
+            .sorted { ($0.modifiedAt, $0.id.uuidString) > ($1.modifiedAt, $1.id.uuidString) }
+    }
+
+    /// Creates a note of the "Notes" tab. Same limits as `add`.
+    @discardableResult
+    public func addPage(_ text: String) throws -> Note? {
+        guard let note = try add(text) else { return nil }
+        note.isPageFlag = true
+        try context.save()
+        return note
+    }
+
+    /// Puts a note in the "Notes" tab, or takes it out.
+    public func setPage(_ note: Note, _ isPage: Bool) throws {
+        note.isPageFlag = isPage
+        try context.save()
     }
 
     /// Changes the text. Returns false (note unchanged) if the new text is blank.
@@ -119,7 +141,6 @@ public final class NoteStore {
 
     /// Number of notes waiting in the inbox.
     public func inboxCount() throws -> Int {
-        let toSort = NoteState.toSort.rawValue
-        return try context.fetchCount(FetchDescriptor<Note>(predicate: #Predicate<Note> { $0.stateRaw == toSort }))
+        try notesToSort().count
     }
 }

@@ -79,11 +79,11 @@ struct ProgressionView: View {
             .accessibilityLabel(Text(sceneDescription(element: element, stage: stage, pose: pose)))
 
         VStack(spacing: DSSpace.xs) {
-            Text(LocalizedStringKey("progress.stage.\(stage.rawValue)"))
+            Text(L10n.key("progress.stage.\(stage.rawValue)"))
                 .font(DSFont.title)
                 .foregroundStyle(DSColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(LocalizedStringKey("progress.element.\(element.rawValue)"))
+            Text(L10n.key("progress.element.\(element.rawValue)"))
                 .font(DSFont.callout)
                 .foregroundStyle(DSColor.textSecondary)
         }
@@ -129,15 +129,14 @@ struct ProgressionView: View {
         }
     }
 
-    /// A sentence of the fixed bank, said by the assistant's character: only its face changes with the mood.
+    /// A sentence of the fixed bank, said by the spirit.
     private func messageCard(pose: GrowthPose) -> some View {
         let context = EncouragementBank.context(for: state, justAdvanced: justAdvanced, now: Date())
         let text = EncouragementBank.message(
             context, tone: look.tone, language: AppLanguage.current, seed: state.activeDays)
-        let mood: AvatarMood = justAdvanced ? .cheer : (pose == .resting ? .rest : .normal)
         return Card(tint: DSColor.accentSoft) {
             HStack(spacing: DSSpace.m) {
-                AssistantAvatar(look: look, name: assistant?.name, size: 48, mood: mood)
+                SpiritMark(look: profileSession.profile.spirit, isAlive: pose != .resting).frame(width: 52, height: 52)
                 Text(text)
                     .font(DSFont.body)
                     .foregroundStyle(DSColor.textPrimary)
@@ -194,7 +193,7 @@ struct ProgressionView: View {
                                 .background(
                                     RoundedRectangle(cornerRadius: DSRadius.s, style: .continuous)
                                         .fill(DSColor.anytime))
-                            Text(LocalizedStringKey("progress.element.\(element.rawValue)"))
+                            Text(L10n.key("progress.element.\(element.rawValue)"))
                                 .font(DSFont.headline)
                                 .foregroundStyle(DSColor.textPrimary)
                                 .multilineTextAlignment(.leading)
@@ -206,7 +205,7 @@ struct ProgressionView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(LocalizedStringKey("progress.element.\(element.rawValue)")))
+                .accessibilityLabel(Text(L10n.key("progress.element.\(element.rawValue)")))
             }
         }
     }

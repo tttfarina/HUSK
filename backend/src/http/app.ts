@@ -353,8 +353,9 @@ export function createApp(d: AppDeps): Hono<Env> {
 
     const meta = async (local: boolean): Promise<TurnResponse["meta"]> => ({
       request_id: c.get("rid"),
-      // Lecture informative : une panne du stockage n'empeche pas de repondre (0 = "inconnu / epuise" cote app).
-      quota_remaining: await Promise.resolve(d.quota.remainingCalls(a.userId, d.now())).catch(() => 0),
+      // Lecture informative : une panne du stockage n'empeche pas de repondre. `null` = inconnu, jamais 0 : l'app iOS
+      // comprend 0 comme « quota epuise » et cesserait d'appeler le serveur jusqu'au lendemain.
+      quota_remaining: await Promise.resolve(d.quota.remainingCalls(a.userId, d.now())).catch(() => null),
       dropped_context_items: input.droppedContext,
       local,
     });
@@ -364,7 +365,7 @@ export function createApp(d: AppDeps): Hono<Env> {
       if (kind) extra.out_of_scope_kind = kind;
       const wantsSse = (c.req.header("accept") ?? "").includes("text/event-stream");
       const res = wantsSse ? sseResponse(c, full) : c.json(full);
-      res.headers.set("x-quota-remaining", String(full.meta.quota_remaining ?? 0));
+      if (full.meta.quota_remaining !== null) res.headers.set("x-quota-remaining", String(full.meta.quota_remaining));
       d.stats.accepted += 1;
       return res;
     };

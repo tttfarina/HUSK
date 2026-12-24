@@ -1,80 +1,98 @@
 import SwiftUI
+import ProfileCore
 
 /// The three places of the app.
 enum AppTab: Hashable { case lists, assistant, day }
 
-/// The bar at the foot of the screen: three symbols, no word. The assistant is in the middle, on a raised disc.
-/// Every symbol keeps its name for VoiceOver and for the large content viewer (long press with a very large text).
+/// The bar at the foot of the screen: three drawings, no word, the spirit in the middle.
+/// While a task is carried, the bar becomes the place where it can be thrown away.
+/// Every drawing keeps its name for VoiceOver and for the large content viewer.
 struct AppBar: View {
     @Binding var selection: AppTab
-    /// Nil when the assistant is not available: the bar then has two symbols.
+    /// Nil when the assistant is not available: the bar then has two drawings.
     let assistantName: String?
-    /// A long press on the star: the assistant opens listening.
+    let look: SpiritLook
+    let agenda: AgendaModel
+    /// A long press on the spirit: the assistant opens listening.
     let onTalk: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
-            item(.lists, symbol: "checkmark.square", label: "tab.lists")
-            if let assistantName { star(name: assistantName) }
-            item(.day, symbol: "calendar", label: "tab.day")
+        ZStack {
+            if agenda.carried != nil { bin } else { places }
         }
-        .padding(.horizontal, DSSpace.l)
-        .padding(.top, DSSpace.s)
-        .padding(.bottom, DSSpace.xs)
+        .frame(height: 58)
+        .frame(maxWidth: .infinity)
         .background(alignment: .top) {
-            DSColor.surface
-                .overlay(alignment: .top) {
-                    Rectangle().fill(DSColor.separator).frame(height: DSMetrics.hairline)
-                }
+            (agenda.carried?.target == .bin ? DSColor.surfaceMuted : DSColor.background)
+                .overlay(alignment: .top) { Rectangle().fill(DSColor.separator).frame(height: DSMetrics.hairline) }
                 .ignoresSafeArea(edges: .bottom)
         }
-        // Symbols do not need to grow without end: the names are read in the large content viewer.
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global).insetBy(dx: 0, dy: -20) } action: { agenda.map.bin = $0 }
+        .animation(DSMotion.calm, value: agenda.carried == nil)
+        // Drawings do not need to grow without end: the names are read in the large content viewer.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private func item(_ tab: AppTab, symbol: String, label: LocalizedStringKey) -> some View {
+    private var bin: some View {
+        HStack(spacing: DSSpace.s) {
+            Drawing("bin", .line, size: 20)
+            Text("cal.delete").font(DSFont.subheadline.weight(.medium))
+        }
+        .foregroundStyle(DSColor.textPrimary)
+        .scaleEffect(agenda.carried?.target == .bin ? 1.1 : 1)
+    }
+
+    private var places: some View {
+        HStack(spacing: 0) {
+            item(.lists, label: Text("tab.lists")) { Drawing("list", .line, size: 20) }
+            if let assistantName {
+                item(.assistant, label: Text("assistant.open \(assistantName)")) {
+                    SpiritMark(look: look, isAlive: true).frame(width: 44, height: 44)
+                }
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                    selection = .assistant
+                    onTalk()
+                })
+                .accessibilityAction(named: Text("voice.talk \(assistantName)")) {
+                    selection = .assistant
+                    onTalk()
+                }
+            }
+            item(.day, label: Text("tab.day")) { DayMark(size: 20) }
+        }
+        .padding(.horizontal, DSSpace.s)
+    }
+
+    private func item(_ tab: AppTab, label: Text, @ViewBuilder drawing: () -> some View) -> some View {
         let isSelected = selection == tab
         return Button { selection = tab } label: {
-            Image(systemName: symbol)
-                .font(.system(.title3, weight: isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? DSColor.accentText : DSColor.textSecondary)
-                .frame(width: 60, height: 36)
-                .background { if isSelected { Capsule().fill(DSColor.accentSoft) } }
-                .frame(maxWidth: .infinity, minHeight: 56)
+            drawing()
+                .foregroundStyle(DSColor.textPrimary)
+                .opacity(isSelected ? 1 : tab == .assistant ? 0.8 : 0.5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
+        .accessibilityLabel(label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityShowsLargeContentViewer { Label(label, systemImage: symbol) }
+        .accessibilityShowsLargeContentViewer { label }
+        .sensoryFeedback(.selection, trigger: isSelected)
     }
+}
 
-    private func star(name: String) -> some View {
-        let isSelected = selection == .assistant
-        return Circle()
-            .fill(DSColor.accent)
-            .overlay { SparkleShape().fill(DSColor.star).frame(width: 30, height: 32) }
-            .frame(width: 64, height: 64)
-            .padding(5)
-            .background(Circle().fill(isSelected ? DSColor.accentSoft : DSColor.surface))
-            .overlay(Circle().strokeBorder(
-                isSelected ? DSColor.accentText : DSColor.separator, lineWidth: DSMetrics.hairline))
-            .contentShape(Circle())
-            .onTapGesture { selection = .assistant }
-            .onLongPressGesture(minimumDuration: 0.4) { talk() }
-            // The disc rises above the bar without making it taller.
-            .padding(.top, -26)
-            .frame(maxWidth: .infinity)
-            .sensoryFeedback(.selection, trigger: isSelected)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("assistant.open \(name)"))
-            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { selection = .assistant }
-            .accessibilityAction(named: Text("voice.talk \(name)")) { talk() }
-    }
+/// A page of calendar with the number of the day.
+struct DayMark: View {
+    let size: CGFloat
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
-    private func talk() {
-        selection = .assistant
-        onTalk()
+    var body: some View {
+        let side = size * scale
+        RoundedRectangle(cornerRadius: side * 0.24, style: .continuous)
+            .strokeBorder(lineWidth: side * 0.078)
+            .overlay {
+                Text(verbatim: Date().formatted(.dateTime.day()))
+                    .font(.system(size: side * 0.5, weight: .semibold).monospacedDigit())
+            }
+            .frame(width: side, height: side)
     }
 }

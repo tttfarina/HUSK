@@ -37,7 +37,12 @@ public final class ShoppingStore {
     }
 
     public func allItems() throws -> [ShoppingItem] {
-        Self.displayOrder(try context.fetch(FetchDescriptor<ShoppingItem>()))
+        Self.displayOrder(try prepared())
+    }
+
+    /// The products of the list being prepared. Those of planned and past trips are read by `CourseStore`.
+    private func prepared() throws -> [ShoppingItem] {
+        try context.fetch(FetchDescriptor<ShoppingItem>()).filter { $0.tripID == nil }
     }
 
     public func items(ids: [UUID]) throws -> [ShoppingItem] {
@@ -53,7 +58,7 @@ public final class ShoppingStore {
         let parsed = ShoppingParser.parse(text)
         guard !parsed.lines.isEmpty else { throw ShoppingError.nothingToAdd }
 
-        let existing = try context.fetch(FetchDescriptor<ShoppingItem>())
+        let existing = try prepared()
         var byKey: [String: ShoppingItem] = [:]
         for item in existing { byKey[ShoppingParser.duplicateKey(item.name)] = item }
         var nextPosition = (existing.map(\.position).max() ?? -1) + 1
@@ -123,6 +128,8 @@ public final class ShoppingStore {
             throw ShoppingError.quantityTooLong
         }
         item.name = newName
+        // A quantity typed by hand replaces what was computed from the dishes.
+        if item.quantity != newQuantity { item.needData = nil }
         item.quantity = newQuantity
         try context.save()
     }
@@ -140,7 +147,7 @@ public final class ShoppingStore {
     /// Removes every ticked article. Returns how many were removed.
     @discardableResult
     public func clearChecked() throws -> Int {
-        let checked = try context.fetch(FetchDescriptor<ShoppingItem>()).filter(\.isChecked)
+        let checked = try prepared().filter(\.isChecked)
         for item in checked { context.delete(item) }
         try context.save()
         return checked.count

@@ -65,11 +65,10 @@ targets:
         HUSKSupabasePublishableKey: "$(HUSK_SUPABASE_PUBLISHABLE_KEY)"
         HUSKAPIBaseURL: "$(HUSK_API_BASE_URL)"
         HUSKPolicyVersion: "$(HUSK_POLICY_VERSION)"
-        # Playfair Display for the big titles (SIL Open Font License, licence beside the file).
-        UIAppFonts: ["PlayfairDisplay.ttf"]
         # Voice. Texts shown by iOS in the permission prompts: French is the base; English comes from
         # AppSources/InfoPlist.xcstrings. Audio is transcribed on the device when possible and never sent to our servers.
         NSMicrophoneUsageDescription: "Le micro sert à écrire ce que tu dis à ton assistant. L'audio n'est ni enregistré ni envoyé à nos serveurs."
+        NSCameraUsageDescription: "L'appareil photo sert à lire une liste ou une recette écrite sur papier. La photo reste sur ton appareil et n'est pas gardée."
         NSSpeechRecognitionUsageDescription: "La reconnaissance vocale transforme ta voix en texte pour ton assistant, sur ton appareil quand c'est possible."
     settings:
       base:

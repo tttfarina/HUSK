@@ -58,7 +58,8 @@ public struct URLSessionTransport: OnlineTransport {
 
     private let session: URLSession
 
-    public init(timeout: TimeInterval = 25) {
+    /// The server may ask the model twice, 25 seconds each: the phone waits a little longer than that.
+    public init(timeout: TimeInterval = 55) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = timeout
         configuration.timeoutIntervalForResource = timeout + 15

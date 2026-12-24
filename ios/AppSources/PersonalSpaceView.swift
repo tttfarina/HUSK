@@ -5,8 +5,8 @@ import PrioritizationCore
 import ProfileCore
 import TaskCore
 
-/// "Personal space": everything that is not needed at every moment, one tap from "Today". The lists, the tools, the
-/// ready-made routines, how much of the day is shown, and the settings.
+/// "Personal space": everything that is not needed at every moment, one tap from the calendar. The search, the look of
+/// the app and of the spirit, the hour-by-hour view, the progress, the archives and the settings.
 struct PersonalSpaceView: View {
     let services: OrganizerServices
     let profileSession: ProfileSession
@@ -17,13 +17,13 @@ struct PersonalSpaceView: View {
 
     /// What opens over this screen.
     private enum Panel: String, Identifiable {
-        case find, timer, progression, settings
+        case find, progression, settings
         var id: String { rawValue }
     }
 
     private enum Page: Hashable {
         case list(TodoDestination)
-        case timeline
+        case timeline, appearance
     }
 
     @State private var path: [Page] = []
@@ -31,16 +31,9 @@ struct PersonalSpaceView: View {
     @State private var taskBeingEdited: TaskItem?
     /// What was picked in the search: opened once that sheet is closed.
     @State private var pending: QuickFindSheet.Pick?
-    @State private var routineMinutes: [String: Int] = [:]
-    /// The routine that was just added, to say so on its button.
-    @State private var addedRoutine: String?
     /// Its own model: looking at the timeline does not move the agenda.
     @State private var timelineModel: PlannerViewModel
-    @SwiftUI.AppStorage("tools.routines.open") private var isRoutinesOpen = false
-    @SwiftUI.AppStorage("ui.focusLevel") private var level: FocusLevel = .full
     @Environment(\.dismiss) private var dismiss
-
-    private static let lists: [TodoDestination] = [.allTasks, .shopping, .notes, .brainDump, .toSort, .archives]
 
     init(
         services: OrganizerServices, profileSession: ProfileSession, assistant: AssistantSession?,
@@ -67,35 +60,20 @@ struct PersonalSpaceView: View {
                         row("magnifyingglass", "find.title") { panel = .find }
                             .keyboardShortcut("k", modifiers: .command)
                     }
-                    EnergyPicker(level: $level)
-                    group("space.lists") {
-                        ForEach(Self.lists) { item in
-                            if item != Self.lists.first { line }
-                            row(
-                                item.systemImage, item.titleKey,
-                                count: item == .toSort ? services.noteModel.notes.count : 0
-                            ) {
-                                path.append(.list(item))
-                            }
-                        }
-                    }
-                    group("tools.title") {
+                    card { appearance }
+                    card {
                         row("calendar.day.timeline.left", "space.timeline") { path.append(.timeline) }
                         line
-                        row("timer", "tab.timer") { panel = .timer }
-                        line
                         row("leaf", "tab.progress") { panel = .progression }
-                    }
-                    card {
-                        DisclosureGroup(isExpanded: $isRoutinesOpen) {
-                            ForEach(RoutinePreset.all) { preset in
-                                line
-                                routine(preset)
-                            }
-                        } label: {
-                            label("repeat", "tools.group.routines")
+                        line
+                        row(
+                            TodoDestination.toSort.systemImage, TodoDestination.toSort.titleKey,
+                            count: services.noteModel.notes.count
+                        ) { path.append(.list(.toSort)) }
+                        line
+                        row(TodoDestination.archives.systemImage, TodoDestination.archives.titleKey) {
+                            path.append(.list(.archives))
                         }
-                        .tint(DSColor.textSecondary)
                     }
                     card {
                         row("gearshape", "more.title") { panel = .settings }
@@ -116,6 +94,8 @@ struct PersonalSpaceView: View {
                 switch page {
                 case .list(let target):
                     TodoDestinationView(target: target, services: services)
+                case .appearance:
+                    AppearanceView(profileSession: profileSession, assistant: assistant)
                 case .timeline:
                     PlannerView(
                         model: timelineModel, greetingName: profileSession.profile.displayName, baseRange: baseRange,
@@ -133,8 +113,6 @@ struct PersonalSpaceView: View {
             switch item {
             case .find:
                 QuickFindSheet(services: services, onPick: { pending = $0 }, onAdded: onChanged)
-            case .timer:
-                FocusView(store: services.taskStore, todayModel: services.todayModel, requestedMinutes: .constant(nil))
             case .progression:
                 ProgressionView(
                     progress: progress, assistant: assistant, profileSession: profileSession, services: services,
@@ -147,7 +125,6 @@ struct PersonalSpaceView: View {
         .sheet(item: $taskBeingEdited, onDismiss: onChanged) { task in
             TaskEditSheet(model: services.todayModel, task: task)
         }
-        .sensoryFeedback(.success, trigger: addedRoutine) { _, new in new != nil }
     }
 
     private func openPending() {
@@ -168,17 +145,30 @@ struct PersonalSpaceView: View {
             .dsPaper(radius: DSRadius.l)
     }
 
-    private func group<Content: View>(
-        _ title: LocalizedStringKey, @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: DSSpace.s) {
-            Eyebrow(text: Text(title)).accessibilityAddTraits(.isHeader)
-            card(content)
-        }
-    }
-
     private var line: some View {
         Rectangle().fill(DSColor.separator).frame(height: DSMetrics.hairline)
+    }
+
+    /// The spirit as it is, with its name.
+    private var appearance: some View {
+        Button { path.append(.appearance) } label: {
+            HStack(spacing: DSSpace.m) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("appearance.title").font(DSFont.body).foregroundStyle(DSColor.textPrimary)
+                    Text("appearance.hint").font(DSFont.footnote).foregroundStyle(DSColor.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: DSSpace.s)
+                if assistant != nil {
+                    SpiritMark(look: profileSession.profile.spirit, isAlive: true)
+                        .frame(width: 44, height: 44)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.vertical, DSSpace.s)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func label(_ symbol: String, _ title: LocalizedStringKey) -> some View {
@@ -217,51 +207,4 @@ struct PersonalSpaceView: View {
         }
         .buttonStyle(.plain)
     }
-
-    private func routine(_ preset: RoutinePreset) -> some View {
-        let value = routineMinutes[preset.id] ?? preset.minutes
-        let isAdded = addedRoutine == preset.id
-        return VStack(alignment: .leading, spacing: DSSpace.s) {
-            Text(LocalizedStringKey(preset.titleKey))
-                .font(DSFont.bodyEmphasis)
-                .foregroundStyle(DSColor.textPrimary)
-            Text(verbatim: preset.steps.joined(separator: " · "))
-                .font(DSFont.footnote)
-                .foregroundStyle(DSColor.textSecondary)
-            Stepper(value: Binding(get: { value }, set: { routineMinutes[preset.id] = $0 }), in: 5...120, step: 5) {
-                Text("task.row.minutes \(value)")
-                    .font(DSFont.body.monospacedDigit())
-                    .foregroundStyle(DSColor.textPrimary)
-            }
-            SoftButton(
-                title: isAdded ? "space.routine.added" : "tools.routine.add",
-                systemImage: isAdded ? "checkmark" : "plus", kind: .secondary
-            ) {
-                if services.todayModel.create(
-                    title: L10n.string(preset.titleKey), minutes: value, plannedDate: Date(),
-                    steps: preset.steps.map { StepDraft(title: $0) }) {
-                    addedRoutine = preset.id
-                    onChanged()
-                }
-            }
-            .disabled(isAdded)
-        }
-        .padding(.vertical, DSSpace.m)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-/// A ready-made routine: a title, a duration to adjust in one tap and three small steps. Texts are in the catalogue.
-struct RoutinePreset: Identifiable {
-    let id: String
-    let minutes: Int
-
-    var titleKey: String { "routine.\(id)" }
-    var steps: [String] { (1...3).map { L10n.string("routine.\(id).\($0)") } }
-
-    static let all = [
-        RoutinePreset(id: "morning", minutes: 20),
-        RoutinePreset(id: "kitchen", minutes: 15),
-        RoutinePreset(id: "evening", minutes: 15)
-    ]
 }

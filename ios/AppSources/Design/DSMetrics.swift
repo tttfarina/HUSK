@@ -1,26 +1,20 @@
 import SwiftUI
 
 // Design system, part 2: typography, spacing, shapes and motion. Sizes come from Dynamic Type styles only
-// (never a fixed point size). Big titles are in Playfair Display, everything else in the system font.
-// Spacing sits on a 4 / 8 pt grid.
+// (never a fixed point size). One family, the system font: thin and large for titles, regular for the rest.
+// One margin (24), one rhythm (4 / 8 pt).
 
 enum DSFont {
-    /// Playfair Display (bundled, SIL Open Font License) for big titles. It follows Dynamic Type; if the file could
-    /// not be read, iOS falls back to the system font.
-    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
-        .custom("PlayfairDisplay-Regular", size: size, relativeTo: style)
-    }
-
-    /// The greeting and the title of a screen.
-    static let screenTitle = display(40, relativeTo: .largeTitle)
-    static let largeTitle = display(34, relativeTo: .largeTitle)
-    static let title = display(28, relativeTo: .title)
-    static let title2 = display(24, relativeTo: .title2)
+    /// The title of a screen.
+    static let screenTitle = Font.system(.largeTitle, weight: .regular)
+    static let largeTitle = Font.system(.title, weight: .regular)
+    static let title = Font.system(.title, weight: .light)
+    static let title2 = Font.system(.title2, weight: .regular)
+    /// The time that is left.
+    static let clock = Font.system(.largeTitle, weight: .light).monospacedDigit()
+    /// What the assistant says.
+    static let voice = Font.system(.title2, weight: .light)
     static let title3 = Font.system(.title3, weight: .semibold)
-    /// The title of a part of a screen ("Your day").
-    static let section = Font.system(.title3, weight: .bold)
-    /// The small capitals above a title.
-    static let eyebrow = Font.system(.caption2, weight: .bold)
     static let headline = Font.system(.subheadline, weight: .semibold)
     static let body = Font.system(.body)
     static let bodyEmphasis = Font.system(.body, weight: .semibold)
@@ -43,13 +37,14 @@ enum DSSpace {
     static let l: CGFloat = 16
     static let xl: CGFloat = 24
     static let xxl: CGFloat = 32
+    /// The margin of every screen.
+    static let page: CGFloat = 24
 }
 
 enum DSRadius {
     static let s: CGFloat = 10
     static let m: CGFloat = 12
     static let l: CGFloat = 14
-    static let xl: CGFloat = 20
 }
 
 enum DSMetrics {
@@ -61,6 +56,8 @@ enum DSMetrics {
 enum DSMotion {
     /// The only curve of the app: calm, never a bounce. Callers drop it when "Reduce motion" is on.
     static let calm = Animation.easeInOut(duration: 0.24)
+    /// For something that opens or moves to its place: quick at first, then soft.
+    static let settle = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.38)
 }
 
 extension View {
@@ -76,24 +73,5 @@ extension View {
     func dsScreenBackground() -> some View {
         scrollContentBackground(.hidden)
             .background(DSColor.background.ignoresSafeArea())
-    }
-
-    /// A list row on the paper itself, between two hairlines. `tint` gives it a wash instead.
-    func dsListCard(tint: Color? = nil) -> some View {
-        listRowInsets(EdgeInsets(top: 4, leading: DSSpace.l, bottom: 4, trailing: DSSpace.l))
-            .listRowSeparator(tint == nil ? .visible : .hidden)
-            .listRowSeparatorTint(DSColor.separator)
-            .listRowBackground(
-                RoundedRectangle(cornerRadius: DSRadius.s, style: .continuous)
-                    .fill(tint ?? Color.clear)
-                    .padding(.horizontal, DSSpace.l)
-                    .padding(.vertical, 2))
-    }
-
-    /// A list row with no card (headers, illustrations).
-    func dsListPlain() -> some View {
-        listRowInsets(EdgeInsets(top: DSSpace.s, leading: DSSpace.l, bottom: DSSpace.s, trailing: DSSpace.l))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
     }
 }

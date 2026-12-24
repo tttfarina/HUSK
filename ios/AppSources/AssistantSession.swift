@@ -117,7 +117,7 @@ final class AssistantSession {
 
     /// The tasks the request may carry (the builder keeps the five most useful and drops anything personal).
     private func onlineItems() -> [OnlineItemSource] {
-        guard let tasks = try? taskStore.allTasks() else { return [] }
+        guard let tasks = try? taskStore.allTasks().repeatsOnly(on: Date(), calendar: .current) else { return [] }
         return tasks.map {
             OnlineItemSource(
                 id: $0.id, title: $0.title, plannedDate: $0.plannedDate, startMinute: $0.startMinuteOfDay,
@@ -378,11 +378,6 @@ final class AssistantSession {
         }
     }
 
-    /// From the gauge of a heavy day: proposes to move one task. Same card as the quick actions.
-    func proposeLighten(day: Date) {
-        answer { [self] in await show(ConversationReply(parts: propose(.lighten, on: day))) }
-    }
-
     /// Builds the reorganisation card. Nothing is written: it waits for "Approve".
     private func propose(_ request: QuickActionRequest, on day: Date) -> [ConversationReply.Part] {
         guard let adaptation, let all = try? taskStore.allTasks() else { return [.text(errorText())] }
@@ -414,20 +409,8 @@ final class AssistantSession {
         changeCount += 1
     }
 
-    /// Cards waiting in the conversation, and how many actions "Approve all" would do.
+    /// Cards waiting in the conversation.
     var pendingProposalCount: Int { thread.pendingProposals.filter { $0.approveCount > 0 }.count }
-    var pendingApprovalCount: Int { thread.pendingProposals.reduce(0) { $0 + $1.approveCount } }
-
-    /// "Approve all": approves every proposal waiting in the conversation (the person sees the number first).
-    func approveAll() {
-        let waiting = thread.pendingProposals.filter { $0.approveCount > 0 }
-        guard !waiting.isEmpty else { return }
-        var applied = 0
-        for proposal in waiting { applied += engine.approve(proposal).applied }
-        onDataChanged?()
-        if applied > 0 { onApproved?() }
-        changeCount += 1
-    }
 
     func cancel(_ proposal: Proposal) {
         engine.cancel(proposal)

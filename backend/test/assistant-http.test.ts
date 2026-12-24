@@ -209,6 +209,14 @@ describe("HTTP : tour d'assistant", () => {
     assert.equal(b.meta.quota_remaining, 14);
     assert.equal(r.headers.get("x-quota-remaining"), "14");
   });
+  it("lecture du quota restant en panne : 200, quota_remaining null (jamais 0, que l'app lit comme « epuise »), pas d'en-tete", async () => {
+    const { app, deps } = await ready();
+    deps.quota.remainingCalls = () => Promise.reject(new Error("stockage indisponible"));
+    const r = await post(app, TURN, msg(1));
+    assert.equal(r.status, 200);
+    assert.equal((await json(r)).meta.quota_remaining, null);
+    assert.equal(r.headers.get("x-quota-remaining"), null);
+  });
   it("sortie invalide : une nouvelle tentative, puis 502 ai_invalid_response", async () => {
     const model = fakeModel(() => okCall(goodOutput({ reply: "va sur https://evil.example" })));
     const { app } = await ready({}, model);

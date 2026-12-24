@@ -44,6 +44,17 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertEqual(try store.notesToSort().count, 1)
     }
 
+    func testPagesAreNotOfferedForSorting() throws {
+        let store = try makeStore()
+        try store.add("Idée")
+        let page = try store.addPage("Cadeaux\nLivre pour Léa")
+        XCTAssertEqual(page?.title, "Cadeaux")
+        XCTAssertEqual(page?.body, "Livre pour Léa")
+        XCTAssertEqual(try store.notesToSort().map(\.text), ["Idée"])
+        XCTAssertEqual(try store.pages().count, 1)
+        XCTAssertNil(try store.addPage("  "))
+    }
+
     func testEmptyTextIsNotSaved() throws {
         let store = try makeStore()
         XCTAssertNil(try store.add(""))
@@ -177,6 +188,18 @@ final class NoteStoreTests: XCTestCase {
         let store = try makeStore()
         let note = try XCTUnwrap(try store.add("Réserver le train"))
         XCTAssertThrowsError(try store.convertToTask(note, using: FailingTaskCreator()))
+        XCTAssertEqual(try store.notesToSort().count, 1)
+    }
+
+    // MARK: Pages
+
+    func testAPageLeavesTheNotesToSortAndComesBack() throws {
+        let store = try makeStore()
+        let note = try XCTUnwrap(try store.add("Idées de cadeaux"))
+        try store.setPage(note, true)
+        XCTAssertTrue(note.isPage)
+        XCTAssertTrue(try store.notesToSort().isEmpty)
+        try store.setPage(note, false)
         XCTAssertEqual(try store.notesToSort().count, 1)
     }
 

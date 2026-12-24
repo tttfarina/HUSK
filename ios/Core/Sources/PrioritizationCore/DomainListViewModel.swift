@@ -27,7 +27,7 @@ public final class DomainListViewModel {
     }
 
     public func reload() {
-        do { allTasks = try store.allTasks() } catch { saveFailed = true }
+        do { allTasks = try store.allTasks().withoutRepeats } catch { saveFailed = true }
     }
 
     // MARK: Read

@@ -417,4 +417,17 @@ final class OnboardingFlowTests: XCTestCase {
         try setup.profileStore.deleteAll()
         XCTAssertNil(try setup.profileStore.current())
     }
+
+    func testTheNameStepIsSkippedOnceTheSpiritWasMet() throws {
+        let setup = try makeSetup()
+        setup.profile.spiritMetAt = Date(timeIntervalSince1970: 0)
+        setup.profile.assistantName = "Hibi"
+        let flow = makeFlow(setup)
+        setup.profile.displayName = "Zoé"
+        try flow.advance()
+        XCTAssertEqual(flow.step, .goal)
+        XCTAssertEqual(setup.profile.assistantName, "Hibi")
+        try flow.back()
+        XCTAssertEqual(flow.step, .introduction)
+    }
 }

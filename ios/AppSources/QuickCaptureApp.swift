@@ -26,10 +26,10 @@ struct QuickCaptureApp: App {
             switch storage {
             case .success(let opened):
                 RootView(
-                    model: opened.model, todayModel: opened.todayModel,
-                    plannerModel: opened.plannerModel, profileSession: opened.profileSession,
-                    organizer: opened.organizer, assistant: opened.assistant, adaptation: opened.adaptation,
-                    progress: opened.progress)
+                    todayModel: opened.todayModel, plannerModel: opened.plannerModel,
+                    agenda: opened.agenda, lists: opened.lists, courses: opened.courses,
+                    profileSession: opened.profileSession, organizer: opened.organizer, assistant: opened.assistant,
+                    adaptation: opened.adaptation, progress: opened.progress)
                     .modelContainer(opened.container)
             case .failure:
                 // No technical detail shown. The store on disk is never deleted or reset.
@@ -45,9 +45,11 @@ struct QuickCaptureApp: App {
 @MainActor
 struct AppStorage {
     let container: ModelContainer
-    let model: NoteListViewModel
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
+    let agenda: AgendaModel
+    let lists: ListsModel
+    let courses: CoursesModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
     /// Nil when the assistant bank cannot be read: the app then works without it.
@@ -61,7 +63,8 @@ struct AppStorage {
     static func open() throws -> AppStorage {
         let container = try ModelContainer(
             for: Note.self, Profile.self, TaskItem.self, TaskStep.self, ShoppingItem.self, PlanRecord.self,
-            DurationRecord.self, ProgressRecord.self)
+            DurationRecord.self, ProgressRecord.self, RepeatSeries.self, UserList.self, Routine.self,
+            ShoppingTrip.self, ReadyList.self)
         let store = NoteStore(context: container.mainContext)
         let taskStore = TaskStore(context: container.mainContext)
         let todayModel = TodayViewModel(store: taskStore)
@@ -81,8 +84,15 @@ struct AppStorage {
             noteStore: store, taskStore: taskStore, shoppingStore: shoppingStore,
             noteModel: model, todayModel: todayModel,
             domainModel: DomainListViewModel(store: taskStore),
-            shoppingModel: ShoppingViewModel(store: shoppingStore, taskStore: taskStore),
             plan: planServices)
+        // The calendar, the lists and the shopping: three states, one "Annuler".
+        let undo = UndoCenter()
+        let agenda = AgendaModel(agenda: AgendaStore(store: taskStore, context: container.mainContext), undo: undo)
+        let lists = ListsModel(
+            lists: ListStore(store: taskStore, context: container.mainContext), notes: store, undo: undo)
+        let courses = CoursesModel(
+            store: CourseStore(context: container.mainContext, taskStore: taskStore), undo: undo)
+        SpiritPalette.shared.look = profileSession.profile.spirit
         let adaptation = AdaptationServices(taskStore: taskStore, context: container.mainContext)
         // A task that becomes done counts for the day (the growth counter). Nothing else is read from the task.
         let progress = ProgressServices(context: container.mainContext)
@@ -94,18 +104,20 @@ struct AppStorage {
             taskStore: taskStore, shoppingStore: shoppingStore, noteStore: store, adaptation: adaptation,
             online: online)
         return AppStorage(
-            container: container, model: model, todayModel: todayModel,
-            plannerModel: plannerModel, profileSession: profileSession, organizer: organizer,
+            container: container, todayModel: todayModel, plannerModel: plannerModel,
+            agenda: agenda, lists: lists, courses: courses, profileSession: profileSession, organizer: organizer,
             assistant: assistant, adaptation: adaptation, progress: progress)
     }
 }
 
-/// The short welcome until the profile is completed, then the three places of the app: the lists, the assistant (in the
-/// middle of the bar) and the day. Everything else is in the personal space, one tap from the lists and the day.
+/// The meeting with the spirit and the short welcome, then the three places of the app: the lists, the spirit (in the
+/// middle of the bar) and the calendar. Everything else is in the personal space, one tap from the calendar.
 struct RootView: View {
-    let model: NoteListViewModel
     let todayModel: TodayViewModel
     let plannerModel: PlannerViewModel
+    @Bindable var agenda: AgendaModel
+    let lists: ListsModel
+    let courses: CoursesModel
     let profileSession: ProfileSession
     let organizer: OrganizerServices
     let assistant: AssistantSession?
@@ -124,8 +136,8 @@ struct RootView: View {
     @State private var isKeyboardShown = false
     @State private var showsDayEnd = false
     @State private var lastActiveDay = Date()
-    /// Set when the introduction is over, even if its "seen" mark could not be saved (it must not loop).
-    @State private var introductionOver = false
+    /// Set when the meeting is over, even if its mark could not be saved (it must not loop).
+    @State private var metSpirit = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// Hours of the timeline: wake and bed times from the profile when set, else 07:00 to 22:00.
@@ -136,12 +148,17 @@ struct RootView: View {
             sleepMinute: profile.sleep.map { $0.hour * 60 + $0.minute })
     }
 
+    private var needsMeeting: Bool {
+        assistant != nil && !metSpirit && profileSession.profile.spiritMetAt == nil
+    }
+
     var body: some View {
         Group {
-            if profileSession.needsOnboarding && !introductionOver && IntroductionFlow.isNeeded(for: profileSession.profile) {
-                // Four pages, once, before the short welcome. Skippable; readable again from the settings.
-                IntroductionView(profile: profileSession.profile, store: profileSession.store) {
-                    introductionOver = true
+            if needsMeeting {
+                // Once: the spirit is met, chosen and named.
+                MeetingView(profileSession: profileSession) {
+                    metSpirit = true
+                    tab = .assistant
                 }
                 .id(profileSession.profile.id)
             } else if profileSession.needsOnboarding {
@@ -162,12 +179,19 @@ struct RootView: View {
                 tabs
             }
         }
-        .fullScreenCover(item: $timerTask, onDismiss: { todayModel.reload() }) { task in
+        .fullScreenCover(item: $timerTask, onDismiss: reloadAll) { task in
             TimerView(task: task, store: organizer.taskStore)
         }
         .onAppear {
             connectAssistant()
+            try? agenda.agenda.refreshSeries()
+            reloadAll()
             checkDayEnd()
+        }
+        .onChange(of: profileSession.profile.id) {
+            // The profile was erased: the meeting starts again with the usual look.
+            metSpirit = false
+            SpiritPalette.shared.look = profileSession.profile.spirit
         }
         .onChange(of: profileSession.profile.assistantName) { _, newValue in
             assistant?.updateName(newValue)
@@ -182,8 +206,12 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             // Opened again on another day: the day shown follows.
-            if !Calendar.current.isDateInToday(lastActiveDay) { plannerModel.showToday() }
+            if !Calendar.current.isDateInToday(lastActiveDay) {
+                plannerModel.showToday()
+                agenda.show(Date())
+            }
             lastActiveDay = Date()
+            try? agenda.agenda.refreshSeries()
             reloadAll()
             checkDayEnd()
         }
@@ -196,17 +224,27 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            withBar(ListsView(services: organizer, onOpenSpace: { showsSpace = true }, onChanged: reloadAll))
+            withBar(ListsView(model: lists, courses: courses, onStart: startNow))
                 .tag(AppTab.lists)
             if let assistant {
-                withBar(AssistantView(assistant: assistant, profileSession: profileSession, start: $assistantStart))
+                withBar(AssistantPage(
+                    assistant: assistant, profileSession: profileSession, agenda: agenda, start: $assistantStart,
+                    onShowTask: showTask))
                     .tag(AppTab.assistant)
             }
-            withBar(DayView(
-                plannerModel: plannerModel, todayModel: todayModel, baseRange: plannerRange,
-                onOpenSpace: { showsSpace = true }, onChanged: reloadAll))
+            withBar(CalendarView(model: agenda, onOpenSpace: { showsSpace = true }))
                 .tag(AppTab.day)
         }
+        .environment(\.recipeActions, RecipeActions(start: startNow, plan: planDish))
+        .overlay(alignment: .top) { SeasonView() }
+        .overlay {
+            if let start = agenda.composer {
+                TaskComposer(draft: start.draft, onAdd: agenda.add, onClose: { agenda.composer = nil })
+                    .id(start.id)
+                    .transition(.opacity)
+            }
+        }
+        .animation(DSMotion.calm, value: agenda.composer?.id)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardShown = true
         }
@@ -237,13 +275,39 @@ struct RootView: View {
     /// The bar of the app replaces the one of the system. It steps aside while the keyboard is open.
     private func withBar<Content: View>(_ content: Content) -> some View {
         content
+            .overlay(alignment: .bottom) { UndoToast(center: agenda.undo) }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !isKeyboardShown {
                     AppBar(
-                        selection: $tab, assistantName: assistant?.displayName, onTalk: { assistantStart = .voice })
+                        selection: $tab, assistantName: assistant?.displayName, look: profileSession.profile.spirit,
+                        agenda: agenda, onTalk: { assistantStart = .voice })
                 }
             }
             .toolbar(.hidden, for: .tabBar)
+    }
+
+    // MARK: From one place to another
+
+    /// A routine or a recipe that starts now: it runs in the calendar, with the hourglass.
+    private func startNow(_ title: String, _ minutes: Int) {
+        agenda.startNow(title: title, minutes: minutes)
+        tab = .day
+    }
+
+    /// A dish to cook another day becomes a task of that day.
+    private func planDish(_ title: String, _ minutes: Int, _ day: Date) {
+        var draft = TaskDraft(period: .evening, day: day)
+        draft.title = title
+        if minutes > 0 { draft.minutes = minutes }
+        agenda.add(draft)
+    }
+
+    private func showTask(_ id: UUID) {
+        let day = agenda.byDay.first { $0.value.contains { $0.id == id } }?.key
+        agenda.show(day ?? Date())
+        agenda.mode = .day
+        agenda.grown = id
+        tab = .day
     }
 
     // MARK: Assistant wiring
@@ -257,7 +321,7 @@ struct RootView: View {
     /// calm choice each. Asked at most once in the morning and once from the end of the day, and never while
     /// another screen is open.
     private func checkDayEnd() {
-        guard let adaptation, !profileSession.needsOnboarding else { return }
+        guard let adaptation, !needsMeeting, !profileSession.needsOnboarding else { return }
         adaptation.dayEnd.refresh(bedtimeMinute: bedtimeMinute)
         guard adaptation.dayEnd.layout != .none, tab != .assistant, !showsSpace, !showsTimer,
               activeRoute == nil, timerTask == nil,
@@ -273,6 +337,9 @@ struct RootView: View {
         assistant?.onDataChanged = { reloadAll() }
         assistant?.onApproved = { progress.record(.planningDone) }
         assistant?.onRoute = { route in handle(route) }
+        agenda.onChanged = { reloadAll() }
+        lists.onChanged = { reloadAll() }
+        courses.onChanged = { reloadAll() }
     }
 
     private func handle(_ route: AssistantRoute) {
@@ -289,7 +356,10 @@ struct RootView: View {
         plannerModel.reload()
         organizer.domainModel.reload()
         organizer.noteModel.reload()
-        organizer.shoppingModel.reload()
+        // The shopping first: a trip follows its task of the calendar, and may change it.
+        courses.reload()
+        agenda.reload()
+        lists.reload()
     }
 }
 

@@ -147,7 +147,7 @@ func makeGate(
 ) -> OnlineGate {
     OnlineGate(
         isConfigured: configured, consent: consent, reachability: FixedReachability(isOnline: online),
-        switchStorage: MemorySwitchStorage(enabled), now: clock, calendar: OnlineClock.calendar)
+        switchStorage: MemorySwitchStorage(enabled), now: clock)
 }
 
 /// A counter a `@Sendable` closure may change (tests only).

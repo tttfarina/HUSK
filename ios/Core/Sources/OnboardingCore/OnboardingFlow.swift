@@ -129,7 +129,8 @@ public final class OnboardingFlow {
                 throw issue == .nameMissing ? ProfileError.nameRequired : ProfileError.invalid([issue])
             }
             profile.displayName = ProfileValidator.normalizedName(profile.displayName)
-            try move(to: .assistantName)
+            // Already named when the spirit was met.
+            try move(to: profile.spiritMetAt == nil ? .assistantName : .goal)
         case .assistantName:
             guard isAssistantNameAcceptable else { return }
             profile.assistantName = AssistantName.clean(profile.assistantName)
@@ -163,7 +164,8 @@ public final class OnboardingFlow {
     }
 
     public func back() throws {
-        guard let previous = step.previous else { return }
+        guard var previous = step.previous else { return }
+        if previous == .assistantName, profile.spiritMetAt != nil { previous = .introduction }
         if step == .firstAction { applyGoalToProfile(confirmed: false) }
         try move(to: previous)
     }

@@ -47,6 +47,13 @@ public final class TaskItem {
     // Adaptation field (AdaptationCore). Optional so existing stores migrate without any change (lightweight migration).
     /// Day by which the task must be done. Nil = no deadline. A deadline today (or before) makes the task a commitment.
     public var dueDate: Date?
+    // Calendar fields. Optional so existing stores migrate without any change (lightweight migration).
+    /// Drawing chosen by hand (key of the drawing set). Nil = guessed from the title.
+    public var drawingRaw: String?
+    /// Series this task is an occurrence of (see `RepeatSeries`). Nil = a task that happens once.
+    public var seriesID: UUID?
+    /// List made by the person this task is written in (see `UserList`). Nil = the list of its domain.
+    public var listID: UUID?
     /// Order is not guaranteed by SwiftData: use `orderedSteps`.
     @Relationship(deleteRule: .cascade, inverse: \TaskStep.task)
     public var steps: [TaskStep] = []
@@ -106,6 +113,9 @@ public final class TaskItem {
         self.planID = nil
         self.planOccurrenceKey = nil
         self.dueDate = nil
+        self.drawingRaw = nil
+        self.seriesID = nil
+        self.listID = nil
     }
 }
 

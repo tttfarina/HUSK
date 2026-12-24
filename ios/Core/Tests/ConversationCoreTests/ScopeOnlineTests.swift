@@ -139,6 +139,21 @@ final class ScopeGateTests: XCTestCase {
         XCTAssertEqual(gate.status, .active)
     }
 
+    func testTheDailyLimitEndsAtMidnightUTCEvenWhenThePhoneIsElsewhere() {
+        // 22:30 UTC: already past midnight in Paris in summer, still the same day for the server.
+        let late = OnlineClock.day("2024-07-15").addingTimeInterval(22.5 * 3600)
+        var current = late
+        let gate = makeGate(consent: makeConsent(), clock: { current })
+        for learn in [{ gate.noteFailure(.quota) }, { gate.noteSuccess(quotaRemaining: 0) }] {
+            current = late
+            learn()
+            current = late.addingTimeInterval(89 * 60)
+            XCTAssertEqual(gate.status, .quotaReached)
+            current = late.addingTimeInterval(91 * 60)
+            XCTAssertEqual(gate.status, .active)
+        }
+    }
+
     func testTheServerDurationIsUsedWhenGiven() {
         var current = OnlineClock.now
         let gate = makeGate(consent: makeConsent(), clock: { current })
