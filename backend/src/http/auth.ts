@@ -5,6 +5,17 @@ export interface AuthIdentity {
   /** Identifiant stable de l'installation / du compte : claim `sub` d'un jeton VERIFIE, jamais le corps de la requete. */
   userId: string;
   anonymous: boolean;
+  /** Derniere connexion reelle, en secondes (claim `amr`). Un simple renouvellement du jeton ne la change pas. */
+  authenticatedAt?: number | undefined;
+}
+
+/** `amr` de Supabase Auth : `[{ "method": "password", "timestamp": 1700000000 }]`. */
+function lastAuthentication(amr: unknown): number | undefined {
+  if (!Array.isArray(amr)) return undefined;
+  const times = amr
+    .map((x) => (x as { timestamp?: unknown } | null)?.timestamp)
+    .filter((t): t is number => typeof t === "number" && Number.isFinite(t));
+  return times.length > 0 ? Math.max(...times) : undefined;
 }
 
 export interface Authenticator {
@@ -106,7 +117,8 @@ export function createJwtAuthenticator(opts: JwtAuthOptions): Authenticator {
       if (claims.role !== undefined && claims.role !== "authenticated") return null;
       const sub = claims.sub;
       if (typeof sub !== "string" || !UUID.test(sub)) return null;
-      return { userId: sub.toLowerCase(), anonymous: claims.is_anonymous === true };
+      const authenticatedAt = lastAuthentication(claims.amr);
+      return { userId: sub.toLowerCase(), anonymous: claims.is_anonymous === true, ...(authenticatedAt !== undefined ? { authenticatedAt } : {}) };
     },
   };
 }

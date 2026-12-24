@@ -27,12 +27,15 @@ import { guardCalls, type GuardRefusal } from "../service/guard.ts";
 import type { RateLimiter } from "../service/ratelimit.ts";
 import type { Semaphore } from "../service/semaphore.ts";
 import { outOfScopeLimit, type QuotaStore } from "../service/usage.ts";
-import type { Authenticator } from "./auth.ts";
+import type { AccountStore } from "../storage/accounts.ts";
+import type { AuthIdentity, Authenticator } from "./auth.ts";
 import type { AppConfig } from "./config.ts";
 import { CONSENT_KEYS, type ConsentKey, type ConsentStore } from "./consent.ts";
 import type { Logger, LogFields } from "./logger.ts";
 
 export const API_VERSION = "1.0.0";
+/** Age maximal de la derniere connexion pour supprimer un compte. */
+export const REAUTH_MAX_AGE_SECONDS = 5 * 60;
 
 export class AssistantStats {
   requests = 0;
@@ -62,6 +65,8 @@ export interface AppDeps {
   config: AppConfig;
   authenticator: Authenticator;
   consents: ConsentStore;
+  /** Absent : stockage en memoire, aucun compte a supprimer (503). */
+  accounts?: AccountStore | undefined;
   /** Absent : le service IA n'est pas configure (503 ai_unavailable). */
   model?: { call: ModelCaller; model: string; fallbackModel?: string | undefined } | undefined;
   quota: QuotaStore;
@@ -84,6 +89,7 @@ const shortHash = (id: string): string => createHash("sha256").update(id).digest
 const STATUS: Record<AssistantErrorCode, number> = {
   invalid_request: 400,
   unauthorized: 401,
+  reauth_required: 401,
   consent_required: 403,
   not_found: 404,
   payload_too_large: 413,
@@ -271,7 +277,7 @@ export function createApp(d: AppDeps): Hono<Env> {
   app.onError((_err, c) => fail(c, "internal_error", { retryable: true }));
 
   /** Jeton verifie (identifiant tire du jeton, jamais du corps) puis debit par personne. */
-  async function authenticate(c: Ctx, turn = false): Promise<{ userId: string } | Response> {
+  async function authenticate(c: Ctx, turn = false): Promise<AuthIdentity | Response> {
     const id = await d.authenticator.verify(c.req.header("authorization"), d.now());
     if (!id) return fail(c, "unauthorized");
     c.set("user", shortHash(id.userId));
@@ -281,7 +287,7 @@ export function createApp(d: AppDeps): Hono<Env> {
       const t = d.turnLimiter.hit(`t:${id.userId}`, d.now());
       if (!t.ok) return fail(c, "rate_limited", { retryAfter: t.retryAfterSeconds, retryable: true });
     }
-    return { userId: id.userId };
+    return id;
   }
 
   // ---------- Routes ----------
@@ -326,6 +332,30 @@ export function createApp(d: AppDeps): Hono<Env> {
     }
     const next = await d.consents.update(a.userId, patch, pv, new Date(d.now()).toISOString());
     return c.json(consentsView(next));
+  });
+
+  // Suppression definitive (RGPD, App Store). Un compte avec adresse doit venir de se reconnecter : un telephone
+  // laisse ouvert ou un jeton vole ne suffit pas. Une session anonyme n'a rien pour se reconnecter : pas d'exigence.
+  app.post("/v1/account/deletion", async (c) => {
+    const a = await authenticate(c);
+    if (a instanceof Response) return a;
+    const body = await readJson(c, 256);
+    if (!body.ok) return body.res;
+    const v = body.value as Record<string, unknown> | null;
+    if (!v || typeof v !== "object" || Array.isArray(v) || v.confirm !== true || Object.keys(v).length !== 1) {
+      return fail(c, "invalid_request", { details: { fields: [{ path: "confirm", reason: "invalid" }] } });
+    }
+    if (!a.anonymous) {
+      const age = a.authenticatedAt === undefined ? Infinity : d.now() / 1000 - a.authenticatedAt;
+      if (age > REAUTH_MAX_AGE_SECONDS) return fail(c, "reauth_required");
+    }
+    if (!d.accounts) return fail(c, "internal_error", { status: 503, retryable: false });
+    try {
+      await d.accounts.remove(a.userId);
+    } catch {
+      return fail(c, "internal_error", { status: 503, retryable: true });
+    }
+    return c.json({ status: "completed" }, 202);
   });
 
   app.post("/v1/assistant/turn", async (c) => {

@@ -161,6 +161,16 @@ public final class OnlineConsent {
         }
     }
 
+    /// Another account, or none any more: the server does not know the decision of this phone for that person. It is sent
+    /// again before the next call.
+    public func personChanged() {
+        serverConsent = nil
+        guard var local = record, local.serverInSync else { return }
+        local.serverInSync = false
+        record = local
+        storage.save(local)
+    }
+
     /// Forgets the local decision (used when the person erases everything).
     public func forgetLocalDecision() {
         record = nil

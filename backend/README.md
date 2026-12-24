@@ -206,6 +206,17 @@ Rien de ceci n'a été exécuté : aucun projet n'a été créé ni modifié par
 
 **Fichiers de la fonction** : `supabase/functions/api/index.ts` (4 lignes : `Deno.serve(createEdgeHandler(Deno.env.toObject()))`), `deno.json` (correspondance `hono`, `zod` vers `npm:`), et le code partagé de `src/` importé par chemin relatif. Le code est testé sous Node : la compatibilité Deno (`node:crypto` pour les clés asymétriques, `node:buffer`) n'a **pas** été exécutée ici.
 
+### Comptes (e-mail et mot de passe)
+
+L'app parle directement à Supabase Auth. Le serveur n'ajoute qu'une route : `POST /v1/account/deletion` (`{"confirm": true}`), qui supprime la personne du jeton, avec ses consentements et compteurs. Un compte doit s'être connecté depuis moins de 5 minutes (claim `amr`), sinon `401 reauth_required`.
+
+Réglages dans le tableau de bord (Authentication) :
+
+1. **Sign In / Providers > Email** : activé, mot de passe de 8 caractères au moins.
+2. **Envoi des e-mails (SMTP)** : le service intégré n'écrit qu'aux membres du projet, 2 e-mails par heure. Un service d'envoi (SMTP) est nécessaire pour de vraies personnes. Sur l'offre gratuite, un projet créé à partir du 3 juin 2026 ne peut pas modifier ses modèles d'e-mail sans lui.
+3. **Email Templates** : « Change email address » (création d'un compte) et « Reset password » (mot de passe oublié) doivent afficher le code `{{ .Token }}` : l'app demande un code, elle n'ouvre pas de lien.
+4. Pour un essai sans SMTP : désactiver « Confirm email ». L'app crée alors le compte sans code. À réactiver avant toute ouverture au public, sinon n'importe qui peut prendre l'adresse d'un autre.
+
 ### Brancher sur Supabase : développement local
 
 Avec Docker : `npx supabase start`, appliquer les migrations (`npx supabase db reset`), puis dans votre `.env` local `STORAGE_BACKEND=postgres`, `SUPABASE_URL=http://127.0.0.1:54321`, `SUPABASE_SERVICE_ROLE_KEY=<clé affichée par supabase status>` et `npm run dev`. Sans Docker : laissez le stockage en mémoire.

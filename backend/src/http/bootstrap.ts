@@ -7,6 +7,7 @@ import { Semaphore } from "../service/semaphore.ts";
 import { QuotaTracker } from "../service/usage.ts";
 import { PostgresConsentStore } from "../storage/postgres-consent.ts";
 import { PostgresUsageStore } from "../storage/postgres-usage.ts";
+import { createSupabaseAccounts } from "../storage/accounts.ts";
 import { createRestRpc, type Rpc } from "../storage/rpc.ts";
 import { AssistantStats, createApp, type AppDeps } from "./app.ts";
 import { createJwtAuthenticator, denyAllAuthenticator } from "./auth.ts";
@@ -20,6 +21,7 @@ export interface BootOptions {
   logger?: AppDeps["logger"];
   consents?: AppDeps["consents"];
   quota?: AppDeps["quota"];
+  accounts?: AppDeps["accounts"];
   /** Remplace l'acces Postgres (tests : faux client). Sans effet si le stockage est `memory`. */
   rpc?: Rpc;
   /** Remplace entierement l'appel au modele (tests, mode demonstration). */
@@ -64,6 +66,7 @@ export function buildApp(env: Env, o: BootOptions = {}) {
   // Stockage : Postgres (obligatoire en production, verifie par loadConfig) ou memoire (developpement, tests).
   let consents: AppDeps["consents"] | undefined = o.consents;
   let quota: AppDeps["quota"] | undefined = o.quota;
+  let accounts: AppDeps["accounts"] = o.accounts;
   if (config.storage.backend === "postgres") {
     const rpc =
       o.rpc ??
@@ -73,6 +76,11 @@ export function buildApp(env: Env, o: BootOptions = {}) {
         ...(o.fetchImpl ? { fetchImpl: o.fetchImpl } : {}),
       });
     consents ??= new PostgresConsentStore(rpc);
+    accounts ??= createSupabaseAccounts({
+      url: secrets.supabaseUrl!,
+      serviceKey: secrets.serviceKey!,
+      ...(o.fetchImpl ? { fetchImpl: o.fetchImpl } : {}),
+    });
     quota ??= new PostgresUsageStore(rpc, config.quota, now);
   } else {
     warnings.push("Stockage en memoire (STORAGE_BACKEND absent) : consentements et quotas perdus au redemarrage. Developpement et tests uniquement.");
@@ -83,6 +91,7 @@ export function buildApp(env: Env, o: BootOptions = {}) {
     config,
     authenticator,
     consents: consents ?? new MemoryConsentStore(),
+    accounts,
     model,
     quota: quota ?? new QuotaTracker(config.quota),
     gate: new Semaphore(config.ai.maxConcurrent, config.ai.maxQueued),

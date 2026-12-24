@@ -468,6 +468,7 @@ export function modelOutputJsonSchema(): Record<string, unknown> {
 export const ASSISTANT_ERROR_CODES = [
   "invalid_request",
   "unauthorized",
+  "reauth_required",
   "consent_required",
   "not_found",
   "payload_too_large",

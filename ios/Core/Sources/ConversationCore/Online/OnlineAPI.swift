@@ -48,13 +48,13 @@ private struct WireConsentUpdate: Encodable {
     }
 }
 
-/// The real API: HTTPS calls with the anonymous session's token, renewed once if the server refuses it.
+/// The real API: HTTPS calls with the token of the session, renewed once if the server refuses it.
 public struct HTTPOnlineAPI: OnlineAPI {
     private let configuration: OnlineConfiguration
     private let transport: any OnlineTransport
-    private let session: AnonymousSession
+    private let session: OnlineSession
 
-    public init(configuration: OnlineConfiguration, transport: any OnlineTransport, session: AnonymousSession) {
+    public init(configuration: OnlineConfiguration, transport: any OnlineTransport, session: OnlineSession) {
         self.configuration = configuration
         self.transport = transport
         self.session = session

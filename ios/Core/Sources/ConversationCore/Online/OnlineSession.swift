@@ -1,19 +1,23 @@
 import Foundation
 import Security
 
-// An anonymous session of Supabase Auth, one per installation: no e-mail, no password, no name. The access token and
-// the refresh token live in the Keychain (never in UserDefaults), and are renewed automatically.
+// The session of Supabase Auth of this installation. Anonymous by default (no e-mail, no password, no name); it becomes
+// the session of an account when the person creates one or signs in. The access token and the refresh token live in the
+// Keychain (never in UserDefaults), and are renewed automatically.
 
 /// What is kept between launches.
 public struct StoredSession: Codable, Equatable, Sendable {
     public var accessToken: String
     public var refreshToken: String
     public var expiresAt: Date
+    /// The address of the account. Nil for an anonymous session.
+    public var email: String?
 
-    public init(accessToken: String, refreshToken: String, expiresAt: Date) {
+    public init(accessToken: String, refreshToken: String, expiresAt: Date, email: String? = nil) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.expiresAt = expiresAt
+        self.email = email
     }
 }
 
@@ -98,39 +102,40 @@ public final class InMemorySessionStore: SessionStore, @unchecked Sendable {
     }
 }
 
-private struct WireSession: Decodable {
-    let accessToken: String
-    let refreshToken: String
-    let expiresIn: Int?
-    let expiresAt: Double?
+/// The account of this installation, as the app shows it.
+public struct AccountStatus: Equatable, Sendable {
+    public let email: String
+    /// The server no longer accepts this session (password changed elsewhere, long absence): sign in again.
+    public let needsSignIn: Bool
 
-    enum CodingKeys: String, CodingKey {
-        case accessToken = "access_token"
-        case refreshToken = "refresh_token"
-        case expiresIn = "expires_in"
-        case expiresAt = "expires_at"
+    public init(email: String, needsSignIn: Bool) {
+        self.email = email
+        self.needsSignIn = needsSignIn
     }
 }
 
 /// Gives a valid access token, creating the anonymous session the first time and renewing it before it expires.
 /// One renewal at a time: concurrent callers wait for the same one.
-public actor AnonymousSession {
+///
+/// An anonymous session that is refused is replaced by a new one: nobody notices. The session of an account never is:
+/// the person would lose their account without a word. It waits for them to sign in again.
+public actor OnlineSession {
     /// A token is renewed when it has less than this many seconds left.
     static let renewalMargin: TimeInterval = 60
 
-    private let configuration: OnlineConfiguration
-    private let transport: any OnlineTransport
+    private let auth: AuthClient
     private let store: any SessionStore
     private let now: @Sendable () -> Date
     private var current: StoredSession?
     private var inFlight: Task<StoredSession, Error>?
+    /// Changes when the session is replaced or forgotten: a renewal that began before must not bring the old one back.
+    private var generation = 0
 
     public init(
         configuration: OnlineConfiguration, transport: any OnlineTransport, store: any SessionStore,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
-        self.configuration = configuration
-        self.transport = transport
+        self.auth = AuthClient(configuration: configuration, transport: transport, now: now)
         self.store = store
         self.now = now
         self.current = store.load()
@@ -154,95 +159,83 @@ public actor AnonymousSession {
         return try await renewed().accessToken
     }
 
+    /// The session of an account replaces the one of this installation.
+    public func adopt(_ session: StoredSession) {
+        replace(with: session)
+        try? store.save(session)
+    }
+
     /// Forgets the session of this installation (the next call creates a new anonymous one).
     public func forget() {
-        inFlight?.cancel()
-        inFlight = nil
-        current = nil
+        replace(with: nil)
         store.delete()
     }
 
     public var hasSession: Bool { current != nil }
 
+    /// Nil without an account.
+    public var account: AccountStatus? {
+        guard let session = current, let email = session.email else { return nil }
+        return AccountStatus(email: email, needsSignIn: session.refreshToken.isEmpty)
+    }
+
+    /// Asks for a new token now, to read what changed on the server (an address that has just been confirmed).
+    @discardableResult
+    public func renew() async throws -> String { try await renewed().accessToken }
+
     // MARK: Renewal
 
+    private func replace(with session: StoredSession?) {
+        generation += 1
+        inFlight?.cancel()
+        inFlight = nil
+        current = session
+    }
+
     private func renewed() async throws -> StoredSession {
-        if let inFlight { return try await inFlight.value }
+        let started = generation
+        if let inFlight {
+            do {
+                let session = try await inFlight.value
+                guard generation == started else { throw OnlineFailure.unavailable(retryAfter: nil) }
+                return session
+            } catch let failure as AuthFailure {
+                throw failure.onlineFailure
+            }
+        }
         let previous = current
-        let task = Task<StoredSession, Error> { [configuration, transport, now] in
+        if let previous, previous.email != nil, previous.refreshToken.isEmpty { throw OnlineFailure.unauthorized }
+        let task = Task<StoredSession, Error> { [auth] in
             if let previous, !previous.refreshToken.isEmpty {
                 do {
-                    return try await Self.refresh(previous, configuration, transport, now)
-                } catch OnlineFailure.unauthorized {
-                    // The refresh token is no longer valid: start again with a new anonymous session.
-                } catch OnlineFailure.rejected {
+                    return try await auth.refresh(previous)
+                } catch let failure as AuthFailure where failure == .sessionRefused && previous.email == nil {
+                    // An anonymous session that is no longer valid: start again with a new one.
                 }
             }
-            return try await Self.signUp(configuration, transport, now)
+            return try await auth.signUpAnonymously()
         }
         inFlight = task
         do {
             let session = try await task.value
+            guard generation == started else { throw OnlineFailure.unavailable(retryAfter: nil) }
             current = session
             inFlight = nil
             try? store.save(session)
             return session
         } catch {
+            guard generation == started else { throw OnlineFailure.unavailable(retryAfter: nil) }
             inFlight = nil
+            if let failure = error as? AuthFailure {
+                if failure == .sessionRefused, var ended = previous, ended.email != nil {
+                    ended.refreshToken = ""
+                    ended.expiresAt = .distantPast
+                    current = ended
+                    try? store.save(ended)
+                }
+                throw failure.onlineFailure
+            }
             throw error
         }
-    }
-
-    private static func signUp(
-        _ configuration: OnlineConfiguration, _ transport: any OnlineTransport, _ now: @Sendable () -> Date
-    ) async throws -> StoredSession {
-        // An anonymous sign-in: an empty JSON object, no identifier of any kind.
-        let request = OnlineHTTPRequest(
-            method: "POST", url: configuration.authURL("signup"), headers: headers(configuration),
-            body: Data("{}".utf8))
-        return try await perform(request, transport, now)
-    }
-
-    private static func refresh(
-        _ session: StoredSession, _ configuration: OnlineConfiguration, _ transport: any OnlineTransport,
-        _ now: @Sendable () -> Date
-    ) async throws -> StoredSession {
-        var components = URLComponents(url: configuration.authURL("token"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "grant_type", value: "refresh_token")]
-        guard let url = components?.url else { throw OnlineFailure.rejected }
-        let body = try JSONSerialization.data(withJSONObject: ["refresh_token": session.refreshToken])
-        let request = OnlineHTTPRequest(method: "POST", url: url, headers: headers(configuration), body: body)
-        return try await perform(request, transport, now)
-    }
-
-    private static func headers(_ configuration: OnlineConfiguration) -> [String: String] {
-        ["apikey": configuration.publishableKey, "Content-Type": "application/json", "Accept": "application/json"]
-    }
-
-    private static func perform(
-        _ request: OnlineHTTPRequest, _ transport: any OnlineTransport, _ now: @Sendable () -> Date
-    ) async throws -> StoredSession {
-        let response: OnlineHTTPResponse
-        do {
-            response = try await transport.send(request)
-        } catch {
-            throw OnlineFailure.network
-        }
-        guard response.status == 200 else {
-            switch response.status {
-            case 400, 401, 403, 404, 422: throw OnlineFailure.unauthorized
-            case 429: throw OnlineFailure.rateLimited(retryAfter: response.headers["retry-after"].flatMap { Int($0) })
-            default: throw OnlineFailure.unavailable(retryAfter: nil)
-            }
-        }
-        guard let wire = try? JSONDecoder().decode(WireSession.self, from: response.body),
-              !wire.accessToken.isEmpty, !wire.refreshToken.isEmpty else { throw OnlineFailure.invalidResponse }
-        let expires: Date
-        if let at = wire.expiresAt {
-            expires = Date(timeIntervalSince1970: at)
-        } else {
-            expires = now().addingTimeInterval(TimeInterval(wire.expiresIn ?? 3600))
-        }
-        return StoredSession(accessToken: wire.accessToken, refreshToken: wire.refreshToken, expiresAt: expires)
     }
 }

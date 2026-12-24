@@ -1,5 +1,6 @@
 import SwiftUI
 import CaptureCore
+import ConversationCore
 import PlannerCore
 import PrioritizationCore
 import ProfileCore
@@ -24,7 +25,7 @@ struct PersonalSpaceView: View {
 
     private enum Page: Hashable {
         case list(TodoDestination)
-        case timeline, appearance
+        case timeline, appearance, account
     }
 
     @State private var path: [Page] = []
@@ -79,6 +80,10 @@ struct PersonalSpaceView: View {
                         }
                     }
                     card {
+                        if let account = assistant?.online?.account {
+                            accountRow(account)
+                            line
+                        }
                         row("gearshape", "more.title") { panel = .settings }
                     }
                 }
@@ -99,6 +104,8 @@ struct PersonalSpaceView: View {
                     TodoDestinationView(target: target, services: services)
                 case .appearance:
                     AppearanceView(profileSession: profileSession, assistant: assistant)
+                case .account:
+                    if let account = assistant?.online?.account { AccountView(account: account) }
                 case .timeline:
                     PlannerView(
                         model: timelineModel, greetingName: profileSession.profile.displayName, baseRange: baseRange,
@@ -173,6 +180,32 @@ struct PersonalSpaceView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Who is signed in, or nothing more than the word: an account is never pushed on anybody.
+    private func accountRow(_ account: AccountModel) -> some View {
+        Button { path.append(.account) } label: {
+            HStack(spacing: DSSpace.s) {
+                label("person", "account.title")
+                Spacer(minLength: DSSpace.s)
+                if let status = account.status {
+                    Group {
+                        if status.needsSignIn { Text("account.signInAgain") } else { Text(verbatim: status.email) }
+                    }
+                    .font(DSFont.footnote)
+                    .foregroundStyle(DSColor.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption2)
+                    .foregroundStyle(DSColor.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .task { await account.load() }
     }
 
     private func label(_ symbol: String, _ title: LocalizedStringKey) -> some View {

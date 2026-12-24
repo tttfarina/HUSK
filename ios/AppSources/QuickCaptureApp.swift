@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import SwiftData
 import CaptureCore
+import ConversationCore
 import ProfileCore
 import TaskCore
 import PlannerCore
@@ -111,7 +112,7 @@ struct AppStorage {
     }
 }
 
-/// The meeting with the spirit and the short welcome, then the three places of the app: the lists, the spirit (in the
+/// The account, the meeting with the spirit and the short welcome, then the three places of the app: the lists, the spirit (in the
 /// middle of the bar) and the calendar. Everything else is in the personal space, one tap from the calendar.
 struct RootView: View {
     let todayModel: TodayViewModel
@@ -154,9 +155,22 @@ struct RootView: View {
         assistant != nil && !metSpirit && profileSession.profile.spiritMetAt == nil
     }
 
+    /// The account comes first. Nil without a server in the build: there is nothing to sign in to.
+    private var entry: AccountModel? {
+        guard let account = assistant?.online?.account, !account.hasEntered else { return nil }
+        return account
+    }
+
     var body: some View {
         Group {
-            if needsMeeting {
+            if let entry {
+                ZStack {
+                    DSColor.background.ignoresSafeArea()
+                    // Nothing for an instant, rather than a form that disappears when already signed in.
+                    if entry.isLoaded { AccountView(account: entry, isEntry: true) }
+                }
+                .task { await entry.load() }
+            } else if needsMeeting {
                 // Once: the spirit is met, chosen and named.
                 MeetingView(profileSession: profileSession) {
                     metSpirit = true
@@ -191,6 +205,10 @@ struct RootView: View {
             try? agenda.agenda.refreshSeries()
             reloadAll()
             checkDayEnd()
+        }
+        .onChange(of: entry == nil) { _, isInside in
+            // Signed out from the personal space: it must not open again by itself after signing in.
+            if !isInside { showsSpace = false }
         }
         .onChange(of: profileSession.profile.id) {
             // The profile was erased: the meeting starts again with the usual look.
