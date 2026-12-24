@@ -128,7 +128,9 @@ private struct MomentCard: View {
             } label: {
                 HStack(spacing: DSSpace.s) {
                     PeriodRing(period: period, tasks: tasks)
-                    Text(period.shortTitleKey).font(DSFont.footnote.weight(.medium))
+                    Text(period.shortTitleKey)
+                        .font(DSFont.subheadline.weight(.bold))
+                        .foregroundStyle(DSColor.textPrimary)
                     Drawing("cv", .line, size: 14).rotationEffect(.degrees(isFolded ? -90 : 0))
                     Spacer(minLength: 0)
                 }

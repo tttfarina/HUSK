@@ -134,9 +134,9 @@ struct TimePage: View {
 
     private func freePage(_ left: TimeInterval?, _ share: Double) -> some View {
         VStack(spacing: DSSpace.s) {
-            Text("time.forYou").font(DSFont.callout).foregroundStyle(DSColor.textPrimary)
+            Text(left == nil ? "time.rest" : "time.forYou").font(DSFont.callout).foregroundStyle(DSColor.textPrimary)
             if let left { bigTime(TimeGauge.clock(left)) } else {
-                Text("time.untilEvening").font(DSFont.title).foregroundStyle(DSColor.textPrimary)
+                Text("time.calm").font(DSFont.composer).foregroundStyle(DSColor.textPrimary)
             }
             Spacer(minLength: 0)
             CandleView(share: share, motion: candle)

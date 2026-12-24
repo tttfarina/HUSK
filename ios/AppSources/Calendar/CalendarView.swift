@@ -45,23 +45,8 @@ struct CalendarView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                if model.mode == .day {
-                    Button { change(.month) } label: {
-                        HStack(spacing: 2) {
-                            Drawing("l", .line, size: 15)
-                            Text(verbatim: model.day.formatted(.dateTime.month(.wide)).withCapital).font(DSFont.footnote)
-                        }
-                        .foregroundStyle(DSColor.textSecondary)
-                        .frame(minHeight: 30)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text("cal.mode.month"))
-                }
-                title
-            }
+        HStack(spacing: 0) {
+            title
             Spacer(minLength: DSSpace.s)
             if !model.isToday {
                 Button { move { model.show(Date()) } } label: {
@@ -69,7 +54,8 @@ struct CalendarView: View {
                         .font(.caption.weight(.semibold))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(lineWidth: 1.4))
+                        .foregroundStyle(DSColor.onFlame)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(DSColor.flame))
                         .frame(width: DSMetrics.minTap, height: DSMetrics.minTap)
                         .contentShape(Rectangle())
                 }
@@ -83,7 +69,7 @@ struct CalendarView: View {
             icon("more", "space.open", action: onOpenSpace)
         }
         .foregroundStyle(DSColor.textPrimary)
-        .frame(minHeight: 60, alignment: .bottom)
+        .frame(minHeight: DSMetrics.minTap)
     }
 
     private var title: some View {
@@ -250,25 +236,46 @@ struct DayCell: View {
     var isTargeted = false
     let action: () -> Void
 
+    private var isToday: Bool { Calendar.current.isDateInToday(day) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
+
+    /// The chosen day is full, today keeps the colour of the spirit, chosen or not.
+    private var fill: Color {
+        if isSelected { return isToday ? DSColor.flame : DSColor.accent }
+        return isToday || isTargeted ? DSColor.flame.opacity(0.26) : .clear
+    }
+
+    private var ink: Color {
+        guard isSelected else { return DSColor.textPrimary }
+        return isToday ? DSColor.onFlame : DSColor.onAccent
+    }
+
     var body: some View {
-        let isToday = Calendar.current.isDateInToday(day)
         Button(action: action) {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 if showsLetter {
-                    Text(verbatim: day.formatted(.dateTime.weekday(.narrow)))
-                        .font(.caption)
-                        .foregroundStyle(DSColor.textSecondary)
+                    Text(verbatim: isToday
+                        ? L10n.string("cal.composer.today") : day.formatted(.dateTime.weekday(.narrow)))
+                        .font(.caption.weight(isSelected || isToday ? .semibold : .regular))
+                        .foregroundStyle(isSelected || isToday ? ink : DSColor.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 Text(verbatim: day.formatted(.dateTime.day()))
-                    .font(DSFont.subheadline.weight(isSelected || isToday ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(isSelected ? DSColor.onAccent : DSColor.textPrimary)
-                    .frame(width: 32, height: 32)
-                    .background(
-                        Circle().fill(isSelected ? DSColor.accent : isTargeted ? DSColor.flame.opacity(0.35) : .clear))
-                    .overlay(Circle().strokeBorder(isToday && !isSelected ? DSColor.control : .clear, lineWidth: 1.4))
-                Circle().fill(hasTasks ? DSColor.flame : .clear).frame(width: 4, height: 4)
+                    .font((isSelected ? DSFont.title3 : DSFont.subheadline.weight(isToday ? .semibold : .regular))
+                        .monospacedDigit())
+                    .foregroundStyle(ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(height: 26)
+                Circle().fill(!hasTasks ? .clear : isSelected && isToday ? DSColor.onFlame : DSColor.flame)
+                    .frame(width: 4, height: 4)
             }
-            .frame(maxWidth: .infinity, minHeight: 46)
+            .padding(.vertical, showsLetter ? DSSpace.s : 6)
+            .frame(maxWidth: 44, minHeight: 46)
+            .background(shape.fill(fill))
+            .overlay(shape.strokeBorder(isTargeted ? DSColor.flame : .clear, lineWidth: 1.4))
+            .frame(maxWidth: .infinity)
             .opacity(isOutside ? 0.4 : 1)
             .contentShape(Rectangle())
         }
@@ -311,9 +318,10 @@ private struct WeekLines: View {
                     .font(.caption).foregroundStyle(DSColor.textSecondary)
                 Text(verbatim: day.formatted(.dateTime.day()))
                     .font(DSFont.callout.weight(isToday ? .semibold : .regular).monospacedDigit())
-                    .foregroundStyle(isToday ? DSColor.onAccent : DSColor.textPrimary)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(isToday ? DSColor.accent : .clear))
+                    .foregroundStyle(isToday ? DSColor.onFlame : DSColor.textPrimary)
+                    .frame(width: 34, height: 34)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(isToday ? DSColor.flame : .clear))
             }
             .frame(width: 46)
             VStack(alignment: .leading, spacing: 5) {

@@ -6,7 +6,7 @@ import ProfileCore
 // Neutral paper and one ink. The only colour of the app is the one of the spirit the person chose (`flame`).
 // Every named colour has a light and a dark variant. The app follows the iPhone setting (nothing forces a scheme).
 // Contrast: text at least 4.5:1 on every surface, outline of controls visible on it.
-// Red is never used to say "late" or "wrong".
+// Red is never used to say "late" or "wrong": only the bin is red.
 
 /// The colour of the spirit. Views that read it are redrawn when it changes.
 @Observable
@@ -74,6 +74,8 @@ enum DSColor {
     /// Text or icon placed on `accent`.
     static let onAccent = Color(light: 0xF7F7F6, dark: 0x0F0F10)
     static let accentSoft = surfaceMuted
+    /// The bin a task is dropped in.
+    static let bin = Color(light: 0xC8321F, dark: 0xFF5A48)
     /// A word that can be touched.
     static let accentText = textPrimary
     /// A quiet "done", for checked tasks (never a warning colour).

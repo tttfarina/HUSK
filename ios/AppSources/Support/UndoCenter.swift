@@ -2,7 +2,8 @@ import SwiftUI
 import TaskCore
 import ShoppingCore
 
-/// The short message after a gesture, with "Annuler". One at a time, five seconds, above the bar.
+/// After a gesture, the word "Annuler" alone; what happened is only said to VoiceOver. A problem, which has nothing to
+/// undo, is written. One at a time, five seconds, above the bar.
 @Observable
 @MainActor
 final class UndoCenter {
@@ -82,7 +83,7 @@ struct UndoToast: View {
         ZStack {
             if let message = center.message {
                 HStack(spacing: DSSpace.l) {
-                    Text(verbatim: message.text).font(DSFont.subheadline).lineLimit(2)
+                    if !message.canUndo { Text(verbatim: message.text).font(DSFont.subheadline).lineLimit(2) }
                     if let more = message.more { word(Text(verbatim: more)) { center.takeMore() } }
                     if message.canUndo { word(Text("undo.action")) { center.undo() } }
                 }

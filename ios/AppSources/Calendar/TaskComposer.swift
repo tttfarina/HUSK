@@ -3,14 +3,14 @@ import TaskCore
 import PlannerCore
 import VoiceCore
 
-/// Writing something new: a panel just above the keyboard, with the name in large letters, the moment, the repetition,
-/// everything else behind the three dots, and the voice. Once there is a name, the voice gives way to "Add".
+/// Writing something new: a glass panel just above the keyboard, with the drawing and the name in large letters, then
+/// the moment, the day, the duration and the voice. Once there is a name, the voice gives way to "Add".
 struct TaskComposer: View {
     let onAdd: (TaskDraft) -> Void
     let onClose: () -> Void
 
-    /// What opens between the name and the choices, when a menu is not enough.
-    private enum Panel { case day, duration, weekdays, look }
+    /// What opens between the name and the choices.
+    private enum Panel { case moment, day, duration, look }
 
     @State private var draft: TaskDraft
     @State private var panel: Panel?
@@ -31,20 +31,24 @@ struct TaskComposer: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(colorScheme == .dark ? 0.55 : 0.3).ignoresSafeArea()
+            Color.black.opacity(colorScheme == .dark ? 0.4 : 0.18).ignoresSafeArea()
                 .onTapGesture(perform: close)
                 .accessibilityLabel(Text("cal.close"))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.escape, close)
             VStack(alignment: .leading, spacing: DSSpace.l) {
-                TextField(text: $draft.title) { Text("cal.composer") }
-                    .font(DSFont.composer)
-                    .foregroundStyle(DSColor.textPrimary)
-                    .focused($isWriting)
-                    .submitLabel(.done)
-                    .onSubmit(send)
-                    .frame(minHeight: DSMetrics.minTap)
-                    .padding(.horizontal, DSSpace.xl)
+                HStack(spacing: DSSpace.s) {
+                    lookButton
+                    TextField(text: $draft.title) { Text("cal.composer") }
+                        .font(DSFont.composer)
+                        .foregroundStyle(DSColor.textPrimary)
+                        .focused($isWriting)
+                        .submitLabel(.done)
+                        .onSubmit(send)
+                        .frame(minHeight: DSMetrics.minTap)
+                }
+                .padding(.leading, DSSpace.m)
+                .padding(.trailing, DSSpace.xl)
                 DictationStatusView(controller: dictation)
                     .padding(.horizontal, DSSpace.xl)
                 openPanel
@@ -72,98 +76,76 @@ struct TaskComposer: View {
 
     /// Glass, that goes down behind the keyboard.
     private var sheet: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous)
-        return shape.fill(.regularMaterial)
-            .overlay(shape.strokeBorder(DSColor.separator, lineWidth: DSMetrics.hairline))
+        DSGlass(shape: UnevenRoundedRectangle(topLeadingRadius: 38, topTrailingRadius: 38, style: .continuous))
             .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var lookButton: some View {
+        Button { toggle(.look) } label: {
+            Drawing(drawing, size: 26)
+                .frame(width: DSMetrics.minTap, height: DSMetrics.minTap)
+                .background(Circle().fill(DSColor.textPrimary.opacity(panel == .look ? 0.16 : 0)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("cal.look"))
+        .accessibilityAddTraits(panel == .look ? .isSelected : [])
     }
 
     // MARK: Choices
 
     private var choices: some View {
-        HStack(spacing: DSSpace.xs) {
-            Menu {
-                ForEach(DayPeriod.allCases) { period in
-                    option(Text(period.shortTitleKey), isOn: draft.period == period) {
-                        draft.period = period
-                        if period == .anytime, panel == .duration { panel = nil }
+        HStack(spacing: DSSpace.s) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DSSpace.xs) {
+                    chip(
+                        .moment, text: L10n.string("cal.period.\(draft.period.rawValue)"), drawing: draft.period.drawing,
+                        name: "cal.composer.moment")
+                    chip(.day, text: draft.rule?.label ?? shortDay, name: "cal.composer.day")
+                    if draft.period != .anytime {
+                        chip(.duration, text: PlannerFormat.minutes(draft.minutes), name: "cal.duration")
                     }
                 }
-            } label: {
-                chip(L10n.string("cal.period.\(draft.period.rawValue)"), drawing: draft.period.drawing)
+                .padding(.leading, DSSpace.l + DSSpace.xs)
             }
-            .accessibilityLabel(Text("cal.composer.moment"))
-            .accessibilityValue(Text(draft.period.shortTitleKey))
-            Menu {
-                option(Text("repeat.once"), isOn: draft.frequency == nil) { choose(nil) }
-                ForEach(RepeatFrequency.allCases) { value in
-                    option(Text(L10n.key("repeat.choice.\(value.rawValue)")), isOn: draft.frequency == value) {
-                        choose(value)
-                    }
-                }
-            } label: {
-                chip(draft.rule?.label ?? L10n.string("repeat.no"), drawing: "ref")
-            }
-            .accessibilityLabel(Text("cal.composer.repeat"))
-            .accessibilityValue(Text(verbatim: draft.rule?.label ?? L10n.string("repeat.no")))
-            Menu {
-                Button { panel = .day } label: { Text("cal.composer.day") }
-                if draft.period != .anytime {
-                    Button { panel = .duration } label: { Text("cal.duration") }
-                }
-                Button { panel = .look } label: { Text("cal.look") }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(DSFont.footnote.weight(.bold))
-                    .foregroundStyle(DSColor.textPrimary)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(DSColor.background))
-                    .frame(minHeight: DSMetrics.minTap)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text("cal.composer.more"))
-            Spacer(minLength: DSSpace.s)
             mainButton
-                .layoutPriority(1)
+                .padding(.trailing, DSSpace.l + DSSpace.xs)
         }
-        .padding(.leading, DSSpace.l + DSSpace.xs)
-        .padding(.trailing, DSSpace.l + DSSpace.xs)
     }
 
-    private func option(_ text: Text, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            if isOn {
-                Label { text } icon: { Image(systemName: "checkmark") }
-            } else {
-                text
+    private func toggle(_ value: Panel) {
+        panel = panel == value ? nil : value
+    }
+
+    /// Short enough for the three choices to hold beside the main button.
+    private var shortDay: String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(draft.day) { return L10n.string("cal.composer.today") }
+        if calendar.isDateInTomorrow(draft.day) { return L10n.string("day.tomorrow") }
+        return draft.day.formatted(.dateTime.weekday(.abbreviated).day())
+    }
+
+    private func chip(_ value: Panel, text: String, drawing: String? = nil, name: LocalizedStringKey) -> some View {
+        let isOn = panel == value
+        return Button { toggle(value) } label: {
+            HStack(spacing: 6) {
+                if let drawing { Drawing(drawing, .line, size: 15) }
+                Text(verbatim: text)
+                    .textCase(.uppercase)
+                    .font(DSFont.footnote.weight(.medium))
+                    .lineLimit(1)
             }
+            .foregroundStyle(DSColor.textPrimary)
+            .padding(.horizontal, DSSpace.m)
+            .frame(height: 32)
+            .background(Capsule().fill(DSColor.textPrimary.opacity(isOn ? 0.2 : 0.08)))
+            .frame(minHeight: DSMetrics.minTap)
+            .contentShape(Rectangle())
         }
-    }
-
-    private func choose(_ frequency: RepeatFrequency?) {
-        draft.frequency = frequency
-        guard frequency?.usesWeekdays == true else {
-            if panel == .weekdays { panel = nil }
-            return
-        }
-        if draft.weekdays.isEmpty { draft.weekdays = [RepeatRule.weekday(of: draft.day, calendar: .current)] }
-        panel = .weekdays
-    }
-
-    private func chip(_ text: String, drawing: String) -> some View {
-        HStack(spacing: 6) {
-            Drawing(drawing, .line, size: 15)
-            Text(verbatim: text)
-                .textCase(.uppercase)
-                .font(DSFont.footnote.weight(.medium))
-                .lineLimit(1)
-        }
-        .foregroundStyle(DSColor.textPrimary)
-        .padding(.horizontal, DSSpace.m)
-        .frame(height: 32)
-        .background(Capsule().fill(DSColor.background))
-        .frame(minHeight: DSMetrics.minTap)
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(name))
+        .accessibilityValue(Text(verbatim: text))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     /// Speak, stop, or add: always the same place.
@@ -201,12 +183,59 @@ struct TaskComposer: View {
     @ViewBuilder
     private var openPanel: some View {
         switch panel {
-        case .day?: dayPanel
+        case .moment?: momentPanel
+        case .day?:
+            VStack(spacing: DSSpace.xs) {
+                dayPanel
+                repeatPanel
+            }
         case .duration?: durationPanel
-        case .weekdays?: weekdayPanel
         case .look?: lookPanel
         case nil: EmptyView()
         }
+    }
+
+    private var momentPanel: some View {
+        HStack(spacing: 0) {
+            ForEach(DayPeriod.allCases) { period in
+                word(Text(period.shortTitleKey), isOn: draft.period == period) { draft.period = period }
+            }
+        }
+        .padding(.horizontal, DSSpace.s)
+    }
+
+    /// Goes with the day: once, or again and again from that day.
+    private var repeatPanel: some View {
+        VStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DSSpace.l) {
+                    word(Text("repeat.once"), isOn: draft.frequency == nil) { draft.frequency = nil }
+                    ForEach(RepeatFrequency.allCases) { value in
+                        word(Text(L10n.key("repeat.choice.\(value.rawValue)")), isOn: draft.frequency == value) {
+                            draft.frequency = value
+                            if value.usesWeekdays, draft.weekdays.isEmpty {
+                                draft.weekdays = [RepeatRule.weekday(of: draft.day, calendar: .current)]
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, DSSpace.xl)
+            }
+            if draft.frequency?.usesWeekdays == true { weekdayPanel }
+        }
+    }
+
+    private func word(_ text: Text, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            text.font(DSFont.subheadline.weight(isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? DSColor.textPrimary : DSColor.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: DSMetrics.minTap)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var lookPanel: some View {

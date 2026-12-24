@@ -59,6 +59,25 @@ final class AgendaStoreTests: XCTestCase {
         XCTAssertEqual(try plan(agenda), ["A 900"])
     }
 
+    // MARK: What comes next
+
+    func testNextIsTheFirstTaskStillToStart() throws {
+        let agenda = try makeAgenda()
+        let a = try add(agenda, "A", minutes: 60)
+        try add(agenda, "B")
+        try add(agenda, "D", .anytime)
+        let tasks = try agenda.tasks(on: today)
+        func next(_ minute: Int) -> String? {
+            TimeGauge.next(tasks: tasks, at: today.addingTimeInterval(TimeInterval(minute * 60)), calendar: calendar)?.title
+        }
+        XCTAssertEqual(next(500), "A")
+        // A starts at 540: it is no longer "next".
+        XCTAssertEqual(next(540), "B")
+        XCTAssertNil(next(600))
+        a.state = .done
+        XCTAssertEqual(next(500), "B")
+    }
+
     // MARK: Carrying
 
     func testCarryBeforeAnotherPushesTheNextOnes() throws {

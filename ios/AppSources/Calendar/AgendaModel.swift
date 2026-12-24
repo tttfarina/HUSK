@@ -72,6 +72,13 @@ final class AgendaModel {
         return gauge.state(tasks: (byDay[today] ?? []).compactMap { item(for: $0.id) }, at: date, calendar: calendar)
     }
 
+    /// The name of the first task still to start today.
+    func nextTitle(at date: Date) -> String? {
+        let today = calendar.startOfDay(for: date)
+        return TimeGauge.next(
+            tasks: (byDay[today] ?? []).compactMap { item(for: $0.id) }, at: date, calendar: calendar)?.title
+    }
+
     private func item(for id: UUID) -> TaskItem? { try? agenda.store.task(id: id) }
 
     // MARK: Moving in time
@@ -105,6 +112,14 @@ final class AgendaModel {
                 try? self?.agenda.store.restore(copy)
                 self?.changed()
             }, more: more)
+    }
+
+    /// What was carried or stretched is seen where it is, and can be put back the same way: no message on the screen,
+    /// only words for VoiceOver. An older message goes away: its "Annuler" would also take this change back.
+    private func quietly(_ text: String) -> String? {
+        undo.clear()
+        AccessibilityNotification.Announcement(text).post()
+        return nil
     }
 
     /// A change on a repeated task is for its day. The message offers the next ones.
@@ -145,23 +160,23 @@ final class AgendaModel {
 
     func setMinutes(_ id: UUID, _ minutes: Int) {
         guard let task = item(for: id), task.estimatedMinutes != minutes else { return }
-        act(more: following(task)) { try $0.setMinutes(task, minutes) } message: { pushed in
-            Self.pushedText(pushed) ?? "\(task.title), \(PlannerFormat.minutes(minutes))"
+        act { try $0.setMinutes(task, minutes) } message: { pushed in
+            quietly(Self.pushedText(pushed) ?? "\(task.title), \(PlannerFormat.minutes(minutes))")
         }
     }
 
     func move(_ id: UUID, to period: DayPeriod, on date: Date? = nil, before next: UUID? = nil) {
         guard let task = item(for: id) else { return }
         let target = next.flatMap { item(for: $0) }
-        act(more: following(task)) { try $0.move(task, to: period, on: date ?? day, before: target) } message: { pushed in
-            Self.pushedText(pushed) ?? String(localized: "undo.moved \(L10n.string(period.nameKey))")
+        act { try $0.move(task, to: period, on: date ?? day, before: target) } message: { pushed in
+            quietly(Self.pushedText(pushed) ?? String(localized: "undo.moved \(L10n.string(period.nameKey))"))
         }
     }
 
     func move(_ id: UUID, toDay date: Date) {
         guard let task = item(for: id) else { return }
         act { try $0.move(task, toDay: date) } message: { _ in
-            String(localized: "undo.moved \(date.formatted(.dateTime.weekday(.wide).day()))")
+            quietly(String(localized: "undo.moved \(date.formatted(.dateTime.weekday(.wide).day()))"))
         }
     }
 

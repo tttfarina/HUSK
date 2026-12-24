@@ -33,25 +33,16 @@ struct AppBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    /// Large and named, so that it is seen as soon as a task is lifted.
+    /// Only a red bin, that fills and grows when the task is over it. The whole bar takes the task.
     private var bin: some View {
         let isAimed = agenda.carried?.target == .bin
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        return HStack(spacing: DSSpace.s) {
-            Drawing("bin", .line, size: 24)
-            Text(isAimed ? "cal.bin.release" : "cal.bin").font(DSFont.callout.weight(.medium))
-        }
-        .foregroundStyle(isAimed ? DSColor.background : DSColor.textPrimary)
-        .frame(maxWidth: .infinity)
-        .frame(height: 66)
-        .background(shape.fill(isAimed ? DSColor.textPrimary : DSColor.surface))
-        .overlay(shape.strokeBorder(
-            isAimed ? Color.clear : DSColor.control, style: StrokeStyle(lineWidth: 1.2, dash: [6, 4])))
-        .scaleEffect(isAimed ? 1.03 : 1)
-        .padding(.horizontal, DSSpace.l)
-        // Above the bar, closer to the finger.
-        .offset(y: -12)
-        .animation(DSMotion.calm, value: isAimed)
+        return Image(systemName: isAimed ? "trash.fill" : "trash")
+            .font(.system(.title, weight: .medium))
+            .foregroundStyle(DSColor.bin)
+            .scaleEffect(isAimed ? 1.35 : 1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(DSMotion.calm, value: isAimed)
+            .accessibilityLabel(Text("drawing.bin"))
     }
 
     private var places: some View {

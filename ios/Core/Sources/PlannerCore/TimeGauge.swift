@@ -23,7 +23,7 @@ public struct TimeGauge: Equatable {
 
     /// The most recent task that has started and is not over.
     public mutating func state(tasks: [TaskItem], at date: Date, calendar: Calendar = .current) -> GaugeState {
-        let second = secondOfDay(date, calendar: calendar)
+        let second = Self.secondOfDay(date, calendar: calendar)
         let timed = tasks.filter { $0.state != .done && $0.startMinuteOfDay != nil }
         func start(_ task: TaskItem) -> TimeInterval { TimeInterval(task.startMinuteOfDay ?? 0) * 60 }
         func lost(_ task: TaskItem) -> TimeInterval {
@@ -42,12 +42,22 @@ public struct TimeGauge: Equatable {
         taskID = nil
         pausedAt = nil
         delay = 0
-        guard let next = timed.map(start).filter({ $0 > second }).min() else { return .free(left: nil, share: 1) }
-        return .free(left: next - second, share: min(1, (next - second) / 3600))
+        guard let next = Self.next(tasks: tasks, at: date, calendar: calendar) else { return .free(left: nil, share: 1) }
+        let left = start(next) - second
+        return .free(left: left, share: min(1, left / 3600))
+    }
+
+    /// The first task that is still to start today.
+    public static func next(tasks: [TaskItem], at date: Date, calendar: Calendar = .current) -> TaskItem? {
+        let second = secondOfDay(date, calendar: calendar)
+        func start(_ task: TaskItem) -> TimeInterval { TimeInterval(task.startMinuteOfDay ?? 0) * 60 }
+        return tasks
+            .filter { $0.state != .done && $0.startMinuteOfDay != nil && start($0) > second }
+            .min { start($0) < start($1) }
     }
 
     /// The time shown by the clock, like the start of the tasks: a day with a clock change has 23 or 25 hours.
-    private func secondOfDay(_ date: Date, calendar: Calendar) -> TimeInterval {
+    private static func secondOfDay(_ date: Date, calendar: Calendar) -> TimeInterval {
         let parts = calendar.dateComponents([.hour, .minute, .second, .nanosecond], from: date)
         let whole = (parts.hour ?? 0) * 3600 + (parts.minute ?? 0) * 60 + (parts.second ?? 0)
         return TimeInterval(whole) + TimeInterval(parts.nanosecond ?? 0) / 1_000_000_000

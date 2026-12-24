@@ -23,7 +23,8 @@ permissions:
 jobs:
   build-ipa:
     name: Compiler l'IPA non signé
-    runs-on: macos-15
+    # macOS 26 : Xcode 26 par défaut, nécessaire au Liquid Glass (glassEffect).
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -35,6 +36,10 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
+
+      # Avec Xcode 26, le compilateur Metal (sablier, bougie) est un composant à part, parfois absent de l'image.
+      - name: Vérifier le compilateur Metal
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
 
       - name: Installer XcodeGen
         run: brew install xcodegen
