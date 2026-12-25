@@ -48,6 +48,12 @@ enum DSColor {
     static let onFlame = Color(hex: 0x24171C)
 
     // MARK: Surfaces and text
+    // Warm paper is local to the day and its moments.
+    static let dayPaper = Color(light: 0xF9F8F5, dark: 0x151412)
+    static let daySheet = Color(light: 0xFFFFFF, dark: 0x201F1D)
+    static let dayLine = Color(light: 0xEAE7E0, dark: 0x34312E)
+    static let dayInk = Color(light: 0x272420, dark: 0xF4EFE6)
+    static let daySecondary = Color(light: 0x716B63, dark: 0xB6ADA3)
     static let background = Color(light: 0xF7F7F6, dark: 0x0F0F10)
     static let surface = Color(light: 0xFFFFFF, dark: 0x18181A)
     /// The sheet a list is written on.

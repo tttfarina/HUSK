@@ -38,6 +38,7 @@ final class AgendaModel {
     /// A duration slides or a task is being put down: the day must not turn.
     @ObservationIgnored var isHeld = false
     private(set) var isPaused = false
+    private(set) var completedAt: Date?
     private(set) var byDay: [Date: [AgendaTask]] = [:]
 
     struct ComposerStart: Identifiable {
@@ -72,11 +73,9 @@ final class AgendaModel {
         return gauge.state(tasks: (byDay[today] ?? []).compactMap { item(for: $0.id) }, at: date, calendar: calendar)
     }
 
-    /// The name of the first task still to start today.
-    func nextTitle(at date: Date) -> String? {
-        let today = calendar.startOfDay(for: date)
-        return TimeGauge.next(
-            tasks: (byDay[today] ?? []).compactMap { item(for: $0.id) }, at: date, calendar: calendar)?.title
+    func reading(at date: Date) -> GaugeReading {
+        let items = tasks(on: date).compactMap { item(for: $0.id) }
+        return gauge.reading(tasks: items, at: date, calendar: calendar)
     }
 
     private func item(for id: UUID) -> TaskItem? { try? agenda.store.task(id: id) }
@@ -109,15 +108,15 @@ final class AgendaModel {
         undo.run(
             copy: try? agenda.store.backup(), { try change(agenda) }, message: message, changed: { changed() },
             restore: { [weak self] copy in
+                self?.completedAt = nil
                 try? self?.agenda.store.restore(copy)
                 self?.changed()
             }, more: more)
     }
 
     /// What was carried or stretched is seen where it is, and can be put back the same way: no message on the screen,
-    /// only words for VoiceOver. An older message goes away: its "Annuler" would also take this change back.
+    /// only words for VoiceOver. UndoCenter clears the previous snapshot on a silent change.
     private func quietly(_ text: String) -> String? {
-        undo.clear()
         AccessibilityNotification.Announcement(text).post()
         return nil
     }
@@ -146,7 +145,8 @@ final class AgendaModel {
         guard let task = item(for: id) else { return }
         let isDone = task.state == .done
         act { try $0.store.setState(task, isDone ? .todo : .done) } message: { _ in
-            isDone ? nil : String(localized: "undo.done \(task.title)")
+            self.completedAt = isDone || self.mode != .day ? nil : Date()
+            return isDone ? nil : String(localized: "undo.done \(task.title)")
         }
     }
 

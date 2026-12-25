@@ -86,7 +86,7 @@ private struct MomentCard: View {
             header
             if !isFolded {
                 if tasks.isEmpty {
-                    Text("cal.empty").font(DSFont.subheadline).foregroundStyle(DSColor.textSecondary)
+                    Text("cal.empty").font(DSFont.subheadline).foregroundStyle(DSColor.daySecondary)
                         .padding(.bottom, DSSpace.s)
                 }
                 ForEach(tasks) { task in row(task) }
@@ -97,12 +97,12 @@ private struct MomentCard: View {
         .padding(.top, 2)
         .padding(.bottom, 4)
         .background(
-            RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous)
-                .fill(isTargeted ? DSColor.flame.opacity(0.14) : DSColor.surface))
+            RoundedRectangle(cornerRadius: DSMetrics.momentRadius, style: .continuous)
+                .fill(isTargeted ? DSColor.flame.opacity(0.14) : DSColor.daySheet))
         .overlay(
-            RoundedRectangle(cornerRadius: DSRadius.l, style: .continuous)
+            RoundedRectangle(cornerRadius: DSMetrics.momentRadius, style: .continuous)
                 .strokeBorder(
-                    isTargeted ? DSColor.flame : carried == nil ? DSColor.separator : DSColor.control,
+                    isTargeted ? DSColor.flame : carried == nil ? DSColor.dayLine : DSColor.control,
                     // Dashes while a task is carried: it can be put down here.
                     style: StrokeStyle(lineWidth: 1, dash: carried == nil || isTargeted ? [] : [5, 4])))
         .padding(.horizontal, -14)
@@ -130,7 +130,7 @@ private struct MomentCard: View {
                     PeriodRing(period: period, tasks: tasks)
                     Text(period.shortTitleKey)
                         .font(DSFont.subheadline.weight(.bold))
-                        .foregroundStyle(DSColor.textPrimary)
+                        .foregroundStyle(DSColor.dayInk)
                     Drawing("cv", .line, size: 14).rotationEffect(.degrees(isFolded ? -90 : 0))
                     Spacer(minLength: 0)
                 }

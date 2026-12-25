@@ -269,6 +269,45 @@ final class AgendaStoreTests: XCTestCase {
 
     // MARK: Gauge
 
+    func testReadingKeepsCurrentAndNextTogetherAcrossPauseAndCompletion() throws {
+        let agenda = try makeAgenda()
+        let first = try add(agenda, "A")
+        let second = try add(agenda, "B")
+        try add(agenda, "Unscheduled", .anytime)
+        let tasks = try agenda.tasks(on: today)
+        var gauge = TimeGauge()
+        let start = today.addingTimeInterval(9 * 3600)
+        let reading = gauge.reading(tasks: tasks, at: start, calendar: calendar)
+        XCTAssertEqual(reading.currentTitle, "A")
+        XCTAssertEqual(reading.nextTitle, "B")
+        gauge.pause(at: start)
+        XCTAssertEqual(gauge.reading(tasks: tasks, at: start.addingTimeInterval(30), calendar: calendar), reading)
+        try agenda.store.setState(first, .done)
+        let free = gauge.reading(tasks: tasks, at: start, calendar: calendar)
+        XCTAssertNil(free.currentTitle)
+        XCTAssertEqual(free.nextTitle, "B")
+        XCTAssertFalse(gauge.isPaused)
+        let last = gauge.reading(tasks: tasks, at: start.addingTimeInterval(1800), calendar: calendar)
+        XCTAssertEqual(last.currentTitle, "B")
+        XCTAssertNil(last.nextTitle)
+        try agenda.store.setState(second, .done)
+        XCTAssertNil(gauge.reading(tasks: tasks, at: start, calendar: calendar).nextTitle)
+    }
+
+    func testReadingUsesOnlyTheSelectedDaysTasks() throws {
+        let agenda = try makeAgenda()
+        try add(agenda, "Today")
+        try add(agenda, "Tomorrow", day: 1)
+        var gauge = TimeGauge()
+        for offset in 0...1 {
+            let date = day(offset)
+            let tasks = try agenda.tasks(on: date)
+            let reading = gauge.reading(tasks: tasks, at: date.addingTimeInterval(9 * 3600), calendar: calendar)
+            XCTAssertEqual(reading.currentTitle, offset == 0 ? "Today" : "Tomorrow")
+            XCTAssertNil(reading.nextTitle)
+        }
+    }
+
     func testGauge() throws {
         let agenda = try makeAgenda()
         let a = try add(agenda, "A", minutes: 60) // 9:00 - 10:00

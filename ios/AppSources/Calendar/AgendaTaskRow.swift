@@ -61,6 +61,7 @@ struct AgendaTaskRow: View {
     let onMinutes: (Int) -> Void
 
     @State private var slid: Int?
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Goes back to false even when the system takes the gesture away.
     @GestureState private var isSliding = false
 
@@ -71,8 +72,9 @@ struct AgendaTaskRow: View {
                 Text(verbatim: task.title)
                     .font(DSFont.callout.weight(isCurrent ? .semibold : .regular))
                     .strikethrough(task.isDone)
-                    .foregroundStyle(task.isDone ? DSColor.textSecondary : DSColor.textPrimary)
-                    .lineLimit(2)
+                    .foregroundStyle(task.isDone ? secondaryInk : primaryInk)
+                    .lineLimit(onOpen == nil ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let rule = task.rule, !task.isDone {
                     Label {
                         Text(verbatim: rule.label)
@@ -81,11 +83,12 @@ struct AgendaTaskRow: View {
                     }
                     .labelStyle(.titleAndIcon)
                     .font(.caption)
-                    .foregroundStyle(DSColor.textSecondary)
+                    .foregroundStyle(secondaryInk)
                 }
+                if stackedDuration { duration }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if task.start != nil { duration }
+            if task.start != nil && !stackedDuration { duration }
             check
         }
         .frame(minHeight: 46)
@@ -100,11 +103,15 @@ struct AgendaTaskRow: View {
         }
     }
 
+    private var primaryInk: Color { onOpen == nil ? DSColor.dayInk : DSColor.textPrimary }
+    private var secondaryInk: Color { onOpen == nil ? DSColor.daySecondary : DSColor.textSecondary }
+    private var stackedDuration: Bool { onOpen == nil && typeSize.isAccessibilitySize && task.start != nil }
+
     private var duration: some View {
         Text(verbatim: PlannerFormat.minutes(slid ?? task.minutes))
             .font(DSFont.footnote.weight(slid == nil ? .regular : .semibold).monospacedDigit())
-            .foregroundStyle(slid == nil ? DSColor.textSecondary : DSColor.textPrimary)
-            .frame(minHeight: DSMetrics.minTap)
+            .foregroundStyle(slid == nil ? secondaryInk : primaryInk)
+            .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
             .contentShape(Rectangle())
             .highPriorityGesture(
                 DragGesture(minimumDistance: 6)

@@ -50,6 +50,8 @@ enum DSRadius {
 }
 
 enum DSMetrics {
+    static let dayCaptionGap: CGFloat = 3
+    static let momentRadius: CGFloat = 16
     /// Smallest size of anything that can be tapped (points).
     static let minTap: CGFloat = 44
     static let hairline: CGFloat = 1

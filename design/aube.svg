@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 206" preserveAspectRatio="none">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#f8c988" stop-opacity=".8"/><stop offset="1" stop-color="#e88a55" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#79736e"/><stop offset="1" stop-color="#aba498" stop-opacity=".04"/></linearGradient>
+ <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#e88a55" stop-opacity=".26"/><stop offset="1" stop-color="#e88a55" stop-opacity="0"/></linearGradient>
+ <filter id="wash" x="-10%" y="-10%" width="120%" height="130%">
+  <feTurbulence type="fractalNoise" baseFrequency=".05 .18" numOctaves="3" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+ </filter>
+</defs>
+<ellipse cx="339" cy="106" rx="151" ry="107" fill="url(#sky)"/>
+<circle cx="345" cy="78" r="52" fill="#e88a55" opacity=".28"/>
+<g filter="url(#wash)">
+ <path fill="url(#ridge)" opacity=".55" d="M75 160Q146 147 185 128L207 127L254 93L264 96L283 82L316 108L336 99L348 109L394 87L430 68V168H75Z"/>
+ <path fill="url(#ridge)" opacity=".7" d="M0 129L24 140L43 138Q84 152 125 156L179 149L227 128L254 132L271 120L277 122L303 112L374 140L430 145V166H0Z"/>
+ <path fill="url(#ridge)" d="M430 87L421 95L414 94L402 106L391 108L372 124L353 128L338 140L316 143L267 160H430Z"/>
+ <path fill="#655f55" opacity=".52" d="M431 119L417 124L403 135L394 136L380 144L350 153L327 159H432Z"/>
+ <path fill="url(#mist)" d="M0 158H430V198H0Z"/>
+</g>
+<g fill="none" stroke="#79736e" stroke-linecap="round">
+ <path d="M252 62q5-1 8 3q2-6 10-7m-40 24q4-1 6 2q2-4 7-5m20-36q3 0 5 2q1-3 5-4" stroke-width="1.25"/>
+ <path d="M0 159H95m34 1h88m-47 4h94m94-2h72m-55 5h34m-212 4h32m13 4h54m-43 4h17m100 2h30" opacity=".28"/>
+</g>
+<g fill="#e88a55" opacity=".5"><ellipse cx="336" cy="168" rx="41" ry=".9"/><ellipse cx="327" cy="174" rx="24" ry=".8"/><ellipse cx="343" cy="179" rx="31" ry=".7"/><ellipse cx="331" cy="186" rx="13" ry=".7"/></g>
+</svg>

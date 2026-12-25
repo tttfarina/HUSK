@@ -13,13 +13,14 @@ struct CalendarView: View {
     @State private var showsTime = false
     @State private var origin = CGPoint.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: DSSpace.xs) {
                 header
                 tabs
-                if model.mode == .day { DayStrip(model: model) }
+                if model.mode == .day && !typeSize.isAccessibilitySize { DayStrip(model: model) }
             }
             .padding(.horizontal, DSSpace.page)
             .padding(.bottom, DSSpace.s)
@@ -34,7 +35,7 @@ struct CalendarView: View {
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(swipe)
         }
-        .background(DSColor.background.ignoresSafeArea())
+        .background((model.mode == .day ? DSColor.dayPaper : DSColor.background).ignoresSafeArea())
         .overlay(alignment: .topLeading) { floating }
         .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origin = $0 }
         .fullScreenCover(isPresented: $showsTime) { TimePage(model: model, glass: glass, candle: candle) }
@@ -68,7 +69,7 @@ struct CalendarView: View {
             }
             icon("more", "space.open", action: onOpenSpace)
         }
-        .foregroundStyle(DSColor.textPrimary)
+        .foregroundStyle(model.mode == .day ? DSColor.dayInk : DSColor.textPrimary)
         .frame(minHeight: DSMetrics.minTap)
     }
 
@@ -91,7 +92,7 @@ struct CalendarView: View {
     private func icon(_ name: String, _ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Drawing(name, .line, size: 21)
-                .frame(width: 40, height: DSMetrics.minTap)
+                .frame(width: DSMetrics.minTap, height: DSMetrics.minTap)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -106,7 +107,7 @@ struct CalendarView: View {
                     Text(mode.titleKey)
                         .font(DSFont.subheadline.weight(isOn ? .semibold : .regular))
                         .foregroundStyle(isOn ? DSColor.textPrimary : DSColor.textSecondary)
-                        .frame(minHeight: 40)
+                        .frame(minWidth: DSMetrics.minTap, minHeight: DSMetrics.minTap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -123,6 +124,7 @@ struct CalendarView: View {
         switch model.mode {
         case .day:
             VStack(alignment: .leading, spacing: DSSpace.l) {
+                if typeSize.isAccessibilitySize { DayStrip(model: model) }
                 if model.isToday {
                     GaugeRow(model: model, glass: glass, candle: candle) { showsTime = true }
                     if model.hasRest { DelayRow(model: model).padding(.vertical, -DSSpace.s) }
@@ -209,15 +211,19 @@ struct CalendarView: View {
 /// Seven days, the chosen one in the middle.
 struct DayStrip: View {
     let model: AgendaModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 0) {
+        let large = typeSize.isAccessibilitySize
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: large ? 4 : 7)
+        LazyVGrid(columns: columns, spacing: DSSpace.s) {
             ForEach(model.strip, id: \.self) { day in
                 DayCell(
                     day: day, isSelected: Calendar.current.isDate(day, inSameDayAs: model.day),
-                    hasTasks: !model.tasks(on: day).isEmpty, showsLetter: true,
+                    hasTasks: !model.tasks(on: day).isEmpty, showsLetter: true, expanded: large,
                     isTargeted: model.carried?.target == .day(day)) {
-                    withAnimation(DSMotion.settle) { model.show(day) }
+                    if reduceMotion { model.show(day) } else { withAnimation(DSMotion.settle) { model.show(day) } }
                 }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.map.days[day] = $0 }
                 .onDisappear { model.map.days[day] = nil }
@@ -232,6 +238,7 @@ struct DayCell: View {
     let isSelected: Bool
     let hasTasks: Bool
     var showsLetter = false
+    var expanded = false
     var isOutside = false
     var isTargeted = false
     let action: () -> Void
@@ -267,12 +274,12 @@ struct DayCell: View {
                     .foregroundStyle(ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .frame(height: 26)
+                    .frame(minHeight: 26)
                 Circle().fill(!hasTasks ? .clear : isSelected && isToday ? DSColor.onFlame : DSColor.flame)
                     .frame(width: 4, height: 4)
             }
             .padding(.vertical, showsLetter ? DSSpace.s : 6)
-            .frame(maxWidth: 44, minHeight: 46)
+            .frame(maxWidth: expanded ? .infinity : 44, minHeight: 46)
             .background(shape.fill(fill))
             .overlay(shape.strokeBorder(isTargeted ? DSColor.flame : .clear, lineWidth: 1.4))
             .frame(maxWidth: .infinity)
@@ -283,7 +290,7 @@ struct DayCell: View {
         .accessibilityLabel(Text(verbatim: day.formatted(.dateTime.weekday(.wide).day().month(.wide))))
         .accessibilityValue(hasTasks ? Text("cal.hasTasks") : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .dynamicTypeSize(...(expanded ? DynamicTypeSize.accessibility5 : .xxLarge))
     }
 }
 

@@ -44,6 +44,9 @@ final class UndoCenter {
             changed()
             if let text = message(result) {
                 show(text, restore: copy.map { copy in { restore(copy) } }, more: more)
+            } else {
+                // A previous snapshot would also roll back this silent change.
+                clear()
             }
             return result
         } catch {

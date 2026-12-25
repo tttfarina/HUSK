@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUSK · Sillage</title>
+<link rel="stylesheet" href="sillage.css">
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<clipPath id="silhouette" clipPathUnits="objectBoundingBox"><path d="M.745 .121C.81 .132 .707 .21 .684 .302C.657 .40 .884 .445 .84 .69C.794 .935 .192 .916 .155 .705C.116 .49 .26 .35 .386 .306C.53 .26 .62 .235 .686 .154Q.72 .12 .745 .121"/></clipPath>
+</defs></svg>
+<div id="tools"><strong><i></i> HUSK</strong><span>Sillage</span><button id="theme">Sombre</button><button id="zoom">200 %</button><button id="language">EN</button></div>
+<main></main>
+<dialog><form><h2></h2><input required maxlength="200" autocomplete="off"><p></p><div><button type="button"></button><button class="solid"></button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s), en=location.hash==='#en', t=(fr,eng)=>en?eng:fr
+document.documentElement.lang=t('fr','en')
+const icons={
+ list:'M4 5h16M4 12h16M4 19h11',
+ spirit:'M14 2C14 7 21 8 21 14A9 8 0 1 1 3 14Q3 8 14 2ZM9 13v1m6-1v1',
+ day:'M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM8 2v4m8-4v4M3 10h18m-13 5h3',
+ plus:'M12 4v16M4 12h16',check:'M5 12l5 5L20 6',send:'M12 20V4m-7 7 7-7 7 7',
+ more:'M5 12h.2m6.8 0h.2m6.8 0h.2',arrow:'M5 12h14m-6-6 6 6-6 6',
+ pause:'M8 6v12m8-12v12',play:'M7 5l12 7-12 7Z',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+ leaf:'M4 21l11-12M6 18Q0 6 21 3q0 20-15 15Z',
+ sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1'}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
+const titles=[t('Mes listes','My lists'),t('Esprit','Spirit'),t('Jeudi 24','Thursday 24')]
+const tags=[t('Bibliothèque','Library'),t('Assistant IA','AI assistant'),t('Aujourd’hui','Today')]
+const categories=[t('À faire','To do'),t('Courses','Shopping'),t('Notes','Notes')]
+const lists=[
+ [t('Envoyer les invitations','Send invitations'),t('Réserver le train','Book the train'),t('Rendre les livres','Return the books'),t('Rempoter le ficus','Repot the ficus')],
+ [t('Clémentines','Clementines'),t('Pain de campagne','Sourdough'),t('Thé vert','Green tea')],
+ [t('Idées pour Kyoto','Kyoto ideas'),t('Les livres de Léa','Léa’s books')]]
+const tasks=[t('Relire le dossier','Review the file'),t('Appeler Camille','Call Camille'),t('Passer au marché','Go to the market'),t('Arroser les plantes','Water the plants')]
+const menus=[t('Trier mes idées','Organize my thoughts'),t('Alléger ma journée','Lighten my day'),t('Préparer ma soirée','Plan my evening')]
+const nav=['list','spirit','day']
+let category=0,finished=new Set(),end=Date.now()+742000,paused=null,total=1800,focus=2
+const screens=[]
+function btn(label,html,action,style=''){
+ const b=document.createElement('button')
+ b.setAttribute('aria-label',label);b.innerHTML=html;b.className=style;b.onclick=action;return b
+}
+function row(name,key,detail=''){
+ const b=btn(name,'<i></i><span></span><small>'+detail+'</small>',()=>{
+  if(finished.has(key))finished.delete(key);else finished.add(key)
+  sync()
+ },'task')
+ b.dataset.key=key;b.querySelector('span').textContent=name
+ return b
+}
+function sync(){
+ document.querySelectorAll('.task').forEach(b=>{
+  const on=finished.has(b.dataset.key)
+  b.setAttribute('aria-pressed',String(on))
+  b.querySelector('i').innerHTML=on?icon('check'):''
+ })
+}
+function render(phone,index){
+ phone.dataset.screen=index
+ phone.innerHTML='<article><header><div><label><i></i>'+tags[index]+'</label><h1>'+titles[index]+'</h1></div></header><div class="content"></div></article><footer><nav></nav></footer>'
+ const content=phone.querySelector('.content')
+ const dock=phone.querySelector('nav')
+ const footer=phone.querySelector('footer')
+ nav.forEach((name,i)=>{
+  const b=btn(titles[i],icon(name),()=>{focus=i;render(phone,i)})
+  b.setAttribute('aria-current',i===index?'page':'false');dock.append(b)
+ })
+ const add=()=>openForm(index)
+ footer.append(btn(index===1?t('Écrire','Write'):t('Ajouter','Add'),icon(index===1?'send':'plus'),add,'solid add'))
+ const head=phone.querySelector('header')
+ head.append(btn(t('Changer de thème','Change theme'),icon('sun'),toggleTheme,'sun'))
+ if(index===2){
+  content.innerHTML='<div class="week"></div><section><div class="copy"><label>'+t('En cours','In progress')+'</label><div class="timer"></div><h2>'+tasks[0]+'</h2><div class="buttons"></div></div><div class="art glass"></div></section><div class="scale"></div><div class="heading">'+t('À suivre','Coming up')+'</div>'
+  const labels=t('L M M J V S D','M T W T F S S').split(' ')
+  labels.forEach((l,i)=>content.querySelector('.week').insertAdjacentHTML('beforeend','<div><small>'+l+'</small>'+(21+i)+'</div>'))
+  const buttons=content.querySelector('.buttons')
+  buttons.append(btn('Pause',icon('pause'),()=>{
+    if(paused===null)paused=Math.max(0,end-Date.now());else{end=Date.now()+paused;paused=null}
+    tick()
+  },'pause'),btn('+ 10 min','+ 10 min',()=>{total+=600;if(paused===null)end+=600000;else paused+=600000;tick()},'extend'))
+  tasks.slice(1).forEach((name,i)=>content.append(row(name,'d'+i,['10:00','13:30','16:00'][i])))
+ }else if(index===0){
+  content.innerHTML='<section><div class="copy"><label>'+t('Collection','Collection')+'</label><h2>'+categories[category]+'</h2><p>'+t('À ton rythme.','At your pace.')+'</p></div><div class="art books"></div></section><div class="tabs"></div>'
+  categories.forEach((name,i)=>{
+   const b=btn(name,name,()=>{category=i;refresh(0)})
+   b.setAttribute('aria-pressed',category===i);content.querySelector('.tabs').append(b)
+  })
+  lists[category].forEach((name,i)=>content.append(row(name,'l'+category+'-'+i)))
+ }else{
+  content.innerHTML='<div class="art flame"></div><h2>'+t('On commence<br>par quoi ?','Where shall<br>we start?')+'</h2>'
+  content.append(btn(t('Écrire','Write'),t('Pose ton idée ici…','Leave a thought here…')+icon('send'),add,'write'))
+  menus.forEach((item,i)=>content.append(btn(item,item+icon('arrow'),()=>openForm(1,i),'prompt')))
+ }
+ sync();tick()
+}
+function refresh(i){screens.filter(p=>+p.dataset.screen===i).forEach(p=>render(p,i))}
+function tick(){
+ const sec=Math.ceil((paused??Math.max(0,end-Date.now()))/1000)
+ document.querySelectorAll('.timer').forEach(el=>{
+  el.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')
+  const box=el.closest('article')
+  box.style.setProperty('--share',sec/total*100+'%')
+  const button=box.querySelector('.pause')
+  const label=paused===null?'Pause':t('Reprendre','Resume')
+  if(button.ariaLabel!==label||!button.firstChild){button.ariaLabel=label;button.innerHTML=icon(paused===null?'pause':'play')}
+ })
+}
+function openForm(index,choice){
+ const dialog=$('dialog'),input=$('input')
+ const title=index===1?t('Ton idée','Your idea'):index===2?t('Nouvelle tâche','New task'):categories[category]
+ $('form h2').textContent=title
+ input.value=menus[choice]||'';input.setAttribute('aria-label',title)
+ $('form p').textContent=index===1?t('Aperçu local · garder cette idée dans Notes ?','Local preview · save this idea to Notes?'):''
+ $('form button').textContent=t('Annuler','Cancel')
+ $('form button').onclick=()=>dialog.close()
+ $('form .solid').textContent=t('Ajouter','Add')
+ $('form').onsubmit=e=>{
+  e.preventDefault()
+  const value=input.value.trim();if(!value)return
+  if(index===2)tasks.push(value)
+  else {if(index===1)category=2;lists[category].push(value)}
+  dialog.close()
+  screens.forEach(p=>{if(+p.dataset.screen===index||index===1&&+p.dataset.screen===0){
+   render(p,index===1?0:index)
+   const area=p.querySelector('article');area.scrollTop=area.scrollHeight
+  }})
+ }
+ dialog.showModal();input.focus()
+}
+function toggleTheme(){$('#theme').textContent=document.body.classList.toggle('dark')?t('Clair','Light'):t('Sombre','Dark')}
+$('#theme').textContent=t('Sombre','Dark');$('#theme').onclick=toggleTheme
+$('#zoom').onclick=()=>{$('#zoom').textContent=document.body.classList.toggle('big')?'100 %':'200 %'}
+$('#language').textContent=t('EN','FR')
+$('#language').onclick=()=>{location.hash=en?'fr':'en';location.reload()}
+const wide=matchMedia('(min-width:1180px)')
+function layout(){
+ $('main').replaceChildren();screens.length=0
+ for(const i of wide.matches?[0,2,1]:[focus]){
+  const phone=document.createElement('div');phone.className='phone';screens.push(phone);$('main').append(phone);render(phone,i)
+ }
+}
+wide.onchange=layout;layout();setInterval(tick,1000)
+</script></body></html>

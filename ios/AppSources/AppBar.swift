@@ -23,7 +23,7 @@ struct AppBar: View {
         .frame(height: 58)
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
-            DSColor.background
+            (selection == .day && agenda.mode == .day ? DSColor.dayPaper : DSColor.background)
                 .overlay(alignment: .top) { Rectangle().fill(DSColor.separator).frame(height: DSMetrics.hairline) }
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -50,7 +50,8 @@ struct AppBar: View {
             item(.lists, label: Text("tab.lists")) { Drawing("list", .line, size: 20) }
             if let assistantName {
                 item(.assistant, label: Text("assistant.open \(assistantName)")) {
-                    SpiritMark(look: look, isAlive: true).frame(width: 44, height: 44)
+                    SpiritMark(look: look, isAlive: true, completedAt: selection == .day ? agenda.completedAt : nil)
+                        .frame(width: 44, height: 44)
                 }
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
                     selection = .assistant

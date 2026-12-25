@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUSK — Studio</title>
+<link rel="stylesheet" href="studio.css">
+<body>
+<header id="review">
+ <strong><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M1 26 10 2h5L6 26zm8 0L18 2h5l-9 24zm8 0 9-24h5l-9 24z"/></svg>HUSK</strong>
+ <button id="theme"></button><button id="zoom">200 %</button><button id="lang"></button>
+</header>
+<main>
+ <div id="scroll">
+ <header id="head"><button id="date"></button><button id="view"></button></header>
+ <div id="week" hidden></div>
+ <section id="hero">
+  <div class="over"><i></i><span id="kicker"></span></div>
+  <div class="title"><h1></h1><button id="play"></button></div>
+  <div id="detail"></div>
+  <div id="graph">
+   <svg viewBox="0 0 390 136" preserveAspectRatio="none" aria-hidden="true"><g id="waves"></g><g id="ruler"></g></svg>
+   <div id="marker"><b></b></div>
+   <input type="range" min="540" max="900" step="5" value="640">
+  </div>
+  <div id="axis"></div>
+ </section>
+ <div id="sub"><h2></h2><button id="filter"></button></div>
+ <div id="rows"></div>
+ </div>
+ <footer><nav></nav><button id="new"></button></footer>
+ <button id="undo" hidden></button>
+ <dialog id="composer"><form>
+  <div class="grip"></div>
+  <div class="sheetHead"><h2></h2><button id="close" type="button"></button></div>
+  <input id="name" maxlength="200" required autocomplete="off">
+  <div class="options"><button type="button" id="when"></button><button type="button" id="duration"></button></div>
+  <div id="choices" hidden></div>
+  <p id="error" role="alert"></p>
+  <button id="submit"></button>
+ </form></dialog>
+</main>
+<script src="studio.js"></script>
+</body></html>

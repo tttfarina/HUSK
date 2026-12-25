@@ -26,6 +26,7 @@ struct SpiritView: View {
 struct SpiritMark: View {
     let look: SpiritLook
     var isAlive = false
+    var completedAt: Date? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -33,7 +34,12 @@ struct SpiritMark: View {
             Canvas { context, size in
                 let time = isAlive && !reduceMotion
                     ? timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600) * 0.8 : 1.4
-                SpiritPainter(look: look, time: time, pose: SpiritPose(), isMini: true).draw(in: context, size: size)
+                var pose = SpiritPose()
+                if isAlive, !reduceMotion, let completedAt,
+                   (0..<1.1).contains(timeline.date.timeIntervalSince(completedAt)) {
+                    pose.feeling = SpiritFeeling(.joy)
+                }
+                SpiritPainter(look: look, time: time, pose: pose, isMini: true).draw(in: context, size: size)
             }
         }
         .accessibilityHidden(true)

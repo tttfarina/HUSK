@@ -9,6 +9,13 @@ public enum GaugeState: Equatable {
     case free(left: TimeInterval?, share: Double)
 }
 
+/// One instant and one day's tasks for the clock, the caption and VoiceOver.
+public struct GaugeReading: Equatable {
+    public let state: GaugeState
+    public let currentTitle: String?
+    public let nextTitle: String?
+}
+
 /// The clock of the gauge. A pause delays the end of the task; when it stops, the lost time is given back in whole
 /// minutes (see `resume`) so that the calendar stays true.
 public struct TimeGauge: Equatable {
@@ -20,6 +27,18 @@ public struct TimeGauge: Equatable {
     public init() {}
 
     public var isPaused: Bool { pausedAt != nil }
+
+    public mutating func reading(tasks: [TaskItem], at date: Date, calendar: Calendar = .current) -> GaugeReading {
+        let state = state(tasks: tasks, at: date, calendar: calendar)
+        let current: String?
+        if case .task(let id, _, _) = state {
+            current = tasks.first { $0.id == id }?.title
+        } else {
+            current = nil
+        }
+        return GaugeReading(
+            state: state, currentTitle: current, nextTitle: Self.next(tasks: tasks, at: date, calendar: calendar)?.title)
+    }
 
     /// The most recent task that has started and is not over.
     public mutating func state(tasks: [TaskItem], at date: Date, calendar: Calendar = .current) -> GaugeState {

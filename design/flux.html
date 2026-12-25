@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUSK · Flux</title>
+<link rel="stylesheet" href="flux.css">
+<body>
+<script>
+const $=q=>document.querySelector(q), params=new URLSearchParams(location.search)
+const en=params.has('en'),t=(fr,english)=>en?english:fr
+document.documentElement.lang=en?'en':'fr'
+const phone=params.has('vue')
+if(!phone)document.body.className='board'
+</script>
+<main>
+<header><button id="lists"></button><button id="date"></button><button id="add"></button></header>
+<section id="focus">
+ <div class="dial">
+ <svg class="circle" viewBox="0 0 300 300" aria-hidden="true">
+ <defs><linearGradient id="arc" x2="1" y2=".5"><stop stop-color="#5035de"/><stop offset="1" stop-color="#a592ff"/></linearGradient></defs>
+ <circle class="track" cx="150" cy="150" r="137"/>
+ <circle id="progress" cx="150" cy="150" r="137" pathLength="100"/>
+ <g id="ticks"></g><g id="hand"><circle cx="150" cy="13" r="11" fill="white"/><circle cx="150" cy="13" r="6" fill="#5737db"/></g>
+ </svg>
+ <div class="inside"><span id="status"></span><div id="clock" role="timer"></div><h1></h1></div>
+ </div>
+ <div class="commands"><button id="extra">+10 min</button><button id="toggle"></button><button id="finish"></button></div>
+</section>
+<section id="sheet">
+ <button id="handle" aria-expanded="false"><i></i><span></span><b></b></button>
+ <div id="feed"></div>
+</section>
+<div id="undoBar" hidden><button id="undo"></button></div>
+<dialog>
+ <form><h2></h2><input maxlength="200" required autocomplete="off"><div><button id="cancel" type="button"></button><button id="save"></button></div></form>
+</dialog>
+</main>
+<script>
+const path={
+ plus:'M4 12h16M12 4v16',check:'M5 12l5 5L20 6',play:'M8 5l11 7-11 7Z',pause:'M8 5v14M16 5v14',
+ up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',
+ lists:'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h8',
+ back:'M19 12H5m7-7-7 7 7 7',
+ call:'M6 3l4 4-2 4q2 3 5 5l4-2 4 4q-3 6-12-1Q-1 7 6 3Z',
+ bag:'M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3',
+ book:'M4 4h16v16H4ZM8 4v16m4-11h4',leaf:'M3 21l12-12M6 18Q0 6 21 3q0 20-15 15Z',
+ later:'M5 12h14m-6-6 6 6-6 6'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path[k]+'"/></svg>'
+function button(sel,k,label,action){
+ const el=$(sel);el.innerHTML=icon(k);el.ariaLabel=label;el.onclick=action;el.title=label
+}
+function init(){
+ let expanded=params.get('vue')!=='focus',inbox=params.get('vue')==='list'
+ const start=Date.now()
+ const make=(title,minutes,at,symbol)=>({title,minutes,at,symbol})
+ let state={current:make(t('Relire le dossier','Review the file'),30,560,'book'),end:start+1122000,paused:null,
+ items:[make(t('Appeler Camille','Call Camille'),15,600,'call'),make(t('Faire les courses','Get groceries'),40,660,'bag'),make(t('Arroser les plantes','Water the plants'),10,780,'leaf')],
+ loose:[make(t('Réserver le train','Book the train'),15,null,'book'),make(t('Appeler le garage','Call the garage'),10,null,'call'),make(t('Acheter du thé','Buy tea'),5,null,'bag')]}
+ let previous,timeout
+ const sheet=$('#sheet'),handle=$('#handle'),dialog=$('dialog')
+ $('#date').textContent=t('Jeudi 24','Thursday 24')
+ $('#date').onclick=()=>{inbox=false;expanded=!expanded;paint()}
+ $('#cancel').textContent=t('Fermer','Close')
+ $('#save').textContent=t('Ajouter','Add')
+ $('#cancel').onclick=()=>dialog.close()
+ $('#undo').textContent=t('Annuler','Undo')
+ $('#undo').onclick=()=>{state=previous;$('#undoBar').hidden=true;paint()}
+ function change(action){
+  previous=structuredClone(state);action();clearTimeout(timeout)
+  $('#undoBar').hidden=false;timeout=setTimeout(()=>$('#undoBar').hidden=true,6000);paint()
+ }
+ button('#add','plus',t('Ajouter','Add'),()=>{
+  $('h2').textContent=t('À garder en tête','Keep in mind')
+  $('input').value='';$('input').ariaLabel=$('h2').textContent
+  dialog.showModal();$('input').focus()
+ })
+ $('form').onsubmit=e=>{
+  e.preventDefault();const title=$('input').value.trim();if(!title)return
+  dialog.close()
+  change(()=>{state.loose.unshift(make(title,10,null,'book'));inbox=true;expanded=true})
+ }
+ for(let i=0;i<60;i++){
+  const mark=document.createElementNS('http://www.w3.org/2000/svg','path')
+  mark.setAttribute('d','M150 28v'+(i%5===0?8:3));mark.setAttribute('transform','rotate('+i*6+' 150 150)')
+  $('#ticks').append(mark)
+ }
+ function tick(){
+  const left=Math.max(0,state.paused??state.end-Date.now()),seconds=Math.ceil(left/1000)
+  const share=Math.min(1,left/(state.current.minutes*60000))
+  $('#clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
+  $('#progress').setAttribute('stroke-dasharray',share*100+' 100')
+  $('#hand').setAttribute('transform','rotate('+share*360+' 150 150)')
+  $('#status').textContent=left===0?t('À ton rythme','At your pace'):state.paused===null?t('En cours','In progress'):t('En pause','Paused')
+ }
+ function pushTimes(){
+  let next=572+Math.ceil(Math.max(0,state.paused??state.end-Date.now())/60000)
+  for(const item of state.items){item.at=Math.max(next,item.at);next=item.at+item.minutes}
+ }
+ $('#extra').onclick=()=>change(()=>{
+  if(state.paused===null)state.end=Math.max(Date.now(),state.end)+600000
+  else state.paused+=600000
+  state.current.minutes+=10;pushTimes()
+ })
+ function startTask(item){
+  change(()=>{
+   const remaining=Math.ceil(Math.max(0,state.paused??state.end-Date.now())/60000)
+   if(remaining>0)state.loose.unshift({...state.current,minutes:remaining,at:null})
+   state.items=state.items.filter(x=>x!==item);state.loose=state.loose.filter(x=>x!==item)
+   state.current=item;state.end=Date.now()+item.minutes*60000;state.paused=null
+   pushTimes();expanded=false;inbox=false
+  })
+ }
+ button('#finish','check',t('Terminer','Finish'),()=>change(()=>{
+  state.paused=0;expanded=true;inbox=false
+ }))
+ let drag=null,ignore=false
+ handle.onpointerdown=e=>{
+  if(e.button!==0)return
+  drag={y:e.clientY,top:sheet.getBoundingClientRect().top}
+  handle.setPointerCapture(e.pointerId)
+ }
+ handle.onpointermove=e=>{
+  if(!drag)return
+  const delta=e.clientY-drag.y
+  if(Math.abs(delta)<5)return
+  sheet.style.transition='none'
+  const top=Math.max(Math.min(innerHeight*.32,225),Math.min(innerHeight-105,drag.top+delta))
+  sheet.style.top=top+'px'
+  document.body.classList.toggle('open',top<innerHeight-175)
+ }
+ function settle(e){
+  if(!drag)return
+  const dy=e.clientY-drag.y;drag=null
+  sheet.style.transition='';sheet.style.top=''
+  if(Math.abs(dy)>18){expanded=dy<0;ignore=true;setTimeout(()=>ignore=false,100);paint()}
+ }
+ handle.onpointerup=settle
+ handle.onpointercancel=()=>{drag=null;sheet.style.transition='';sheet.style.top='';paint()}
+ handle.onclick=()=>{if(ignore)return;expanded=!expanded;paint()}
+ function paint(){
+  const stopped=state.paused===0
+  document.body.classList.toggle('open',expanded)
+  handle.setAttribute('aria-expanded',expanded)
+  handle.querySelector('span').textContent=inbox?t('À garder en tête','Keep in mind'):t('La suite','Up next')
+  handle.querySelector('b').innerHTML=icon(expanded?'down':'up')
+  button('#lists',inbox?'back':'lists',inbox?t('Mon jour','My day'):t('Mes idées','My ideas'),()=>{inbox=!inbox;expanded=true;paint()})
+  $('h1').textContent=state.current.title
+  $('h1').title=state.current.title
+  $('#finish').disabled=stopped
+  button('#toggle',state.paused===null?'pause':'play',state.paused===null?'Pause':t('Reprendre','Resume'),()=>{
+   if(stopped){state.paused=state.current.minutes*60000}
+   if(state.paused===null)state.paused=Math.max(0,state.end-Date.now())
+   else{state.end=Date.now()+state.paused;state.paused=null}
+   paint()
+  })
+  tick()
+  if(stopped)$('#status').textContent=t('Terminé','Finished')
+  const feed=$('#feed');feed.replaceChildren()
+  const items=inbox?state.loose:state.items
+  items.forEach((item,i)=>{
+   const line=document.createElement('div');line.className='line'
+   const time=item.at===null?'':String(Math.floor(item.at/60)).padStart(2,'0')+':'+String(item.at%60).padStart(2,'0')
+   line.innerHTML='<i>'+icon(item.symbol)+'</i><div><strong></strong><small>'+(time?time+' · ':'')+item.minutes+' min</small></div><button>'+icon('play')+'</button>'
+   line.querySelector('strong').textContent=item.title
+   const play=line.querySelector('button')
+   play.ariaLabel=t('Démarrer ','Start ')+item.title
+   play.onclick=()=>startTask(item)
+   if(!inbox&&expanded){
+    const shift=document.createElement('button');shift.textContent='+10′';shift.ariaLabel=t('Décaler de 10 minutes ','Shift by 10 minutes ')+item.title
+    shift.onclick=()=>change(()=>{item.at+=10;pushTimes()})
+    line.append(shift)
+   }
+   feed.append(line)
+  })
+  const more=document.createElement('button');more.className='more'
+  more.textContent=inbox?t('+ Ajouter une idée','+ Add an idea'):t('Mes idées','My ideas')+' · '+state.loose.length
+  more.onclick=()=>{if(inbox)$('#add').click();else{inbox=true;expanded=true;paint()}}
+  feed.append(more)
+ }
+ paint();setInterval(()=>{if(state.paused!==0)tick()},500)
+}
+if(phone)init()
+else{
+ $('main').remove()
+ const bar=document.createElement('header')
+ bar.innerHTML='<strong>HUSK</strong><span>Flux</span><button>200 %</button><button>'+t('Sombre','Dark')+'</button><button>'+t('EN','FR')+'</button>'
+ document.body.append(bar)
+ const modes=['list','focus','day']
+ const wrap=document.createElement('div');wrap.className='frames';document.body.append(wrap)
+ for(const mode of modes){
+  const frame=document.createElement('iframe')
+  frame.src='?vue='+mode+(en?'&en':'')
+  frame.title=mode;wrap.append(frame)
+ }
+ const buttons=bar.querySelectorAll('button')
+ let zoom=false,night=false
+ function apply(){for(const f of wrap.children)f.contentWindow.postMessage({zoom,night},'*')}
+ buttons[0].onclick=()=>{zoom=!zoom;buttons[0].textContent=zoom?'100 %':'200 %';apply()}
+ buttons[1].onclick=()=>{night=!night;buttons[1].textContent=night?t('Clair','Light'):t('Sombre','Dark');apply()}
+ buttons[2].onclick=()=>location.search=en?'':'?en'
+}
+addEventListener('message',e=>{
+ if(e.source!==parent||!phone)return
+ document.body.classList.toggle('night',!!e.data?.night)
+ document.body.classList.toggle('zoom',!!e.data?.zoom)
+})
+</script></body></html>

@@ -85,3 +85,33 @@
   --energy-low: #CDBBF2; --energy-gentle: #E6C691; --energy-full: #ABD0B2;
 }
 @media (prefers-reduced-motion: reduce) { :root { --d-fast: 0ms; --d-base: 0ms; } }
+
+/* Origine day screen, shared with DSColor, DSMetrics and DSSpace. */
+:root {
+  --day-paper: light-dark(#f9f8f5,#151412);
+  --day-sheet: light-dark(#fff,#201f1d);
+  --day-line: light-dark(#eae7e0,#34312e);
+  --day-ink: light-dark(#272420,#f4efe6);
+  --day-secondary: light-dark(#716b63,#b6ada3);
+  --day-caption-gap: 3px;
+  --moment-radius: 16px;
+  --day-page: 24px;
+  --day-tap: 44px;
+}
+
+/* Earlier prototype only. */
+:root.day {
+  color-scheme: light;
+  --bg: light-dark(#f7f7f6,#0f0f10);
+  --ink: light-dark(#1b1b1c,#ececea);
+  --ink-2: light-dark(#626265,#98989b);
+  --line: light-dark(#e8e8e7,#2a2a2c);
+  --accent: #e88a55;
+  --on-accent: #24171c;
+  --page: 24px;
+  --tap: 44px;
+  /* Experimental spacing for the design review. */
+  --micro: 3px; --tight: 5px; --near: 8px; --group: 13px;
+  --section: 21px; --break: 34px;
+}
+:root.day.night { color-scheme: dark; }
